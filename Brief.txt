@@ -1,0 +1,1495 @@
+MASTER DEVELOPMENT BRIEF
+
+PoinTask — ALTOMEDIA
+
+Versi dokumen: 1.0
+Nama aplikasi: PoinTask
+Package Name: "com.altomedia.pointask"
+Developer: ALTOMEDIA
+Platform: Android
+Kategori: Task & Reward Platform
+Slogan: Complete Tasks. Earn Points.
+
+---
+
+BAGIAN 1 — KONSEP DAN IDENTITAS APLIKASI
+
+1.1. Gambaran Umum
+
+PoinTask adalah aplikasi berbasis Android yang memungkinkan pengguna memperoleh poin dengan menyelesaikan berbagai tugas yang disediakan oleh administrator.
+
+Pengguna dapat mengumpulkan poin melalui:
+
+- Menyelesaikan tugas.
+- Check-in harian.
+- Mengundang teman melalui sistem referral.
+- Mengikuti program bonus yang disediakan aplikasi.
+
+Poin yang terkumpul dapat ditukarkan berdasarkan sistem konversi resmi PoinTask.
+
+Aplikasi dikembangkan oleh ALTOMEDIA dengan konsep platform Task & Reward yang modern, profesional, aman, mudah digunakan, dan responsif.
+
+1.2. Struktur Utama Aplikasi
+
+PoinTask hanya memiliki SATU aplikasi Android yang mencakup dua halaman utama:
+
+1. Halaman Pengguna.
+2. Panel Admin.
+
+Kedua halaman berada dalam aplikasi, package, backend, dan database yang sama.
+
+Tidak boleh membuat aplikasi admin terpisah.
+
+Tidak boleh menggunakan package name kedua.
+
+Sistem harus mampu mendeteksi hak akses akun dan mengarahkan pengguna secara otomatis ke halaman yang sesuai.
+
+1.3. Identitas Aplikasi
+
+Nama: PoinTask.
+
+Package Name:
+
+"com.altomedia.pointask"
+
+Developer:
+
+ALTOMEDIA.
+
+Slogan:
+
+"Complete Tasks. Earn Points."
+
+---
+
+BAGIAN 2 — DESAIN UI/UX DAN VISUAL APLIKASI
+
+2.1. Konsep Desain Utama
+
+Seluruh tampilan PoinTask wajib menggunakan desain:
+
+MODERN 3D PROFESSIONAL UI/UX
+
+Desain harus terlihat modern, premium, profesional, menarik, dan memiliki identitas visual yang konsisten.
+
+Jangan menggunakan tampilan aplikasi yang terlalu sederhana, ketinggalan zaman, atau menyerupai template dashboard biasa.
+
+Gunakan kombinasi elemen visual modern seperti:
+
+- 3D UI elements.
+- 3D iconography.
+- Glassmorphism.
+- Soft shadows.
+- Gradient backgrounds.
+- Depth effects.
+- Floating cards.
+- Rounded 3D components.
+- Modern typography.
+- Smooth transitions.
+- Premium visual hierarchy.
+
+Glassmorphism dan efek 3D harus digunakan secara terukur agar teks tetap jelas dan performa perangkat tetap baik.
+
+2.2. Ikon Aplikasi
+
+Buat ikon utama PoinTask dengan konsep modern 3D profesional.
+
+Persyaratan:
+
+- Identitas visual yang mudah dikenali.
+- Bentuk sederhana tetapi kuat.
+- Efek tiga dimensi.
+- Material glossy atau soft metallic.
+- Kombinasi warna yang harmonis.
+- Tampilan premium.
+- Tetap jelas ketika ditampilkan dalam ukuran kecil.
+
+Gunakan identitas logo yang konsisten pada aplikasi, halaman login, dashboard pengguna, dan panel admin.
+
+2.3. Ikon Navigasi dan Fitur
+
+Seluruh ikon harus menggunakan gaya modern 3D profesional.
+
+Kategori ikon:
+
+- Beranda.
+- Tugas.
+- Check-in.
+- Referral.
+- Dompet.
+- Profil.
+- Pengguna.
+- Statistik.
+- Transaksi.
+- Notifikasi.
+- Pengaturan.
+- Keamanan.
+- Manajemen tugas.
+- Pemeriksaan tugas.
+
+Jangan mencampur ikon flat, emoji, kartun, dan ikon 3D dengan gaya visual yang berbeda.
+
+Gunakan satu sistem ikon yang konsisten.
+
+2.4. Desain Kartu dan Komponen
+
+Gunakan:
+
+- Kartu saldo poin bergaya 3D.
+- Kartu reward dengan efek depth.
+- Kartu tugas dengan ikon visual.
+- Kartu statistik.
+- Kartu referral.
+- Kartu check-in.
+- Kartu transaksi.
+- Tombol modern dengan feedback interaksi.
+- Badge status yang jelas.
+- Modal dan dialog modern.
+
+2.5. Animasi
+
+Gunakan animasi yang halus dan profesional:
+
+- Animasi perubahan saldo.
+- Animasi poin bertambah.
+- Animasi check-in berhasil.
+- Efek tombol saat ditekan.
+- Transisi halaman.
+- Loading animation.
+- Skeleton loading.
+- Animasi notifikasi.
+- Transisi perpindahan mode admin dan pengguna.
+
+Animasi tidak boleh berlebihan dan harus memperhatikan performa HP dengan spesifikasi rendah.
+
+2.6. Responsif Semua Jenis Layar HP
+
+Aplikasi wajib RESPONSIVE pada berbagai perangkat Android.
+
+Mendukung:
+
+- HP layar kecil.
+- HP layar sedang.
+- HP layar besar.
+- Berbagai rasio layar.
+- Resolusi HD.
+- Full HD.
+- Resolusi lebih tinggi.
+- Kepadatan piksel berbeda.
+- Portrait.
+- Landscape jika halaman mendukung orientasi tersebut.
+
+Persyaratan teknis:
+
+1. Tidak ada elemen terpotong.
+2. Tidak ada teks bertumpuk.
+3. Tidak ada tombol keluar layar.
+4. Tidak ada kartu yang saling menimpa.
+5. Ukuran font adaptif.
+6. Grid menyesuaikan lebar layar.
+7. Navigasi tetap mudah digunakan.
+8. Safe area harus diperhitungkan.
+9. Status bar dan navigation bar tidak boleh menutupi konten.
+10. Semua komponen harus dapat disentuh dengan nyaman.
+
+Gunakan responsive layout, adaptive spacing, dan constraint-based sizing.
+
+Jangan menggunakan ukuran tetap yang menyebabkan tampilan rusak pada perangkat berbeda.
+
+2.7. Optimasi Performa
+
+- Aset 3D harus dioptimalkan.
+- Hindari gambar berukuran terlalu besar.
+- Gunakan format gambar yang efisien.
+- Optimalkan animasi.
+- Hindari proses rendering yang tidak diperlukan.
+- Gunakan pagination untuk data besar.
+- Optimalkan pemakaian memori.
+- Pastikan aplikasi berjalan lancar pada HP Android kelas rendah maupun menengah.
+
+---
+
+BAGIAN 3 — LOGIN DAN SISTEM AUTENTIKASI
+
+3.1. Satu Tombol Login
+
+PoinTask hanya memiliki satu tombol login untuk semua pengguna dan administrator.
+
+Tombol:
+
+LOGIN DENGAN GOOGLE
+
+Tidak boleh ada:
+
+- Tombol Login Pengguna.
+- Tombol Login Admin.
+- Halaman login admin terpisah.
+
+Semua akun menggunakan Google Sign-In.
+
+3.2. Mekanisme Login
+
+Alur login:
+
+1. Pengguna membuka PoinTask.
+2. Pengguna menekan Login dengan Google.
+3. Sistem menampilkan pilihan akun Google.
+4. Pengguna memilih akun.
+5. Google mengautentikasi pengguna.
+6. Backend memverifikasi identitas Google.
+7. Backend memeriksa role akun.
+8. Sistem mengarahkan pengguna ke halaman yang sesuai.
+
+3.3. Deteksi Otomatis Admin
+
+Email administrator utama:
+
+"appsidhanie@gmail.com"
+
+Jika akun Google yang berhasil diverifikasi menggunakan email tersebut, sistem otomatis memberikan hak akses administrator utama dan mengarahkan ke Panel Admin.
+
+Akun ini ditetapkan sebagai:
+
+"super_admin"
+
+Pemeriksaan hak akses wajib dilakukan oleh backend menggunakan identitas Google yang telah diverifikasi.
+
+Jangan hanya mengandalkan pencocokan email di aplikasi Android.
+
+Konfigurasi administrator utama harus disimpan di backend yang terlindungi.
+
+3.4. Role Pengguna
+
+Sistem menggunakan Role-Based Access Control (RBAC).
+
+Role:
+
+- super_admin.
+- admin.
+- moderator.
+- user.
+
+Setiap role mempunyai hak akses berbeda.
+
+3.5. Admin Bisa Menjadi Pengguna
+
+Administrator harus memiliki dua mode penggunaan.
+
+MODE ADMIN
+
+Admin mengelola seluruh operasional aplikasi.
+
+MODE PENGGUNA
+
+Admin dapat:
+
+- Menjalankan tugas.
+- Mendapatkan poin.
+- Melakukan check-in.
+- Mengundang teman.
+- Melihat saldo.
+- Melihat riwayat.
+- Mengajukan penukaran.
+
+Sediakan tombol:
+
+BERALIH KE MODE PENGGUNA
+
+Ketika berada di mode pengguna, sediakan tombol:
+
+KEMBALI KE MODE ADMIN
+
+Perpindahan mode tidak memerlukan login ulang.
+
+Akun tetap menggunakan identitas Google yang sama.
+
+Saldo pengguna admin harus memiliki pencatatan tersendiri dan tidak boleh otomatis mendapatkan keuntungan dari kewenangan administratif.
+
+Tugas yang dikerjakan oleh akun admin harus mengikuti mekanisme verifikasi yang tidak memungkinkan persetujuan mandiri yang tidak sah.
+
+---
+
+BAGIAN 4 — PROFIL PENGGUNA
+
+4.1. Data Wajib
+
+Setiap pengguna wajib memiliki:
+
+1. Nama lengkap.
+2. Nomor WhatsApp.
+3. Email.
+4. Foto profil.
+
+4.2. Integrasi Google
+
+Nama:
+
+- Diambil otomatis dari Google.
+- Dapat diedit pengguna sebagai nama tampilan.
+
+Email:
+
+- Diambil otomatis dari Google Sign-In.
+- Tidak perlu diketik manual.
+- Terikat pada identitas akun Google.
+
+Foto profil:
+
+- Menggunakan foto akun Google secara otomatis.
+- Dapat disinkronkan kembali jika diperlukan.
+
+Nomor WhatsApp:
+
+- Wajib diisi secara manual.
+- Harus menggunakan format nomor yang valid.
+- Dapat menggunakan verifikasi OTP.
+
+4.3. Persyaratan Profil
+
+Sebelum profil lengkap, pengguna tidak dapat menjalankan tugas dan melakukan penukaran.
+
+Profil harus lengkap terlebih dahulu.
+
+Pengguna dapat mengakses halaman pengaturan profil untuk memperbarui data yang diizinkan.
+
+Perubahan informasi penting harus tercatat.
+
+4.4. Detail Data Pengguna
+
+Data yang disimpan:
+
+- User ID.
+- Nama.
+- Email Google.
+- Foto profil.
+- Nomor WhatsApp.
+- Tanggal pendaftaran.
+- Role.
+- Status akun.
+- Saldo poin.
+- Riwayat aktivitas.
+
+---
+
+BAGIAN 5 — HALAMAN PENGGUNA
+
+5.1. Dashboard Pengguna
+
+Dashboard menjadi halaman utama setelah login.
+
+Tampilkan:
+
+- Foto profil Google.
+- Nama pengguna.
+- Saldo poin.
+- Estimasi nilai USD.
+- Bonus check-in.
+- Informasi referral.
+- Jumlah tugas tersedia.
+- Jumlah tugas selesai.
+- Jumlah tugas menunggu pemeriksaan.
+- Pengumuman.
+- Aktivitas terbaru.
+
+Desain dashboard harus menarik dan menggunakan kartu 3D profesional.
+
+5.2. Navigasi Pengguna
+
+Gunakan navigasi bawah yang modern dan responsif.
+
+Menu utama:
+
+1. Beranda.
+2. Tugas.
+3. Check-in.
+4. Referral.
+5. Dompet.
+6. Profil.
+
+Pada layar kecil, navigasi harus tetap nyaman digunakan.
+
+5.3. Halaman Tugas
+
+Tampilkan daftar seluruh tugas aktif.
+
+Setiap tugas mempunyai:
+
+- Nama.
+- Kategori.
+- Deskripsi.
+- Gambar atau banner.
+- Reward poin.
+- Estimasi waktu.
+- Batas waktu.
+- Status tugas.
+
+Kategori tugas:
+
+1. Menonton video.
+2. Mengunjungi website.
+3. Media sosial.
+4. Instalasi aplikasi.
+5. Survei.
+6. Promosi konten.
+7. Tugas harian.
+8. Tugas referral.
+9. Tugas khusus sponsor.
+
+Kategori dapat dikelola oleh admin.
+
+5.4. Detail Tugas
+
+Setiap tugas memiliki halaman detail.
+
+Informasi:
+
+- Nama tugas.
+- Deskripsi lengkap.
+- Instruksi.
+- Reward.
+- Persyaratan.
+- Batas waktu.
+- Jenis bukti.
+- Informasi tambahan.
+
+Sediakan tombol:
+
+MULAI TUGAS
+
+5.5. Pengumpulan Tugas
+
+Pengguna dapat mengirimkan:
+
+- Screenshot.
+- Foto.
+- Tautan URL.
+- Teks jawaban.
+- Bukti lain sesuai kebutuhan tugas.
+
+Status tugas:
+
+- Menunggu pemeriksaan.
+- Disetujui.
+- Ditolak.
+
+Poin diberikan setelah tugas dinyatakan disetujui.
+
+Tugas tertentu boleh menggunakan verifikasi otomatis jika terdapat mekanisme teknis yang benar-benar dapat memvalidasi penyelesaian.
+
+---
+
+BAGIAN 6 — SISTEM POIN
+
+6.1. Konversi Resmi
+
+Ketentuan utama:
+
+10.000 POIN = 1 USD
+
+Rincian:
+
+Poin| Nilai USD
+1.000| $0,10
+5.000| $0,50
+10.000| $1
+20.000| $2
+50.000| $5
+100.000| $10
+250.000| $25
+500.000| $50
+1.000.000| $100
+
+Rumus:
+
+Nilai USD = Jumlah Poin / 10.000.
+
+Nilai Rupiah = Nilai USD x kurs USD/IDR.
+
+Nilai konversi poin ke USD bersifat tetap berdasarkan ketetapan ini.
+
+Kurs USD ke Rupiah dapat diperbarui melalui pengaturan sistem.
+
+Simpan kurs yang digunakan pada setiap transaksi penukaran agar transaksi historis tidak berubah.
+
+6.2. Saldo Pengguna
+
+Setiap pengguna mempunyai:
+
+- Saldo tersedia.
+- Saldo tertahan.
+- Total poin diperoleh.
+- Total poin bonus.
+- Total poin ditukarkan.
+- Riwayat transaksi.
+
+6.3. Sumber Poin
+
+Poin diperoleh dari:
+
+- Tugas.
+- Check-in.
+- Referral.
+- Bonus promosi.
+- Bonus khusus admin.
+
+Seluruh transaksi wajib dicatat.
+
+---
+
+BAGIAN 7 — BONUS CHECK-IN HARIAN
+
+7.1. Bonus Resmi
+
+50 POIN SETIAP HARI.
+
+7.2. Mekanisme
+
+1. Pengguna membuka menu Check-in.
+2. Pengguna menekan tombol Check-in.
+3. Sistem memeriksa apakah pengguna sudah check-in hari tersebut.
+4. Jika belum, sistem memproses check-in.
+5. Sistem memberikan 50 poin.
+6. Saldo pengguna diperbarui.
+7. Riwayat check-in disimpan.
+
+7.3. Ketentuan
+
+- Satu kali check-in per hari.
+- Reset pukul 00.00 WIB.
+- Menggunakan waktu server.
+- Tidak boleh ada check-in ganda.
+- Bonus diberikan otomatis setelah transaksi berhasil.
+- Riwayat harus tersimpan.
+
+7.4. Kalender Check-in
+
+Tampilkan kalender bulanan dengan:
+
+- Tanggal sudah check-in.
+- Tanggal belum check-in.
+- Tanggal hari ini.
+- Informasi bonus.
+
+Tidak ada bonus streak tambahan dalam ketentuan awal.
+
+---
+
+BAGIAN 8 — SISTEM REFERRAL
+
+8.1. Bonus Referral
+
+500 POIN PER TEMAN BERHASIL DIUNDANG.
+
+Batas maksimal:
+
+50 TEMAN BERHASIL DIUNDANG PER PENGGUNA.
+
+Maksimal bonus:
+
+50 x 500 = 25.000 poin.
+
+Setara dengan $2,50.
+
+8.2. Mekanisme Referral
+
+1. Setiap pengguna mendapatkan kode referral unik.
+2. Sistem membuat tautan referral.
+3. Pengguna membagikan kode atau tautan.
+4. Teman membuka tautan.
+5. Teman mendaftar menggunakan Google.
+6. Kode referral dikaitkan dengan akun baru.
+7. Sistem memvalidasi referral.
+8. Referral dinyatakan berhasil jika memenuhi persyaratan.
+9. Pengundang mendapatkan 500 poin.
+
+8.3. Ketentuan
+
+- Maksimal 50 referral berhasil.
+- Bonus satu kali per pengguna baru.
+- Satu pengguna baru hanya memiliki satu pengundang.
+- Tidak boleh mengundang diri sendiri.
+- Tidak boleh mengganti kode setelah pendaftaran.
+- Membuka tautan tidak menghasilkan poin.
+- Referral palsu tidak mendapatkan bonus.
+- Sistem harus mendeteksi indikasi akun ganda dan penyalahgunaan.
+- Setelah kuota tercapai, sistem menghentikan bonus referral.
+
+8.4. Dashboard Referral
+
+Tampilkan:
+
+- Kode referral.
+- Tautan undangan.
+- Tombol salin.
+- Tombol bagikan.
+- Total teman berhasil diundang.
+- Sisa kuota.
+- Total poin referral.
+- Daftar teman yang berhasil diundang.
+- Status masing-masing referral.
+
+---
+
+BAGIAN 9 — DOMPET DAN PENUKARAN
+
+9.1. Minimum Penukaran
+
+10.000 POIN = 1 USD.
+
+Minimum penukaran adalah 10.000 poin.
+
+Pengguna tidak boleh mengajukan penukaran di bawah jumlah tersebut.
+
+9.2. Sistem Penukaran
+
+Pengguna dapat:
+
+1. Membuka menu Dompet.
+2. Melihat saldo tersedia.
+3. Memasukkan jumlah poin.
+4. Melihat nilai USD.
+5. Melihat estimasi Rupiah.
+6. Memilih metode pembayaran.
+7. Mengonfirmasi pengajuan.
+
+9.3. Metode Pembayaran
+
+Sediakan sistem yang dapat dikonfigurasi untuk:
+
+- DANA.
+- GoPay.
+- OVO.
+- Transfer bank.
+- Metode lain yang diaktifkan admin.
+
+9.4. Status Penukaran
+
+- Menunggu.
+- Diproses.
+- Berhasil.
+- Ditolak.
+
+9.5. Penguncian Poin
+
+Ketika permintaan penukaran diajukan:
+
+- Poin dipindahkan dari saldo tersedia ke saldo tertahan.
+- Poin tidak boleh digunakan kembali.
+- Admin memproses permintaan.
+- Jika berhasil, poin dikurangi permanen.
+- Jika ditolak, poin dikembalikan ke saldo tersedia.
+
+Semua proses harus dilakukan secara atomik agar tidak terjadi transaksi ganda.
+
+9.6. Riwayat Penukaran
+
+Tampilkan:
+
+- ID transaksi.
+- Tanggal.
+- Jumlah poin.
+- Nilai USD.
+- Kurs yang digunakan.
+- Nilai Rupiah.
+- Metode pembayaran.
+- Status.
+- Catatan admin.
+- Bukti pembayaran.
+
+---
+
+BAGIAN 10 — PANEL ADMIN
+
+10.1. Konsep Panel Admin
+
+Panel Admin berada di dalam aplikasi PoinTask yang sama.
+
+Tidak ada aplikasi admin terpisah.
+
+Panel admin hanya dapat diakses oleh akun yang memiliki role sesuai kewenangannya.
+
+Admin utama:
+
+"appsidhanie@gmail.com"
+
+Role:
+
+"super_admin"
+
+10.2. Dashboard Admin
+
+Tampilkan statistik:
+
+Pengguna
+
+- Total pengguna.
+- Pengguna aktif.
+- Pengguna nonaktif.
+- Pengguna diblokir.
+- Pendaftaran hari ini.
+- Pendaftaran bulan ini.
+
+Tugas
+
+- Total tugas.
+- Tugas aktif.
+- Tugas selesai.
+- Tugas menunggu pemeriksaan.
+- Tugas ditolak.
+
+Poin
+
+- Total poin beredar.
+- Total poin diberikan.
+- Total poin bonus.
+- Total poin tertahan.
+- Total poin ditukarkan.
+
+Penukaran
+
+- Total permintaan.
+- Permintaan menunggu.
+- Permintaan diproses.
+- Pembayaran berhasil.
+- Total nilai USD.
+- Total nilai Rupiah.
+
+Referral
+
+- Total referral.
+- Referral berhasil.
+- Referral mencurigakan.
+- Total bonus referral.
+
+Gunakan kartu statistik 3D, grafik profesional, dan indikator yang mudah dibaca.
+
+---
+
+BAGIAN 11 — MANAJEMEN AKUN PENGGUNA
+
+11.1. Daftar Pengguna
+
+Admin dapat melihat seluruh pengguna.
+
+Data:
+
+- Foto profil.
+- Nama.
+- Email.
+- Nomor WhatsApp.
+- User ID.
+- Saldo poin.
+- Tanggal bergabung.
+- Status akun.
+- Jumlah referral.
+
+11.2. Pencarian dan Filter
+
+Sediakan:
+
+- Pencarian nama.
+- Pencarian email.
+- Pencarian nomor WhatsApp.
+- Pencarian User ID.
+- Filter status.
+- Filter tanggal pendaftaran.
+- Filter saldo.
+- Pengurutan.
+- Pagination.
+
+11.3. Detail Pengguna
+
+Admin dapat melihat:
+
+- Identitas lengkap.
+- Email Google.
+- Nomor WhatsApp.
+- Foto profil.
+- Tanggal bergabung.
+- Status akun.
+- Role.
+- Saldo tersedia.
+- Saldo tertahan.
+- Total poin diperoleh.
+- Total poin ditukarkan.
+- Jumlah referral.
+- Riwayat tugas.
+- Riwayat check-in.
+- Riwayat referral.
+- Riwayat penukaran.
+- Riwayat perubahan poin.
+
+11.4. Pengelolaan Akun
+
+Admin dapat:
+
+1. Melihat akun.
+2. Mengedit nama.
+3. Mengedit nomor WhatsApp.
+4. Mengubah status.
+5. Mengaktifkan akun.
+6. Menonaktifkan akun.
+7. Memblokir akun.
+8. Membuka blokir.
+9. Mengakhiri sesi pengguna.
+10. Melihat riwayat aktivitas.
+11. Menambahkan poin manual.
+12. Mengurangi poin manual dengan alasan.
+13. Membekukan saldo sesuai prosedur.
+14. Menghapus akun melalui prosedur aman.
+
+Penghapusan akun tidak boleh menghilangkan catatan transaksi yang wajib disimpan.
+
+Seluruh tindakan harus tercatat dalam audit log.
+
+---
+
+BAGIAN 12 — MANAJEMEN TUGAS ADMIN
+
+Admin dapat membuat, mengedit, menghapus, dan mengelola seluruh tugas.
+
+12.1. Formulir Tambah Tugas
+
+Kolom:
+
+- Nama tugas.
+- Kategori.
+- Gambar.
+- Deskripsi.
+- Instruksi.
+- Reward poin.
+- Batas peserta.
+- Batas pengerjaan per pengguna.
+- Tanggal mulai.
+- Tanggal berakhir.
+- Jenis bukti.
+- Status.
+
+12.2. Tindakan Admin
+
+- Tambah.
+- Edit.
+- Hapus.
+- Duplikasi.
+- Aktifkan.
+- Nonaktifkan.
+- Arsipkan.
+- Lihat statistik.
+
+12.3. Jenis Verifikasi
+
+Manual:
+Admin memeriksa bukti yang dikirim pengguna.
+
+Otomatis:
+Sistem memeriksa penyelesaian melalui integrasi atau mekanisme validasi yang tersedia.
+
+Jangan menganggap tugas selesai hanya berdasarkan tombol yang ditekan pengguna.
+
+---
+
+BAGIAN 13 — PEMERIKSAAN TUGAS
+
+Admin dapat:
+
+- Melihat seluruh pengajuan.
+- Melihat identitas pengguna.
+- Melihat detail tugas.
+- Melihat screenshot.
+- Membuka tautan bukti.
+- Memeriksa jawaban.
+- Menyetujui.
+- Menolak.
+- Memberikan alasan penolakan.
+
+Jika disetujui, sistem otomatis memberikan poin.
+
+Jika ditolak, sistem tidak memberikan poin.
+
+Persetujuan harus idempotent agar tidak terjadi pemberian poin ganda.
+
+---
+
+BAGIAN 14 — MANAJEMEN POIN ADMIN
+
+Admin dapat:
+
+- Melihat saldo seluruh pengguna.
+- Menambahkan poin.
+- Mengurangi poin.
+- Melihat transaksi.
+- Melakukan koreksi.
+- Mengelola bonus.
+- Mengatur reward tugas.
+- Melihat total poin beredar.
+- Melihat saldo tertahan.
+
+Setiap perubahan harus:
+
+- Mencantumkan alasan.
+- Mencatat identitas admin.
+- Memiliki ID transaksi.
+- Memiliki tanggal.
+- Tercatat dalam audit log.
+
+Tidak boleh ada perubahan saldo langsung tanpa pencatatan transaksi.
+
+---
+
+BAGIAN 15 — MANAJEMEN PENUKARAN ADMIN
+
+Admin dapat:
+
+- Melihat seluruh permintaan.
+- Membuka detail permintaan.
+- Memeriksa profil pengguna.
+- Melihat jumlah poin.
+- Melihat nilai USD.
+- Melihat nilai Rupiah.
+- Memeriksa metode pembayaran.
+- Menyetujui.
+- Menolak.
+- Memproses pembayaran.
+- Mengunggah bukti pembayaran.
+- Memperbarui status.
+- Melihat riwayat.
+
+Status pembayaran tidak boleh diubah menjadi berhasil sebelum pembayaran benar-benar dilakukan atau dikonfirmasi.
+
+---
+
+BAGIAN 16 — MANAJEMEN REFERRAL ADMIN
+
+Admin dapat:
+
+- Melihat seluruh referral.
+- Melihat pengundang.
+- Melihat pengguna yang diundang.
+- Melihat tanggal pendaftaran.
+- Melihat status referral.
+- Melihat bonus.
+- Memeriksa referral mencurigakan.
+- Membatalkan bonus yang terbukti tidak valid melalui transaksi koreksi.
+- Melihat jumlah referral setiap pengguna.
+
+Pengaturan default:
+
+- 500 poin per referral.
+- Maksimal 50 referral berhasil per pengguna.
+
+---
+
+BAGIAN 17 — MANAJEMEN CHECK-IN ADMIN
+
+Admin dapat:
+
+- Melihat daftar check-in.
+- Melihat riwayat.
+- Melihat statistik harian.
+- Mengatur bonus check-in.
+- Memeriksa check-in ganda.
+- Mengatur zona waktu.
+
+Pengaturan default:
+
+50 poin per hari.
+
+Zona waktu:
+
+Asia/Jakarta.
+
+---
+
+BAGIAN 18 — NOTIFIKASI DAN PENGUMUMAN
+
+Admin dapat membuat:
+
+- Pengumuman umum.
+- Informasi tugas.
+- Informasi bonus.
+- Informasi referral.
+- Informasi pembayaran.
+- Informasi pemeliharaan.
+- Informasi pembaruan aplikasi.
+
+Pengiriman dapat dilakukan:
+
+- Ke seluruh pengguna.
+- Ke pengguna tertentu.
+- Berdasarkan kelompok pengguna.
+
+Dukung notifikasi dalam aplikasi dan push notification melalui layanan yang sesuai.
+
+---
+
+BAGIAN 19 — LAPORAN DAN ANALITIK
+
+Sediakan laporan:
+
+1. Pertumbuhan pengguna.
+2. Pengguna aktif.
+3. Pengguna baru.
+4. Aktivitas tugas.
+5. Tugas selesai.
+6. Tugas ditolak.
+7. Total poin diberikan.
+8. Total poin beredar.
+9. Total poin tertahan.
+10. Referral.
+11. Bonus check-in.
+12. Penukaran.
+13. Pembayaran.
+14. Aktivitas admin.
+
+Sediakan:
+
+- Filter tanggal.
+- Filter kategori.
+- Grafik.
+- Ringkasan statistik.
+- Ekspor CSV.
+- Ekspor Excel.
+
+---
+
+BAGIAN 20 — MANAJEMEN ADMIN DAN HAK AKSES
+
+Sistem role:
+
+SUPER ADMIN
+
+Hak akses penuh:
+
+- Mengelola seluruh aplikasi.
+- Mengelola admin.
+- Mengelola pengguna.
+- Mengelola tugas.
+- Mengelola poin.
+- Mengelola transaksi.
+- Mengelola pengaturan.
+- Mengelola keamanan.
+
+ADMIN
+
+Hak akses sesuai izin:
+
+- Mengelola pengguna.
+- Mengelola tugas.
+- Memeriksa tugas.
+- Mengelola penukaran.
+- Mengelola pengumuman.
+
+MODERATOR
+
+Hak akses:
+
+- Memeriksa tugas.
+- Melakukan moderasi.
+- Melihat informasi yang diperlukan.
+
+Semua hak akses wajib diverifikasi backend.
+
+---
+
+BAGIAN 21 — PENGATURAN APLIKASI
+
+Sediakan halaman pengaturan admin yang mencakup:
+
+- Identitas aplikasi.
+- Nama aplikasi.
+- Logo.
+- Deskripsi.
+- Developer.
+- Konversi poin.
+- Kurs USD/IDR.
+- Minimum penukaran.
+- Bonus check-in.
+- Bonus referral.
+- Maksimal referral.
+- Kategori tugas.
+- Pengaturan notifikasi.
+- Pemeliharaan.
+- Privacy Policy.
+- Terms and Conditions.
+- Disclaimer.
+- Contact Admin.
+
+Pengaturan awal:
+
+Pengaturan| Nilai
+Konversi| 10.000 poin = 1 USD
+Check-in| 50 poin
+Referral| 500 poin
+Maksimal referral| 50 orang
+Minimum penukaran| 10.000 poin
+Zona waktu| Asia/Jakarta
+
+Nilai tersebut harus tersimpan di backend dan dapat diubah oleh super_admin sesuai kewenangannya.
+
+---
+
+BAGIAN 22 — DATABASE DAN BACKEND
+
+22.1. Arsitektur
+
+Gunakan arsitektur:
+
+Android Application → Secure Backend/API → Database.
+
+Seluruh data pengguna dan admin berada pada database yang sama dengan pembatasan hak akses.
+
+Backend bertanggung jawab atas:
+
+- Autentikasi.
+- Verifikasi role.
+- Perhitungan poin.
+- Validasi tugas.
+- Check-in.
+- Referral.
+- Penukaran.
+- Transaksi.
+- Notifikasi.
+- Audit log.
+
+22.2. Struktur Database
+
+Siapkan tabel atau koleksi:
+
+1. users.
+2. user_profiles.
+3. user_roles.
+4. tasks.
+5. task_categories.
+6. task_submissions.
+7. point_wallets.
+8. point_transactions.
+9. checkins.
+10. referrals.
+11. withdrawals.
+12. payment_methods.
+13. announcements.
+14. notifications.
+15. admin_activity_logs.
+16. app_settings.
+17. exchange_rates.
+18. authentication_sessions.
+
+22.3. Sistem Ledger Poin
+
+Gunakan ledger transaksi sebagai sumber utama pencatatan saldo.
+
+Jenis transaksi:
+
+- Task reward.
+- Daily check-in.
+- Referral reward.
+- Admin credit.
+- Admin debit.
+- Withdrawal hold.
+- Withdrawal completion.
+- Withdrawal refund.
+- Transaction correction.
+
+Jangan hanya menyimpan angka saldo tanpa riwayat.
+
+Semua perubahan saldo harus dapat ditelusuri.
+
+Gunakan database transaction untuk mencegah:
+
+- Pemberian poin ganda.
+- Penukaran ganda.
+- Pengurangan saldo ganda.
+- Persetujuan tugas berulang.
+- Referral berulang.
+
+---
+
+BAGIAN 23 — KEAMANAN APLIKASI
+
+Persyaratan keamanan:
+
+1. Google OAuth.
+2. Verifikasi token di backend.
+3. Role-Based Access Control.
+4. Proteksi API.
+5. Validasi input.
+6. Pencegahan manipulasi poin.
+7. Pencegahan referral palsu.
+8. Pencegahan check-in ganda.
+9. Pencegahan tugas disetujui ganda.
+10. Pencegahan transaksi ganda.
+11. Rate limiting.
+12. Audit log.
+13. Pengelolaan sesi.
+14. Perlindungan data pribadi.
+15. Backup database.
+16. Prosedur pemulihan.
+
+Jangan menyimpan:
+
+- Secret key backend.
+- Service account.
+- Kredensial administrator.
+- Kunci rahasia pembayaran.
+
+di dalam aplikasi Android.
+
+Email admin utama harus diverifikasi di server.
+
+---
+
+BAGIAN 24 — PUSAT NOTIFIKASI PENGGUNA
+
+Pengguna memiliki pusat notifikasi untuk melihat:
+
+- Tugas baru.
+- Tugas disetujui.
+- Tugas ditolak.
+- Poin masuk.
+- Bonus check-in.
+- Bonus referral.
+- Penukaran diproses.
+- Penukaran berhasil.
+- Penukaran ditolak.
+- Pengumuman aplikasi.
+
+Setiap notifikasi dapat ditandai telah dibaca.
+
+---
+
+BAGIAN 25 — PERFORMA DAN KOMPATIBILITAS
+
+Aplikasi harus:
+
+- Ringan.
+- Stabil.
+- Responsif.
+- Mendukung Android modern.
+- Mendukung berbagai ukuran layar.
+- Mendukung berbagai kepadatan piksel.
+- Memiliki penanganan koneksi internet terputus.
+- Memiliki loading state.
+- Memiliki error state.
+- Memiliki empty state.
+- Tidak menampilkan data lama sebagai data terbaru tanpa indikator.
+- Tidak mengalami crash akibat data kosong.
+- Tidak memuat semua data sekaligus.
+
+Optimalkan pemakaian RAM, CPU, dan jaringan.
+
+Data sensitif tidak boleh disimpan sembarangan di perangkat.
+
+---
+
+BAGIAN 26 — PRIVASI DAN KETENTUAN PENGGUNAAN
+
+Sediakan dokumen:
+
+1. Privacy Policy.
+2. Terms and Conditions.
+3. Disclaimer.
+4. About Application.
+5. Contact Us.
+6. FAQ.
+7. Copyright Notice.
+
+Informasi harus menjelaskan:
+
+- Penggunaan data Google.
+- Penggunaan nomor WhatsApp.
+- Penggunaan foto profil.
+- Penyimpanan riwayat aktivitas.
+- Pengelolaan poin.
+- Ketentuan referral.
+- Ketentuan penukaran.
+- Prosedur penghapusan akun.
+- Hak dan kewajiban pengguna.
+
+Pengumpulan data harus dibatasi pada kebutuhan operasional aplikasi.
+
+---
+
+BAGIAN 27 — PENGUJIAN APLIKASI
+
+Sebelum rilis, lakukan pengujian menyeluruh.
+
+Pengujian login
+
+- Login Google pengguna.
+- Login Google super_admin.
+- Deteksi role.
+- Pengalihan halaman.
+- Perpindahan mode admin dan pengguna.
+
+Pengujian tugas
+
+- Membuat tugas.
+- Menampilkan tugas.
+- Mengirim bukti.
+- Menyetujui tugas.
+- Menolak tugas.
+- Pemberian poin.
+
+Pengujian check-in
+
+- Check-in pertama.
+- Check-in kedua di hari sama.
+- Reset harian.
+- Pemberian 50 poin.
+
+Pengujian referral
+
+- Pendaftaran dengan kode referral.
+- Validasi referral.
+- Bonus 500 poin.
+- Batas 50 referral.
+- Pencegahan referral palsu.
+
+Pengujian penukaran
+
+- Minimum 10.000 poin.
+- Pengajuan penukaran.
+- Penguncian poin.
+- Persetujuan admin.
+- Penolakan admin.
+- Pengembalian poin.
+- Pencegahan transaksi ganda.
+
+Pengujian responsif
+
+Uji pada:
+
+- HP layar kecil.
+- HP layar sedang.
+- HP layar besar.
+- Berbagai rasio layar.
+- Portrait.
+- Landscape jika didukung.
+
+Pengujian keamanan
+
+- Pengguna tidak dapat mengakses panel admin.
+- Pengguna tidak dapat mengubah saldo sendiri.
+- Role tidak dapat dimanipulasi.
+- API memeriksa otorisasi.
+- Admin tidak dapat melakukan tindakan di luar izin.
+
+---
+
+BAGIAN 28 — KETETAPAN UTAMA POIN TASK
+
+Berikut seluruh nilai yang telah disepakati:
+
+Komponen| Ketetapan
+Nama aplikasi| PoinTask
+Package| com.altomedia.pointask
+Developer| ALTOMEDIA
+Login| Google Sign-In
+Email admin utama| appsidhanie@gmail.com
+Role utama| super_admin
+Konversi| 10.000 poin = 1 USD
+Check-in harian| 50 poin
+Bonus referral| 500 poin
+Batas referral| 50 teman
+Bonus referral maksimum| 25.000 poin
+Minimum penukaran| 10.000 poin
+Mode aplikasi| Pengguna + Admin
+Desain| Modern 3D Professional
+Ikon| Modern 3D Professional
+Responsivitas| Semua jenis layar HP
+
+---
+
+BAGIAN 29 — HASIL AKHIR PENGEMBANGAN
+
+Hasil akhir wajib berupa aplikasi PoinTask yang berfungsi secara nyata.
+
+Aplikasi harus memiliki:
+
+HALAMAN PENGGUNA
+
+- Login Google.
+- Profil pengguna.
+- Dashboard.
+- Tugas.
+- Pengumpulan bukti.
+- Check-in harian.
+- Referral.
+- Dompet poin.
+- Penukaran.
+- Riwayat.
+- Notifikasi.
+- Pengaturan.
+
+PANEL ADMIN
+
+- Dashboard.
+- Manajemen pengguna.
+- Manajemen tugas.
+- Pemeriksaan tugas.
+- Manajemen poin.
+- Manajemen penukaran.
+- Manajemen pembayaran.
+- Manajemen referral.
+- Manajemen check-in.
+- Notifikasi.
+- Laporan.
+- Manajemen admin.
+- Pengaturan aplikasi.
+- Audit log.
+
+SISTEM UTAMA
+
+- Google Authentication.
+- Role-Based Access Control.
+- Database terpusat.
+- Backend aman.
+- Ledger poin.
+- Sistem referral.
+- Sistem check-in.
+- Sistem penukaran.
+- Sistem notifikasi.
+- Sistem laporan.
+
+STANDAR DESAIN
+
+- Modern 3D profesional.
+- Ikon 3D profesional.
+- Responsif di semua ukuran layar.
+- Animasi halus.
+- Ringan dan stabil.
+- Mudah digunakan.
+
+---
+
+BAGIAN 30 — PRINSIP PENGEMBANGAN
+
+Seluruh fitur harus benar-benar diimplementasikan, bukan hanya dibuat sebagai tampilan visual.
+
+Jangan membuat tombol yang tidak berfungsi.
+
+Jangan menghilangkan fitur yang telah ditentukan.
+
+Jangan mengganti nilai konversi poin.
+
+Jangan membuat aplikasi admin terpisah.
+
+Jangan membuat autentikasi admin terpisah.
+
+Jangan memberikan akses admin berdasarkan manipulasi sisi klien.
+
+Jangan menggunakan data dummy sebagai data produksi.
+
+Jangan mengubah ketentuan bisnis tanpa persetujuan pemilik proyek.
+
+Setiap modul harus terhubung dengan backend dan database.
+
+Setiap tindakan harus memiliki validasi, status, penanganan error, dan pencatatan yang sesuai.
+
+Prioritaskan keamanan, konsistensi saldo, pengalaman pengguna, dan performa aplikasi.
+
+TUJUAN AKHIR:
+
+Membangun PoinTask sebagai platform Task & Reward Android yang modern, profesional, responsif, aman, dan siap digunakan secara nyata oleh pengguna serta administrator dalam satu aplikasi.
+
+DEVELOPER: ALTOMEDIA
