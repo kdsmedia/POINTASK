@@ -2,6 +2,9 @@ name: Build APK
 on: [push]
 permissions:
   contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +18,11 @@ jobs:
         run: echo "$GS" | base64 -d > app/google-services.json
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      - name: Validasi dan sinkronkan aturan Firebase
+        run: |
+          python3 -m json.tool database.rules.json > /dev/null
+          cp database.rules.json ALTOMEDIA/database.rules.json
+          cp firestore.rules ALTOMEDIA/firestore.rules
       - name: Siapkan keystore
         run: echo "$KS" | base64 -d > "$RUNNER_TEMP/ALTOMEDIA.jks"
         env:
@@ -33,17 +41,29 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+      - name: Terapkan aturan Firebase
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "FIREBASE_TOKEN belum diatur; deploy aturan ke Firebase dilewati."
+            exit 0
+          fi
+          PROJECT_ID=$(python3 -c "import json;print(json.load(open('app/google-services.json'))['project_info']['project_id'])")
+          npx --yes firebase-tools@13 deploy --only database,firestore --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive
       - name: Simpan APK dan AAB ke folder ALTOMEDIA
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          CODE="$GITHUB_RUN_NUMBER"
+          FILE="PoinTask-$V-$CODE.apk"
           rm -f ALTOMEDIA/*.apk ALTOMEDIA/*.aab
-          cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/PoinTask-$V.apk
-          cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/PoinTask-$V.aab
-          SHA=$(sha256sum "ALTOMEDIA/PoinTask-$V.apk" | cut -d' ' -f1)
-          V="$V" SHA="$SHA" python3 -c 'import json,os; v=os.environ["V"]; json.dump({"versionCode": int(os.environ["GITHUB_RUN_NUMBER"]), "versionName": v, "file": "PoinTask-"+v+".apk", "sha256": os.environ["SHA"], "notes": open("NOTES.txt", encoding="utf-8").read().strip()}, open("ALTOMEDIA/version.json", "w"), ensure_ascii=False)'
+          cp app/build/outputs/apk/release/app-release.apk "ALTOMEDIA/$FILE"
+          cp app/build/outputs/bundle/release/app-release.aab "ALTOMEDIA/PoinTask-$V-$CODE.aab"
+          SHA=$(sha256sum "ALTOMEDIA/$FILE" | cut -d' ' -f1)
+          V="$V" FILE="$FILE" SHA="$SHA" CODE="$CODE" python3 -c 'import json,os; json.dump({"versionCode": int(os.environ["CODE"]), "versionName": os.environ["V"], "file": os.environ["FILE"], "sha256": os.environ["SHA"], "notes": open("NOTES.txt", encoding="utf-8").read().strip()}, open("ALTOMEDIA/version.json", "w"), ensure_ascii=False)'
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add ALTOMEDIA
-          git commit -m "Hasil build $V [skip ci]" || exit 0
+          git commit -m "Hasil build $V ($CODE) [skip ci]" || exit 0
           git pull --rebase
           git push

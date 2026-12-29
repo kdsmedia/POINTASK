@@ -4,13 +4,50 @@
     ".write": false,
     "tasks": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true"
+      ".write": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true",
+      "$taskId": {
+        ".validate": "newData.hasChildren(['title','desc','category','points','url','active'])",
+        "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120" },
+        "desc": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "category": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30" },
+        "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "url": { ".validate": "newData.isString() && newData.val().length <= 2048" },
+        "active": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
+      }
     },
     "referralCodes": {
       "$code": {
         ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.val() === auth.uid && !root.child('users').child(auth.uid).child('referralCode').exists()",
         ".validate": "$code.matches(/^[0-9]{6}$/)"
+      }
+    },
+    "leaderboard": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','photo','points'])",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "photo": { ".validate": "newData.isString() && newData.val().length <= 2048" },
+        "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && (newData.val() === root.child('users').child(auth.uid).child('rewards').child('points').val() || newData.val() === root.child('users').child(auth.uid).child('points').val() || ((!root.child('users').child(auth.uid).child('rewards').child('points').exists() && !root.child('users').child(auth.uid).child('points').exists()) && newData.val() === 0))" },
+        "$other": { ".validate": false }
+      }
+    },
+    "payoutAccounts": {
+      "$key": {
+        ".read": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid && newData.child('accountKey').val() === $key",
+        ".validate": "newData.hasChildren(['uid','accountKey','method','bank','number','name','createdAt','updatedAt'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "accountKey": { ".validate": "newData.isString() && newData.val() === $key && newData.val().matches(/^[a-z0-9_]+$/)" },
+        "method": { ".validate": "newData.isString() && newData.val().matches(/^(bank|ovo|gopay|dana|linkaja)$/)" },
+        "bank": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().length > 0 && newData.val().length <= 50) || (newData.parent().child('method').val() !== 'bank' && newData.val() === ''))" },
+        "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "createdAt": { ".validate": "newData.val() === now" },
+        "updatedAt": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
       }
     },
     "users": {
@@ -26,10 +63,45 @@
           ".validate": "newData.hasChildren(['name','email','whatsapp'])",
           "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
           "email": { ".validate": "newData.val() === auth.token.email" },
-          "whatsapp": { ".validate": "newData.isString() && newData.val().matches(/^\\+628[0-9]{7,12}$/)" },
-          "photo": { ".validate": "newData.isString()" },
+          "whatsapp": { ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^\\+628[0-9]{7,12}$/))" },
+          "photo": { ".validate": "newData.isString() && newData.val().length <= 2048" },
           "updatedAt": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }
+        },
+        "payout": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['method','bank','number','name','accountKey','updatedAt'])",
+          "method": { ".validate": "newData.isString() && newData.val().matches(/^(bank|ovo|gopay|dana|linkaja)$/)" },
+          "bank": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().length > 0 && newData.val().length <= 50) || (newData.parent().child('method').val() !== 'bank' && newData.val() === ''))" },
+          "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+          "accountKey": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]+$/) && root.child('payoutAccounts').child(newData.val()).child('uid').val() === auth.uid && root.child('payoutAccounts').child(newData.val()).child('method').val() === newData.parent().child('method').val() && root.child('payoutAccounts').child(newData.val()).child('bank').val() === newData.parent().child('bank').val() && root.child('payoutAccounts').child(newData.val()).child('number').val() === newData.parent().child('number').val() && root.child('payoutAccounts').child(newData.val()).child('name').val() === newData.parent().child('name').val()" },
+          "updatedAt": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "rewards": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['points','watchDay','watchCount','lastCheckin','checkinCount'])",
+          "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && (newData.val() === 0 || newData.val() === 50)) || (data.exists() && newData.val() === data.val() + 50))" },
+          "watchDay": { ".validate": "newData.isString()" },
+          "watchCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
+          "lastCheckin": { ".validate": "newData.isString()" },
+          "checkinCount": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "$other": { ".validate": false }
+        },
+        "stats": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['tasksDone'])",
+          "tasksDone": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "$other": { ".validate": false }
+        },
+        "createdAt": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.val() === now"
+        },
+        "lastLoginAt": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.val() === now"
         }
       }
     }
