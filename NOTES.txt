@@ -1,4 +1,4 @@
-• Blok kartu di semua halaman dipadatkan (tinggi, padding, iklan, kartu tugas/bonus/poin/profil)
-• Lebar blok tetap; fitur dan fungsi tidak berubah
+• ID AdMob produksi terpasang (App ID + Banner ID ALTOMEDIA)
+• Blok kartu di semua halaman dipadatkan; lebar tetap dan fitur tidak berubah
 • Popup memakai frame PoinTask dengan robot headphone dan font Baloo
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume

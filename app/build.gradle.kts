@@ -4,18 +4,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val admobAppId = System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-6881903056221433~4593038313"
+val admobBannerId = System.getenv("ADMOB_BANNER_ID") ?: "ca-app-pub-6881903056221433/8069248895"
+
 android {
     namespace = "com.altomedia.pointask"
     compileSdk = 36
     defaultConfig {
-        // ID uji resmi Google. Ganti dengan ID AdMob ALTOMEDIA sebelum rilis.
-        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-        buildConfigField("String", "BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "BANNER_ID", "\"$admobBannerId\"")
         applicationId = "com.altomedia.pointask"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.22.0"
+        versionName = "0.22.1"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")
