@@ -25,11 +25,21 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-private val BASES = listOf(
+private data class ManifestSource(val url: String, val accept: String)
+
+private val MANIFEST_SOURCES = listOf(
+    ManifestSource("https://raw.githubusercontent.com/kdsmedia/POINTASK/main/ALTOMEDIA/version.json", "*/*"),
+    ManifestSource("https://api.github.com/repos/kdsmedia/POINTASK/contents/ALTOMEDIA/version.json?ref=main", "application/vnd.github.raw"),
+    ManifestSource("https://github.com/kdsmedia/POINTASK/raw/main/ALTOMEDIA/version.json", "*/*"),
+    ManifestSource("https://cdn.jsdelivr.net/gh/kdsmedia/POINTASK@main/ALTOMEDIA/version.json", "*/*"),
+    ManifestSource("https://raw.githack.com/kdsmedia/POINTASK/main/ALTOMEDIA/version.json", "*/*"),
+)
+
+private val DOWNLOAD_BASES = listOf(
     "https://raw.githubusercontent.com/kdsmedia/POINTASK/main/ALTOMEDIA/",
     "https://cdn.jsdelivr.net/gh/kdsmedia/POINTASK@main/ALTOMEDIA/",
-    "https://raw.githack.com/kdsmedia/POINTASK/main/ALTOMEDIA/",
     "https://github.com/kdsmedia/POINTASK/raw/main/ALTOMEDIA/",
+    "https://raw.githack.com/kdsmedia/POINTASK/main/ALTOMEDIA/",
 )
 
 private const val CHECK_INTERVAL_MS = 10 * 60 * 1000L
@@ -40,27 +50,27 @@ class Release(
     val file: String,
     val notes: String,
     val sha256: String?,
-    val base: String,
 )
 
-private fun connect(url: String): HttpURLConnection =
+private fun connect(url: String, accept: String = "*/*"): HttpURLConnection =
     (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 12_000
+        connectTimeout = 10_000
         readTimeout = 30_000
         useCaches = false
         instanceFollowRedirects = true
         setRequestProperty("Cache-Control", "no-cache")
         setRequestProperty("Pragma", "no-cache")
-        setRequestProperty("Accept", "*/*")
+        setRequestProperty("Accept", accept)
         setRequestProperty("User-Agent", "PoinTask/${BuildConfig.VERSION_NAME}")
         if (responseCode !in 200..299) error("Server membalas $responseCode")
     }
 
 suspend fun latestRelease(): Result<Release> = withContext(Dispatchers.IO) {
     var failure: Throwable? = null
-    for (base in BASES) {
+    for (source in MANIFEST_SOURCES) {
         val attempt = runCatching {
-            val c = connect(base + "version.json?t=" + System.currentTimeMillis())
+            val separator = if ("?" in source.url) "&" else "?"
+            val c = connect(source.url + separator + "t=" + System.currentTimeMillis(), source.accept)
             try {
                 val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
                 Release(
@@ -69,14 +79,15 @@ suspend fun latestRelease(): Result<Release> = withContext(Dispatchers.IO) {
                     file = json.getString("file"),
                     notes = json.optString("notes"),
                     sha256 = json.optString("sha256").takeIf { it.isNotBlank() },
-                    base = base,
                 )
             } finally {
                 c.disconnect()
             }
         }
         attempt.getOrNull()?.let { return@withContext Result.success(it) }
-        failure = attempt.exceptionOrNull()
+        val error = attempt.exceptionOrNull()
+        if (error is CancellationException) throw error
+        failure = error
     }
     Result.failure(failure ?: IllegalStateException("Tidak ada server pembaruan yang dapat dihubungi"))
 }
@@ -99,36 +110,47 @@ private suspend fun download(context: Context, release: Release, progress: (Floa
     withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "update").apply { deleteRecursively(); mkdirs() }
         val target = File(dir, "PoinTask.apk")
-        val c = connect(release.base + release.file)
-        try {
-            val total = c.contentLengthLong
-            var done = 0L
-            c.inputStream.use { input ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        done += read
-                        if (total > 0) progress(done.toFloat() / total)
-                    }
-                }
-            }
-            if (done <= 0L) error("Unduhan kosong")
-            if (total > 0 && done != total) error("Unduhan tidak lengkap")
-            release.sha256?.let { expected ->
-                if (!sha256(target).equals(expected, ignoreCase = true)) {
-                    target.delete()
-                    error("Berkas unduhan tidak valid")
-                }
-            }
-            target
-        } finally {
-            c.disconnect()
+        var failure: Throwable? = null
+        for (base in DOWNLOAD_BASES) {
+            target.delete()
+            val attempt = runCatching { fetch(base + release.file, target, release.sha256, progress) }
+            if (attempt.isSuccess) return@withContext target
+            val error = attempt.exceptionOrNull()
+            if (error is CancellationException) throw error
+            failure = error
         }
+        throw failure ?: IllegalStateException("Tidak ada server unduhan yang dapat dihubungi")
     }
+
+private suspend fun fetch(url: String, target: File, expectedSha: String?, progress: (Float) -> Unit) {
+    progress(0f)
+    val c = connect(url)
+    try {
+        val total = c.contentLengthLong
+        var done = 0L
+        c.inputStream.use { input ->
+            target.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    done += read
+                    if (total > 0) progress(done.toFloat() / total)
+                }
+            }
+        }
+        if (done <= 0L) error("Unduhan kosong")
+        if (total > 0 && done != total) error("Unduhan tidak lengkap")
+        if (expectedSha != null && !sha256(target).equals(expectedSha, ignoreCase = true)) {
+            target.delete()
+            error("Berkas unduhan tidak valid")
+        }
+    } finally {
+        c.disconnect()
+    }
+}
 
 private fun install(context: Context, apk: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
