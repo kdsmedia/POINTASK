@@ -1,4 +1,4 @@
-• Semua popup memakai frame PoinTask: robot headphone transparan, panel biru glossy, font Baloo, tombol Batal/OK
-• Judul dan nama tombol disesuaikan dengan fitur tiap popup
+• Blok kartu di semua halaman dipadatkan (tinggi, padding, iklan, kartu tugas/bonus/poin/profil)
+• Lebar blok tetap; fitur dan fungsi tidak berubah
+• Popup memakai frame PoinTask dengan robot headphone dan font Baloo
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
-• Halaman Profil sesuai desain

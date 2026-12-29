@@ -32,9 +32,9 @@ val Hero = Brush.linearGradient(listOf(Deep, Brand, Violet))
 fun Backdrop(content: @Composable ColumnScope.() -> Unit) =
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Deep, Color(0xFF4632D8), Deep))), Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 480.dp).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.widthIn(max = 480.dp).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
         )
     }
@@ -42,10 +42,10 @@ fun Backdrop(content: @Composable ColumnScope.() -> Unit) =
 @Composable
 fun BrandTitle() = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Row {
-        Text("Poin", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Task", color = Gold, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Poin", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Task", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
     }
-    Text("Complete Tasks. Earn Points.", color = Color.White, fontWeight = FontWeight.SemiBold)
+    Text("Complete Tasks. Earn Points.", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
 }
 
 @Composable
@@ -54,23 +54,23 @@ fun Art(id: Int, width: Dp) =
 
 @Composable
 fun WhiteCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Card(modifier.fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(Color.White),
-        CardDefaults.cardElevation(4.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally, content)
+    Card(modifier.fillMaxWidth(), RoundedCornerShape(18.dp), CardDefaults.cardColors(Color.White),
+        CardDefaults.cardElevation(3.dp)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally, content)
     }
 
 @Composable
 fun Headline(title: String, body: String) {
-    Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-    Text(body, color = Ink, textAlign = TextAlign.Center)
+    Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+    Text(body, color = Ink, fontSize = 12.sp, textAlign = TextAlign.Center)
 }
 
 @Composable
 fun Header(title: String, back: (() -> Unit)? = null) =
-    Box(Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-        .statusBarsPadding().padding(12.dp).heightIn(min = 48.dp), Alignment.Center) {
-        if (back != null) TextButton(back, Modifier.align(Alignment.CenterStart)) {
-            Text("←", color = Color.White, fontSize = 26.sp)
+    Box(Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+        .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 40.dp), Alignment.Center) {
+        if (back != null) TextButton(back, Modifier.align(Alignment.CenterStart), contentPadding = PaddingValues(4.dp)) {
+            Text("←", color = Color.White, fontSize = 22.sp)
         }
-        Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }

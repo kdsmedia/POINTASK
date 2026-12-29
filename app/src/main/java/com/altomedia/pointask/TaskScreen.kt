@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,34 +71,37 @@ fun TaskScreen(back: () -> Unit) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(14.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
-                Bold("←", 26, Color.White)
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
+                Bold("←", 20, Color.White)
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Bold("PoinTask", 20, Gold)
-                Text("Selesaikan Tugas, Kumpulkan Poin!", color = Color.White, fontSize = 11.sp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Bold("PoinTask", 18, Gold)
+                Text("Selesaikan Tugas, Kumpulkan Poin!", color = Color.White, fontSize = 10.sp)
             }
-            Bold("Task", 28, Color.White)
+            Bold("Task", 22, Color.White)
         }
-        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(8.dp),
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(6.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_trophy), null, Modifier.weight(1f))
+            Image(painterResource(R.drawable.art_trophy), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
             listOf("Total Poin" to "0", "Selesai" to "0").forEach { (label, value) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Bold(label, 12, Color.White); Bold(value, 28, Gold)
+                    Bold(label, 11, Color.White); Bold(value, 22, Gold)
                 }
             }
-            TextButton({ dialog = "Belum ada riwayat tugas." }) { Bold("Riwayat\nTugas ›", 13, Color.White) }
+            TextButton({ dialog = "Belum ada riwayat tugas." },
+                Modifier.height(34.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Bold("Riwayat\nTugas ›", 11, Color.White)
+            }
         }
     }
-    Column(Modifier.padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(9.dp), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).background(Color.White, Round).padding(4.dp)) {
             filters.forEach { (key, label) ->
                 val on = key == filter
                 Box(Modifier.clip(Round).background(if (on) Brand else Color.White).clickable { filter = key }
-                    .padding(horizontal = 14.dp, vertical = 10.dp)) { Bold(label, 13, if (on) Color.White else Ink) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp)) { Bold(label, 12, if (on) Color.White else Ink) }
             }
         }
         val shown = tasks.orEmpty().filter {
@@ -120,14 +124,14 @@ fun TaskScreen(back: () -> Unit) {
                 "share" -> R.drawable.task_share
                 else -> R.drawable.task_event
             }
-            Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(icon), null, Modifier.size(68.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    Bold(task.title, 14)
-                    Text(task.desc, color = Ink, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(icon), null, Modifier.size(48.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Bold(task.title, 13)
+                    Text(task.desc, color = Ink, fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Bold("🪙 +${task.points}", 13, Color(0xFF8A5A00))
+                    Bold("🪙 +${task.points}", 12, Color(0xFF8A5A00))
                     Button({
                         val intent = when {
                             task.category == "share" -> Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -137,15 +141,17 @@ fun TaskScreen(back: () -> Unit) {
                         }
                         if (intent == null) dialog = "Tautan tugas ini belum tersedia."
                         else runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
-                    }) { Text(if (task.category == "share") "Bagikan" else "Mulai") }
+                    }, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
+                        Text(if (task.category == "share") "Bagikan" else "Mulai", fontSize = 12.sp)
+                    }
                 }
             }
         }
-        Text("Pencatatan poin belum aktif. Tugas yang dibuka saat ini belum menambah saldo.", color = Ink, fontSize = 12.sp)
-        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.7f))
-            Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 14, Gold) }
-            Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f))
+        Text("Pencatatan poin belum aktif. Tugas yang dibuka saat ini belum menambah saldo.", color = Ink, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.7f).height(50.dp), contentScale = ContentScale.Fit)
+            Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 13, Gold) }
+            Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
         }
     }
     dialog?.let { message ->

@@ -54,7 +54,7 @@ fun ProfileScreen() {
 
 @Composable
 private fun Item(label: String, onClick: () -> Unit) =
-    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(label) }
+    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(label) }
 
 private fun Context.tryOpen(intent: Intent) = try {
     startActivity(intent); true

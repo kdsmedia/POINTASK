@@ -133,7 +133,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                 )
             }
         }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
             StatsCard(numbers)
             MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
@@ -238,20 +238,20 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
 @Composable
 private fun ProfilTopBar(back: () -> Unit, unread: Long, bell: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp).height(42.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp).height(36.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.align(Alignment.CenterStart).size(38.dp).clip(CircleShape)
+            Modifier.align(Alignment.CenterStart).size(34.dp).clip(CircleShape)
                 .background(Color(0x33101A8C)).border(1.dp, Color(0x33FFFFFF), CircleShape)
                 .clickable(onClick = back),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", tint = Color.White, modifier = Modifier.size(21.dp)) }
-        Text("Profil", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Box(Modifier.align(Alignment.CenterEnd).size(38.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(30.dp))
+        ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", tint = Color.White, modifier = Modifier.size(18.dp)) }
+        Text("Profil", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        Box(Modifier.align(Alignment.CenterEnd).size(34.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(26.dp))
             if (unread > 0) Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(17.dp)
+                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(15.dp)
                     .clip(CircleShape).background(Color(0xFFE53935)).border(1.5.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -270,36 +270,36 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
         modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
             .background(Brush.linearGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
             .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(26.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(user.photoUrl)
-            Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         name.ifBlank { "Pengguna" }, Modifier.weight(1f), color = Color.White,
-                        fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    VerifiedBadge(Modifier.padding(start = 5.dp).size(17.dp))
+                    VerifiedBadge(Modifier.padding(start = 5.dp).size(15.dp))
                 }
                 Text(
-                    user.email.orEmpty(), color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp,
+                    user.email.orEmpty(), color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 MemberVipPill()
             }
-            Image(painterResource(R.drawable.prof_logo), null, Modifier.size(76.dp).padding(start = 2.dp))
+            Image(painterResource(R.drawable.prof_logo), null, Modifier.size(56.dp).padding(start = 2.dp))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             StatMini("Saldo Poin", numbers.points.grouped(), Brush.linearGradient(listOf(Color(0xFF2233AE), Color(0xFF2F53E8)))) {
-                Image(painterResource(R.drawable.art_coins), null, Modifier.size(30.dp))
+                Image(painterResource(R.drawable.art_coins), null, Modifier.size(24.dp))
             }
             StatMini("Total Tugas", numbers.tasks.toString(), Brush.linearGradient(listOf(Color(0xFF1E63F0), Color(0xFF3FA4FF)))) {
-                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(30.dp))
+                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(24.dp))
             }
             StatMini("Referral", numbers.referrals.toString(), Brush.linearGradient(listOf(Color(0xFF6A2FD8), Color(0xFF9A5CFF)))) {
-                PeopleGlyph(Modifier.size(28.dp), color = Color(0xFFE9DCFF))
+                PeopleGlyph(Modifier.size(24.dp), color = Color(0xFFE9DCFF))
             }
         }
     }
@@ -307,11 +307,11 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
 
 @Composable
 private fun Avatar(photo: android.net.Uri?) {
-    Box(Modifier.width(102.dp).height(112.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.width(84.dp).height(92.dp), contentAlignment = Alignment.TopCenter) {
         Box(
-            Modifier.padding(top = 8.dp).size(92.dp)
+            Modifier.padding(top = 6.dp).size(76.dp)
                 .border(3.dp, Brush.sweepGradient(listOf(Gold, Color(0xFFFF8AD8), Violet, Gold)), CircleShape)
-                .padding(4.dp),
+                .padding(3.dp),
         ) {
             AsyncImage(
                 photo, "Foto profil",
@@ -321,13 +321,13 @@ private fun Avatar(photo: android.net.Uri?) {
         }
         Image(
             painterResource(R.drawable.art_crown), null,
-            Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp).size(40.dp),
+            Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp).size(32.dp),
         )
         Box(
             Modifier.align(Alignment.BottomCenter).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Color(0xFFFFE082), Color(0xFFFFB300))))
-                .border(2.dp, Color.White, CircleShape).padding(horizontal = 12.dp, vertical = 2.dp),
-        ) { Text("VIP", color = GoldBrown, fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                .border(2.dp, Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 1.dp),
+        ) { Text("VIP", color = GoldBrown, fontSize = 10.sp, fontWeight = FontWeight.Black) }
     }
 }
 
@@ -337,10 +337,10 @@ private fun MemberVipPill() {
         Modifier.clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xFF6B2FD8), Color(0xFF9A5CFF))))
             .border(1.dp, Color(0x66FFFFFF), CircleShape)
-            .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.art_crown), null, Modifier.size(18.dp))
+        Image(painterResource(R.drawable.art_crown), null, Modifier.size(16.dp))
         Text(
             "Member VIP", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 4.dp),
@@ -351,17 +351,17 @@ private fun MemberVipPill() {
 @Composable
 private fun RowScope.StatMini(label: String, value: String, brush: Brush, icon: @Composable () -> Unit) {
     Row(
-        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(15.dp)).background(brush)
-            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(15.dp)).padding(horizontal = 6.dp),
+        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(brush)
+            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icon() }
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
         Column(Modifier.padding(start = 3.dp)) {
             Text(
-                label, color = Color.White.copy(alpha = 0.9f), fontSize = 8.5.sp,
+                label, color = Color.White.copy(alpha = 0.9f), fontSize = 8.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
@@ -370,32 +370,32 @@ private fun RowScope.StatMini(label: String, value: String, brush: Brush, icon: 
 private fun InfoCard(name: String, email: String, phone: String, joined: String, edit: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(9.dp))
+                Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFF8B4DFF), Color(0xFF4B16B8)))),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Person, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            ) { Icon(Icons.Filled.Person, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
             Text(
-                "Informasi Akun", Modifier.padding(start = 8.dp).weight(1f), color = Ink,
-                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                "Informasi Akun", Modifier.padding(start = 7.dp).weight(1f), color = Ink,
+                fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
             )
             Row(
                 Modifier.clip(CircleShape)
                     .background(Brush.horizontalGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D4ED8))))
-                    .clickable(onClick = edit).padding(horizontal = 12.dp, vertical = 6.dp),
+                    .clickable(onClick = edit).padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(12.dp))
                 Text(
-                    "Edit", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 4.dp),
+                    "Edit", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 3.dp),
                 )
             }
         }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DividerColor)
+        HorizontalDivider(Modifier.padding(vertical = 5.dp), color = DividerColor)
         InfoRow(Icons.Filled.Person, "Nama Lengkap", name, RowBlue)
         RowDivider()
         InfoRow(Icons.Filled.Email, "Email", email, RowBlue)
@@ -413,17 +413,17 @@ private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 2.dp)
 
 @Composable
 private fun InfoRow(icon: ImageVector, label: String, value: String?, tint: Color, active: Boolean = false) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(17.dp))
         Text(
-            label, Modifier.padding(start = 8.dp).weight(1.05f), color = Ink, fontSize = 12.sp,
+            label, Modifier.padding(start = 7.dp).weight(1.05f), color = Ink, fontSize = 11.5.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(":", color = Ink, fontSize = 12.sp)
-        Box(Modifier.padding(start = 6.dp).weight(1.45f)) {
+        Text(":", color = Ink, fontSize = 11.5.sp)
+        Box(Modifier.padding(start = 5.dp).weight(1.45f)) {
             if (active) ActivePill()
             else Text(
-                value.orEmpty(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                value.orEmpty(), color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -447,25 +447,25 @@ private fun ActivePill() {
 private fun StatsCard(numbers: ProfileNumbers) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BarsGlyph(Modifier.size(20.dp))
-            Text("Statistik Anda", Modifier.padding(start = 8.dp), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            BarsGlyph(Modifier.size(18.dp))
+            Text("Statistik Anda", Modifier.padding(start = 7.dp), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp)) {
             StatTile("Tugas Selesai", numbers.tasks.toString(), Brush.verticalGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D5BFF)))) {
-                CheckBubble(Modifier.size(30.dp))
+                CheckBubble(Modifier.size(24.dp))
             }
             StatTile("Check-in", numbers.checkins.toString(), Brush.verticalGradient(listOf(Color(0xFF4ADE80), Color(0xFF16A34A)))) {
-                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(30.dp))
+                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(24.dp))
             }
             StatTile("Teman Direferal", numbers.referrals.toString(), Brush.verticalGradient(listOf(Color(0xFFFFB43B), Color(0xFFFF7A00)))) {
-                PeopleGlyph(Modifier.size(30.dp), color = Color(0xFFFFF1CF))
+                PeopleGlyph(Modifier.size(24.dp), color = Color(0xFFFFF1CF))
             }
             StatTile("Hadiah Ditukar", numbers.redeemed.toString(), Brush.verticalGradient(listOf(Color(0xFFA855F7), Color(0xFF6D28D9)))) {
-                Image(painterResource(R.drawable.art_gifts), null, Modifier.size(30.dp))
+                Image(painterResource(R.drawable.art_gifts), null, Modifier.size(24.dp))
             }
         }
     }
@@ -474,17 +474,17 @@ private fun StatsCard(numbers: ProfileNumbers) {
 @Composable
 private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: @Composable () -> Unit) {
     Column(
-        Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(14.dp)).background(brush)
-            .padding(horizontal = 3.dp, vertical = 8.dp),
+        Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(13.dp)).background(brush)
+            .padding(horizontal = 3.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icon() }
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
         Text(
-            label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+            label, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
-        Text(value, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
@@ -492,7 +492,7 @@ private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: 
 private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String, String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 2.dp),
     ) {
         MenuRow(
             R.drawable.prof_lock, "Keamanan Akun", "Ubah kata sandi dan pengaturan keamanan",
@@ -516,28 +516,28 @@ private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String, Str
 @Composable
 private fun MenuRow(icon: Int, title: String, body: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(icon), null, Modifier.size(30.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(title, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-            Text(body, color = Muted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Image(painterResource(icon), null, Modifier.size(26.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Text(title, color = Ink, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text(body, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Ink, modifier = Modifier.size(20.dp))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Ink, modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
 private fun LogoutButton(logout: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
+        Modifier.fillMaxWidth().height(40.dp).clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xFF5B21B6), Color(0xFF7C3AED))))
             .clickable(onClick = logout),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = Color.White, modifier = Modifier.size(19.dp))
-        Text("Logout", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
+        Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = Color.White, modifier = Modifier.size(17.dp))
+        Text("Logout", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 7.dp))
     }
 }

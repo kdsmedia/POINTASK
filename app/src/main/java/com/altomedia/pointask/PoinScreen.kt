@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,32 +36,32 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
 
 @Composable
 fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(14.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
-                Bold("←", 26, Color.White)
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
+                Bold("←", 20, Color.White)
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Bold("PoinTask", 22, Gold)
-                Text("Poin Anda, Reward Anda!", color = Color.White, fontSize = 12.sp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Bold("PoinTask", 18, Gold)
+                Text("Poin Anda, Reward Anda!", color = Color.White, fontSize = 10.sp)
             }
-            Bold("Poin", 28, Color.White)
+            Bold("Poin", 22, Color.White)
         }
-        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Panel).padding(10.dp),
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Panel).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_coins), null, Modifier.weight(.8f))
+            Image(painterResource(R.drawable.art_coins), null, Modifier.weight(.8f).height(64.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Bold("Saldo Poin Anda", 14, Color.White)
-                Bold("0", 40, Gold)
+                Bold("Saldo Poin Anda", 12, Color.White)
+                Bold("0", 30, Gold)
             }
-            Column(Modifier.clip(Panel).background(Purple).clickable(onClick = redeem).padding(14.dp),
+            Column(Modifier.clip(Panel).background(Purple).clickable(onClick = redeem).padding(9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🎁", fontSize = 28.sp)
-                Bold("Tukar\nPoin ›", 15, Color.White)
+                Text("🎁", fontSize = 22.sp)
+                Bold("Tukar\nPoin ›", 13, Color.White)
             }
         }
     }
-    Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(9.dp), Arrangement.spacedBy(8.dp)) {
         WhiteCard {
             Title("📊 Ringkasan Poin")
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) {
@@ -69,11 +70,11 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
                     Triple("👥", "Poin\nReferral", Color(0xFFFF8A00)), Triple("🎁", "Poin\nEvent", Color(0xFF7B2FF0)),
                 ).forEach { (icon, label, color) ->
                     Column(Modifier.weight(1f).fillMaxHeight()
-                        .background(Brush.verticalGradient(listOf(color.copy(alpha = .75f), color)), RoundedCornerShape(14.dp))
-                        .padding(vertical = 8.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(icon, fontSize = 24.sp)
-                        Text(label, color = Color.White, fontSize = 11.sp, textAlign = TextAlign.Center)
-                        Bold("0", 22, Color.White)
+                        .background(Brush.verticalGradient(listOf(color.copy(alpha = .75f), color)), RoundedCornerShape(13.dp))
+                        .padding(vertical = 6.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(icon, fontSize = 18.sp)
+                        Text(label, color = Color.White, fontSize = 9.5.sp, textAlign = TextAlign.Center)
+                        Bold("0", 18, Color.White)
                     }
                 }
             }
@@ -84,17 +85,18 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
             Text("Belum ada transaksi.", color = Ink)
         }
         AdBanner()
-        Column(Modifier.fillMaxWidth().background(Hero, Panel).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.art_chest), null, Modifier.width(150.dp))
-            Bold("Kumpulkan Poin Lebih Banyak!", 17, Gold)
-            Text("Selesaikan Task dan ikuti bonus menarik!", color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center)
-            Button(bonus, colors = ButtonDefaults.buttonColors(Gold, Ink)) { Text("Lihat Bonus ›") }
+        Column(Modifier.fillMaxWidth().background(Hero, Panel).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.art_chest), null, Modifier.width(100.dp))
+            Bold("Kumpulkan Poin Lebih Banyak!", 15, Gold)
+            Text("Selesaikan Task dan ikuti bonus menarik!", color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Button(bonus, Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(Gold, Ink)) { Text("Lihat Bonus ›", fontSize = 12.sp) }
         }
     }
 }
 
 @Composable
-private fun Title(text: String) = Box(Modifier.fillMaxWidth()) { Bold(text) }
+private fun Title(text: String) = Box(Modifier.fillMaxWidth()) { Bold(text, 14) }
 
 /** Saldo harian; bernilai nol sampai ledger poin tersedia. */
 @Composable
@@ -104,7 +106,7 @@ private fun Chart() {
         format.timeZone = TimeZone.getTimeZone("Asia/Jakarta")
         (6 downTo 0).map { format.format(Date(System.currentTimeMillis() - it * 86_400_000L)) }
     }
-    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(72.dp)) {
         val step = size.width / 7
         val base = size.height - 8.dp.toPx()
         for (i in 0..3) {
@@ -115,7 +117,7 @@ private fun Chart() {
         for (i in 0..6) drawCircle(if (i == 6) Gold else Color(0xFF1677F2), 5.dp.toPx(), Offset(step * i + step / 2, base))
     }
     Row(Modifier.fillMaxWidth()) {
-        days.forEach { Text(it, Modifier.weight(1f), color = Ink, fontSize = 12.sp, textAlign = TextAlign.Center) }
+        days.forEach { Text(it, Modifier.weight(1f), color = Ink, fontSize = 10.sp, textAlign = TextAlign.Center) }
     }
 }
 
@@ -123,9 +125,9 @@ private fun Chart() {
 fun BottomMenu(selected: Menu, onSelect: (Menu) -> Unit) =
     Row(
         Modifier.fillMaxWidth().navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .shadow(10.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp)).background(Color.White).padding(4.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .shadow(8.dp, RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(22.dp)).background(Color.White).padding(3.dp),
         Arrangement.spacedBy(2.dp),
     ) {
         Menu.entries.forEach { m ->
@@ -138,16 +140,16 @@ fun BottomMenu(selected: Menu, onSelect: (Menu) -> Unit) =
                 Menu.PROFIL -> R.drawable.nav_profil
             }
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                     .background(if (on) Purple else SolidColor(Color.Transparent))
-                    .clickable { onSelect(m) }.padding(vertical = 6.dp),
+                    .clickable { onSelect(m) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
-                    painterResource(icon), null, Modifier.size(34.dp),
+                    painterResource(icon), null, Modifier.size(28.dp),
                     colorFilter = if (on) ColorFilter.tint(Color.White) else null,
                 )
-                Text(m.label, color = if (on) Color.White else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(m.label, color = if (on) Color.White else Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }

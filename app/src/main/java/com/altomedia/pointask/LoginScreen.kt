@@ -32,29 +32,29 @@ fun LoginScreen() = Box(
         Image(painterResource(R.drawable.art_login), "PoinTask. Complete Tasks. Earn Points.",
             Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
         Column(
-            Modifier.padding(horizontal = 20.dp).fillMaxWidth()
-                .background(Color(0xF2E9EDFF), RoundedCornerShape(28.dp)).padding(18.dp),
-            Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,
+            Modifier.padding(horizontal = 14.dp).fillMaxWidth()
+                .background(Color(0xF2E9EDFF), RoundedCornerShape(22.dp)).padding(12.dp),
+            Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
         ) {
-            Text("Login dengan Google", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Masuk ke akun Google Anda untuk melanjutkan ke PoinTask", color = Ink, textAlign = TextAlign.Center)
+            Text("Login dengan Google", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Masuk ke akun Google Anda untuk melanjutkan ke PoinTask", color = Ink, fontSize = 12.sp, textAlign = TextAlign.Center)
             AccountSection()
         }
-        Row(Modifier.padding(16.dp).fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(10.dp).fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) {
             listOf("🛡️" to "Aman &\nTerpercaya", "⚡" to "Proses\nCepat", "🔒" to "Data Anda\nTerlindungi")
                 .forEach { (icon, label) ->
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
-                            .background(Color.White.copy(alpha = .18f), RoundedCornerShape(18.dp)).padding(8.dp),
+                            .background(Color.White.copy(alpha = .18f), RoundedCornerShape(14.dp)).padding(6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(icon, fontSize = 22.sp)
-                        Text(label, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
+                        Text(icon, fontSize = 18.sp)
+                        Text(label, color = Color.White, fontSize = 10.5.sp, textAlign = TextAlign.Center)
                     }
                 }
         }
-        Text("Powered by", color = Color.White, fontSize = 13.sp)
-        Text("ALTOMEDIA", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Powered by", color = Color.White, fontSize = 11.sp)
+        Text("ALTOMEDIA", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
         LoginLinks()
     }
 }

@@ -53,7 +53,7 @@ fun AccountSection() {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (user == null) {
             val login = {
                 busy = true; message = ""
@@ -82,10 +82,10 @@ fun AccountSection() {
                     .clickable(enabled = !busy) { login() }.padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(R.drawable.art_google), null, Modifier.size(52.dp).clip(CircleShape))
+                Image(painterResource(R.drawable.art_google), null, Modifier.size(42.dp).clip(CircleShape))
                 Text(if (busy) "Memproses..." else "Login dengan Google", Modifier.weight(1f),
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("›", Modifier.padding(end = 10.dp), color = Color.White, fontSize = 30.sp)
+                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("›", Modifier.padding(end = 8.dp), color = Color.White, fontSize = 24.sp)
             }
         }
         if (message.isNotEmpty()) Text(message, color = Ink)

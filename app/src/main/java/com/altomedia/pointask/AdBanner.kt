@@ -20,10 +20,10 @@ import com.google.android.gms.ads.AdView
 /** Blok iklan berlabel, diberi jarak agar tidak tertekan tanpa sengaja. */
 @Composable
 fun AdBanner() = Column(
-    Modifier.fillMaxWidth().padding(vertical = 8.dp).background(Color.White, RoundedCornerShape(14.dp)).padding(vertical = 8.dp),
+    Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color.White, RoundedCornerShape(12.dp)).padding(vertical = 4.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    Text("Iklan", color = Color.Gray, fontSize = 11.sp)
+    Text("Iklan", color = Color.Gray, fontSize = 10.sp)
     BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
         val context = LocalContext.current
         // AdMob memakai dp asli perangkat, bukan skala tampilan aplikasi.

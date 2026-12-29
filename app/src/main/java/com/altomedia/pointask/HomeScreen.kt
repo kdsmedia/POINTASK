@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,8 +29,10 @@ private fun Bold(text: String, size: Int = 15, color: Color = Ink) =
 
 @Composable
 private fun Pill(text: String, color: Color, content: Color = Color.White, onClick: () -> Unit) =
-    Button(onClick, colors = ButtonDefaults.buttonColors(color, content),
-        contentPadding = PaddingValues(horizontal = 12.dp)) { Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    Box(
+        Modifier.clip(CircleShape).background(color).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) { Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1) }
 
 @Composable
 private fun latestTasks(): List<Task> {
@@ -57,28 +60,30 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
     val tasks = latestTasks()
     var notice by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.weight(1f).padding(end = 30.dp))
-            TextButton({ notice = true }) { Text("🔔", fontSize = 24.sp) }
-            TextButton({ go(Menu.PROFIL) }) { Text("⚙", fontSize = 28.sp, color = Color.White) }
+            Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.weight(1f).padding(end = 24.dp))
+            Box(Modifier.size(36.dp).clickable { notice = true }, Alignment.Center) { Text("🔔", fontSize = 20.sp) }
+            Box(Modifier.size(36.dp).clickable { go(Menu.PROFIL) }, Alignment.Center) {
+                Text("⚙", fontSize = 22.sp, color = Color.White)
+            }
         }
-        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(12.dp),
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(user?.photoUrl, "Foto profil", Modifier.size(72.dp).clip(CircleShape).background(Gold).padding(3.dp).clip(CircleShape))
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(user?.displayName ?: "Pengguna", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+            AsyncImage(user?.photoUrl, "Foto profil", Modifier.size(54.dp).clip(CircleShape).background(Gold).padding(2.dp).clip(CircleShape))
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                Text(user?.displayName ?: "Pengguna", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("Selamat datang di PoinTask!", color = Color.White, fontSize = 11.sp)
+                Text("Selamat datang di PoinTask!", color = Color.White, fontSize = 10.sp)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Bold("Saldo Poin", 12, Color.White)
-                Bold("0", 34, Color.White)
+                Bold("Saldo Poin", 11, Color.White)
+                Bold("0", 26, Color.White)
                 Pill("Lihat Detail ›", Gold, Ink) { go(Menu.POIN) }
             }
         }
     }
-    Column(Modifier.padding(10.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
             listOf<Triple<Int, String, () -> Unit>>(
                 Triple(R.drawable.home_tile_task, "Tugas") { go(Menu.TASK) },
@@ -87,17 +92,17 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                 Triple(R.drawable.home_tile_referral, "Referral") { open(Sub.REFERRAL) },
                 Triple(R.drawable.home_tile_wallet, "Dompet") { go(Menu.POIN) },
             ).forEach { (art, label, action) ->
-                Image(painterResource(art), label, Modifier.weight(1f).clickable(onClick = action))
+                Image(painterResource(art), label, Modifier.weight(1f).height(56.dp).clickable(onClick = action), contentScale = ContentScale.Fit)
             }
         }
         WhiteCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Bold("⚡ Tugas Terbaru", 18) }
+                Box(Modifier.weight(1f)) { Bold("⚡ Tugas Terbaru", 16) }
                 Pill("Lihat Semua ›", Brand) { go(Menu.TASK) }
             }
-            if (tasks.isEmpty()) Text("Belum ada tugas.", color = Ink)
+            if (tasks.isEmpty()) Text("Belum ada tugas.", color = Ink, fontSize = 12.sp)
             tasks.forEach { task ->
-                Row(Modifier.fillMaxWidth().background(Page_, RoundedCornerShape(16.dp)).padding(8.dp),
+                Row(Modifier.fillMaxWidth().background(Page_, RoundedCornerShape(14.dp)).padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(when (task.category) {
                         "video" -> R.drawable.task_video
@@ -105,39 +110,39 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                         "game" -> R.drawable.task_game
                         "share" -> R.drawable.task_share
                         else -> R.drawable.task_event
-                    }), null, Modifier.size(56.dp))
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        Bold(task.title, 14)
-                        Text(task.desc, color = Ink, fontSize = 11.sp)
+                    }), null, Modifier.size(44.dp))
+                    Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                        Bold(task.title, 13)
+                        Text(task.desc, color = Ink, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Bold("🪙 +${task.points} Poin", 12, Brand)
+                        Bold("🪙 +${task.points} Poin", 11, Brand)
                         Pill("Kerjakan ▶", Brand) { go(Menu.TASK) }
                     }
                 }
             }
         }
         AdBanner()
-        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.home_gift), null, Modifier.weight(.8f))
+        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.home_gift), null, Modifier.weight(.8f).height(62.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Bold("Check-in Harian!", 19, Color.White)
-                Bold("${PointRules.DAILY_CHECKIN} Poin setiap hari", 14, Gold)
+                Bold("Check-in Harian!", 16, Color.White)
+                Bold("${PointRules.DAILY_CHECKIN} Poin setiap hari", 12, Gold)
                 Pill("Check-in Sekarang ›", Gold, Ink) { open(Sub.CHECKIN) }
             }
-            Image(painterResource(R.drawable.home_calendar), null, Modifier.weight(.4f))
+            Image(painterResource(R.drawable.home_calendar), null, Modifier.weight(.4f).height(62.dp), contentScale = ContentScale.Fit)
         }
         WhiteCard {
-            Box(Modifier.fillMaxWidth()) { Bold("🏆 Event & Promo", 16) }
-            Row(Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(16.dp)).padding(8.dp),
+            Box(Modifier.fillMaxWidth()) { Bold("🏆 Event & Promo", 14) }
+            Row(Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(14.dp)).padding(7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.6f))
+                Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.6f).height(56.dp), contentScale = ContentScale.Fit)
                 Column(Modifier.weight(1.6f).padding(horizontal = 6.dp)) {
-                    Bold("Bonus Referral", 18, Gold)
-                    Text("Ajak teman, ${PointRules.REFERRAL_BONUS} poin per teman.", color = Color.White, fontSize = 12.sp)
+                    Bold("Bonus Referral", 15, Gold)
+                    Text("Ajak teman, ${PointRules.REFERRAL_BONUS} poin per teman.", color = Color.White, fontSize = 11.sp)
                     Pill("Ajak Sekarang ›", Violet) { open(Sub.REFERRAL) }
                 }
-                Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f))
+                Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f).height(56.dp), contentScale = ContentScale.Fit)
             }
         }
     }

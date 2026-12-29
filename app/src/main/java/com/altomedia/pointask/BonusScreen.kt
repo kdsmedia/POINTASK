@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,17 +30,17 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
 @Composable
 fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
     var soon by remember { mutableStateOf<String?>(null) }
-    Row(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
-            Bold("←", 26, Color.White)
+    Row(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
+            Bold("←", 20, Color.White)
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Bold("PoinTask", 20, Gold)
-            Text("Dapatkan Bonus, Tingkatkan Poin Anda!", color = Color.White, fontSize = 11.sp)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Bold("PoinTask", 18, Gold)
+            Text("Dapatkan Bonus, Tingkatkan Poin Anda!", color = Color.White, fontSize = 10.sp)
         }
-        Bold("Bonus", 28, Color.White)
+        Bold("Bonus", 22, Color.White)
     }
-    Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
         BonusCard("📅 Check-in Harian", "Check-in setiap hari dan dapatkan ${PointRules.DAILY_CHECKIN} poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
         BonusCard("👥 Bonus Referral", "Ajak teman bergabung. ${PointRules.REFERRAL_BONUS} poin per teman, maksimal ${PointRules.MAX_REFERRALS} teman.",
@@ -62,11 +63,13 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
 
 @Composable
 private fun BonusCard(title: String, body: String, art: Int, action: String, onClick: () -> Unit) =
-    Column(Modifier.fillMaxWidth().background(Card_, Round).padding(10.dp)) {
-        Box(Modifier.background(Pill, Round).padding(horizontal = 16.dp, vertical = 8.dp)) { Bold(title, 16, Color.White) }
+    Column(Modifier.fillMaxWidth().background(Card_, Round).padding(8.dp)) {
+        Box(Modifier.background(Pill, Round).padding(horizontal = 12.dp, vertical = 5.dp)) { Bold(title, 14, Color.White) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(body, Modifier.weight(1f).padding(6.dp), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Image(painterResource(art), null, Modifier.weight(1.15f))
+            Text(body, Modifier.weight(1f).padding(4.dp), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Image(painterResource(art), null, Modifier.weight(1.15f).height(64.dp), contentScale = ContentScale.Fit)
         }
-        Button(onClick, Modifier.align(Alignment.End), colors = ButtonDefaults.buttonColors(Color(0xFF5A1FD6))) { Text(action) }
+        Button(onClick, Modifier.align(Alignment.End).height(32.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            colors = ButtonDefaults.buttonColors(Color(0xFF5A1FD6))) { Text(action, fontSize = 12.sp) }
     }

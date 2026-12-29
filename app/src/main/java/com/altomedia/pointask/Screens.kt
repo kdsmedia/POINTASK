@@ -13,20 +13,20 @@ enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referr
 fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
     if (sub != null) {
         Header(sub.title, back)
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(10.dp)) {
             WhiteCard {
                 when (sub) {
                     Sub.CHECKIN -> {
-                        Art(R.drawable.art_calendar, 150.dp)
+                        Art(R.drawable.art_calendar, 100.dp)
                         Headline("Check-in Harian", "+ ${PointRules.DAILY_CHECKIN} poin setiap hari")
                     }
                     Sub.REFERRAL -> {
-                        Art(R.drawable.art_gifts, 200.dp)
+                        Art(R.drawable.art_gifts, 130.dp)
                         Headline("Undang Teman\nDapatkan ${PointRules.REFERRAL_BONUS} Poin",
                             "untuk setiap teman yang bergabung, maksimal ${PointRules.MAX_REFERRALS} teman.")
                     }
                     Sub.REDEEM -> {
-                        Art(R.drawable.art_prize, 210.dp)
+                        Art(R.drawable.art_prize, 140.dp)
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
                     }
                 }

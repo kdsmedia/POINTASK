@@ -45,17 +45,17 @@ fun ReferralCodeSection() {
             .addOnFailureListener { failed = true }
     }
 
-    Text("Kode Referral Anda", color = Ink, fontWeight = FontWeight.Bold)
+    Text("Kode Referral Anda", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     val value = code
     if (value != null) {
-        Text(value, color = Brand, fontSize = 40.sp, letterSpacing = 6.sp, fontWeight = FontWeight.ExtraBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(value, color = Brand, fontSize = 30.sp, letterSpacing = 4.sp, fontWeight = FontWeight.ExtraBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({
                 context.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("Kode referral", value))
                 Toast.makeText(context, "Kode disalin", Toast.LENGTH_SHORT).show()
-            }) { Text("Salin") }
-            Button({ share(context, value) }) { Text("Bagikan") }
+            }, Modifier.height(34.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Salin", fontSize = 12.sp) }
+            Button({ share(context, value) }, Modifier.height(34.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Bagikan", fontSize = 12.sp) }
         }
     } else if (failed) {
         Text("Kode belum bisa dibuat. Periksa koneksi internet.", color = Ink)
