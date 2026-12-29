@@ -249,6 +249,8 @@ fun LuckyBoxBlock() {
     val uid = rememberUser()?.uid
     val rewardState = rememberRewardState(uid)
     var state by remember(uid) { mutableStateOf<LuckyBoxState?>(null) }
+    var sessionReady by remember(uid) { mutableStateOf(false) }
+    var resetting by remember(uid) { mutableStateOf(false) }
     var pendingBox by remember(uid) { mutableStateOf<LuckyBoxStore.PreparedBox?>(null) }
     var adPending by remember(uid) { mutableStateOf(false) }
     var revealingBox by remember(uid) { mutableStateOf<Int?>(null) }
@@ -267,19 +269,33 @@ fun LuckyBoxBlock() {
                     val today = LuckyBoxRules.today()
                     var remote = LuckyBoxStore.fromSnapshot(snap)
                     if (remote.sessionDate != today || remote.adBoxes.size != LuckyBoxRules.AD_BOX_COUNT) {
+                        sessionReady = false
+                        if (resetting) return
                         remote = remote.copy(
                             sessionDate = today,
                             adBoxes = LuckyBoxRules.randomAdBoxes(),
                             opened = emptyMap(),
                         )
+                        resetting = true
                         LuckyBoxStore.resetSession(uid, remote) { error ->
-                            if (error != null) message = error
+                            resetting = false
+                            if (error != null) {
+                                message = error
+                            } else {
+                                state = remote
+                                sessionReady = true
+                                message = ""
+                            }
                         }
+                    } else {
+                        resetting = false
+                        state = remote
+                        sessionReady = true
                     }
-                    state = remote
                 }
 
                 override fun onCancelled(error: DatabaseError) {
+                    sessionReady = false
                     message = "Lucky Box gagal dimuat: ${error.message}"
                 }
             }
@@ -361,7 +377,7 @@ fun LuckyBoxBlock() {
         }
     }
 
-    if (state == null) {
+    if (state == null || !sessionReady) {
         WhiteCard {
             Text(
                 message.ifBlank { "Memuat Lucky Box..." },
