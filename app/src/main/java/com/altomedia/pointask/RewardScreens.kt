@@ -45,9 +45,11 @@ fun CheckInContent() {
 
     LaunchedEffect(Unit) {
         Rewards.startClock()
-        val deadline = System.currentTimeMillis() + 5_000
-        while (!Rewards.isClockSynced() && System.currentTimeMillis() < deadline) delay(100)
-        clockReady = Rewards.isClockSynced()
+        while (!Rewards.isClockSynced()) {
+            Rewards.startClock()
+            delay(500)
+        }
+        clockReady = true
         today = Rewards.today()
         while (true) {
             delay(60_000)

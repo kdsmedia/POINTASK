@@ -61,7 +61,7 @@ object Rewards {
     fun startClock() {
         if (clockStarted) return
         clockStarted = true
-        runCatching {
+        val registered = runCatching {
             FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
                 .addValueEventListener(object : ValueEventListener {
                     override fun onDataChange(snapshot: DataSnapshot) {
@@ -69,9 +69,10 @@ object Rewards {
                         clockSynced = true
                     }
 
-                    override fun onCancelled(error: DatabaseError) = Unit
+                    override fun onCancelled(error: DatabaseError) { clockStarted = false }
                 })
-        }
+        }.isSuccess
+        if (!registered) clockStarted = false
     }
 
     fun isClockSynced(): Boolean = clockSynced
