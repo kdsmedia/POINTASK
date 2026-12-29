@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -241,12 +240,7 @@ private fun ProfilTopBar(back: () -> Unit, unread: Long, bell: () -> Unit) {
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp).height(36.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.align(Alignment.CenterStart).size(34.dp).clip(CircleShape)
-                .background(Color(0x33101A8C)).border(1.dp, Color(0x33FFFFFF), CircleShape)
-                .clickable(onClick = back),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", tint = Color.White, modifier = Modifier.size(18.dp)) }
+        BackButton(back, Modifier.align(Alignment.CenterStart).size(36.dp))
         Text("Profil", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
         Box(Modifier.align(Alignment.CenterEnd).size(34.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(26.dp))

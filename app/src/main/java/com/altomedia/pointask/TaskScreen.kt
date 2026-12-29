@@ -73,10 +73,8 @@ fun TaskScreen(back: () -> Unit) {
 
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
-                Bold("←", 20, Color.White)
-            }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            BackButton(back, Modifier.size(40.dp))
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Bold("PoinTask", 18, Gold)
                 Text("Selesaikan Tugas, Kumpulkan Poin!", color = Color.White, fontSize = 10.sp)
             }

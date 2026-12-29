@@ -38,7 +38,7 @@ fun ProfileScreen() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val page = open
         if (page != null) {
-            TextButton(onClick = { open = null }) { Text("Kembali") }
+            BackButton({ open = null }, Modifier.size(40.dp))
             Text(page.title, style = MaterialTheme.typography.titleLarge)
             Text(page.body)
         } else {

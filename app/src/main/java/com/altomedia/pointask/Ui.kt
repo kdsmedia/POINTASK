@@ -2,6 +2,7 @@ package com.altomedia.pointask
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,8 +70,17 @@ fun Headline(title: String, body: String) {
 fun Header(title: String, back: (() -> Unit)? = null) =
     Box(Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
         .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 40.dp), Alignment.Center) {
-        if (back != null) TextButton(back, Modifier.align(Alignment.CenterStart), contentPadding = PaddingValues(4.dp)) {
-            Text("←", color = Color.White, fontSize = 22.sp)
-        }
+        if (back != null) BackButton(back, Modifier.align(Alignment.CenterStart).size(40.dp))
         Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+
+@Composable
+fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) =
+    Box(modifier.clickable(onClick = onClick), Alignment.Center) {
+        Image(
+            painterResource(R.drawable.btn_back),
+            contentDescription = "Kembali",
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.445f),
+            contentScale = ContentScale.Fit,
+        )
     }
