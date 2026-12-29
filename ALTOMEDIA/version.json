@@ -1,1 +1,1 @@
-{"versionCode": 20, "versionName": "0.16.0", "file": "PoinTask-0.16.0.apk", "notes": "• Halaman Profil didesain ulang sesuai desain (kartu VIP, ringkasan poin, statistik, menu)\n• Banner iklan di halaman Home, Bonus, Poin, dan Profil"}
+{"versionCode": 21, "versionName": "0.17.0", "file": "PoinTask-0.17.0.apk", "sha256": "21df97ebd4cc406d521be76e453b485c9d72fc7e8550118e8e59870c341e353a", "notes": "• OTA: cek pembaruan saat aplikasi dibuka/di-resume, server cadangan, verifikasi sha256\n• Tombol periksa pembaruan di Bantuan & Dukungan\n• Halaman Profil sesuai desain"}
