@@ -47,7 +47,7 @@ object SpinStore {
             .getHttpsCallable("spinWheel")
             .call()
             .addOnSuccessListener { task ->
-                val data = task.result?.data as? Map<*, *>
+                val data = task.data as? Map<*, *>
                 val index = (data?.get("index") as? Number)?.toInt() ?: -1
                 val prize = (data?.get("prize") as? Number)?.toLong() ?: -1L
                 val points = (data?.get("points") as? Number)?.toLong() ?: -1L
