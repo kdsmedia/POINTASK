@@ -1,5 +1,7 @@
 name: Build APK
 on: [push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,3 +31,15 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+      - name: Simpan APK dan AAB ke folder ALTOMEDIA
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          rm -f ALTOMEDIA/*.apk ALTOMEDIA/*.aab
+          cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/PoinTask-$V.apk
+          cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/PoinTask-$V.aab
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add ALTOMEDIA
+          git commit -m "Hasil build $V [skip ci]" || exit 0
+          git pull --rebase
+          git push
