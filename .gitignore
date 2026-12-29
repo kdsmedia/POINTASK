@@ -4,3 +4,6 @@ local.properties
 .idea/
 *.jks
 google-services.json
+
+firebase-debug.log
+.firebase/
