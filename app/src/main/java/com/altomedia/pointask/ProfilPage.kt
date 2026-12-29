@@ -154,9 +154,9 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
             PayoutCard(payout) { editing = true }
+            AdBanner()
             StatsCard(numbers)
             MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
-            AdBanner()
             LogoutButton { leaving = true }
             Spacer(Modifier.height(2.dp))
         }

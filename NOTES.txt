@@ -1,3 +1,5 @@
+• Foto profil di halaman Home memakai bingkai VIP sesuai peringkat
+• Banner AdMob di halaman Profil dipindah tepat di bawah blok rekening
 • Foto profil disejajarkan tepat ke tengah lubang bingkai VIP 1–5 (Profil dan Peringkat)
 • Foto profil diperbesar dan bingkai VIP disesuaikan
 • Area foto di dalam bingkai dibuat lebih lega

@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.google.firebase.database.*
 
 private val Round = RoundedCornerShape(22.dp)
@@ -64,6 +63,7 @@ private fun latestTasks(): List<Task> {
 @Composable
 fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
     val user = rememberUser()
+    val vipLevel = rememberVipLevel(user?.uid)
     val tasks = latestTasks()
     val rewardState = rememberRewardState(user?.uid)
     var notice by remember { mutableStateOf(false) }
@@ -78,7 +78,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
         }
         Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(user?.photoUrl, "Foto profil", Modifier.size(54.dp).clip(CircleShape).background(Gold).padding(2.dp).clip(CircleShape))
+            VipPhotoFrame(user?.photoUrl, vipLevel, 72.dp)
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                 Text(user?.displayName ?: "Pengguna", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
