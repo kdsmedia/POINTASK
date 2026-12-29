@@ -1,6 +1,16 @@
 package com.altomedia.pointask
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,11 +55,7 @@ fun AccountSection() {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (user == null) {
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                elevation = ButtonDefaults.buttonElevation(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color.White, contentColor = Ink),
-                onClick = {
+            val login = {
                 busy = true; message = ""
                 scope.launch {
                     try {
@@ -69,10 +75,17 @@ fun AccountSection() {
                         message = "Login gagal: ${e.localizedMessage}"
                     }
                 }
-            }) {
-                Text("G   ", color = androidx.compose.ui.graphics.Color(0xFF4285F4),
-                    style = MaterialTheme.typography.titleLarge)
-                Text("Login dengan Google", style = MaterialTheme.typography.titleMedium)
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF2F6BFF), Color(0xFF0B1FB8))))
+                    .clickable(enabled = !busy) { login() }.padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(R.drawable.art_google), null, Modifier.size(52.dp).clip(CircleShape))
+                Text(if (busy) "Memproses..." else "Login dengan Google", Modifier.weight(1f),
+                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("›", Modifier.padding(end = 10.dp), color = Color.White, fontSize = 30.sp)
             }
         } else {
             val ref = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile") }
@@ -104,6 +117,6 @@ fun AccountSection() {
                 scope.launch { runCatching { credentials.clearCredentialState(ClearCredentialStateRequest()) } }
             }) { Text("Keluar") }
         }
-        if (message.isNotEmpty()) Text(message, color = if (user == null) androidx.compose.ui.graphics.Color.White else Ink)
+        if (message.isNotEmpty()) Text(message, color = Ink)
     }
 }

@@ -19,7 +19,9 @@ jobs:
         run: echo "$KS" | base64 -d > "$RUNNER_TEMP/ALTOMEDIA.jks"
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
-      - run: gradle testDebugUnitTest assembleRelease bundleRelease
+      - run: |
+          gradle testDebugUnitTest assembleRelease
+          OTA=false gradle bundleRelease
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/ALTOMEDIA.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -37,6 +39,7 @@ jobs:
           rm -f ALTOMEDIA/*.apk ALTOMEDIA/*.aab
           cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/PoinTask-$V.apk
           cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/PoinTask-$V.aab
+          printf '{"versionCode": %s, "versionName": "%s", "file": "PoinTask-%s.apk"}\n' "$GITHUB_RUN_NUMBER" "$V" "$V" > ALTOMEDIA/version.json
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add ALTOMEDIA

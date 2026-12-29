@@ -35,6 +35,7 @@ fun PoinTaskApp() {
     val user = rememberUser()
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
+        if (!splash) UpdatePopup()
         when {
             splash -> Backdrop {
                 Spacer(Modifier.height(60.dp))
@@ -42,12 +43,7 @@ fun PoinTaskApp() {
                 Art(R.drawable.art_gift, 260.dp)
                 LinearProgressIndicator(Modifier.fillMaxWidth(.6f), color = Gold)
             }
-            user == null -> Backdrop {
-                BrandTitle()
-                Art(R.drawable.art_robot, 260.dp)
-                AccountSection()
-                LoginLinks()
-            }
+            user == null -> LoginScreen()
             else -> Main()
         }
     }
