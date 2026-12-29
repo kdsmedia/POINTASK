@@ -40,7 +40,10 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
-class RewardedAdController(private val context: Context) {
+class RewardedAdController(
+    private val context: Context,
+    private val adUnitId: String = BuildConfig.REWARD_ID,
+) {
     var ad by mutableStateOf<RewardedAd?>(null)
         private set
     var loading by mutableStateOf(false)
@@ -55,7 +58,7 @@ class RewardedAdController(private val context: Context) {
         error = ""
         RewardedAd.load(
             context,
-            BuildConfig.REWARD_ID,
+            adUnitId,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(rewardedAd: RewardedAd) {
@@ -71,7 +74,11 @@ class RewardedAdController(private val context: Context) {
         )
     }
 
-    fun show(onReward: () -> Unit, onUnavailable: (String) -> Unit) {
+    fun show(
+        onReward: () -> Unit,
+        onUnavailable: (String) -> Unit,
+        onDismissed: () -> Unit = {},
+    ) {
         val current = ad
         if (current == null) {
             onUnavailable(if (loading) "Iklan sedang disiapkan. Tunggu sebentar." else "Iklan belum siap. Coba lagi.")
@@ -86,9 +93,14 @@ class RewardedAdController(private val context: Context) {
         ad = null
         var rewarded = false
         current.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() = load()
+            override fun onAdDismissedFullScreenContent() {
+                onDismissed()
+                load()
+            }
+
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 error = adError.message
+                onUnavailable("Iklan gagal ditampilkan. Coba lagi.")
                 load()
             }
         }
@@ -110,9 +122,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-fun rememberRewardedAd(): RewardedAdController {
+fun rememberRewardedAd(adUnitId: String = BuildConfig.REWARD_ID): RewardedAdController {
     val context = LocalContext.current
-    val controller = remember(context) { RewardedAdController(context) }
+    val controller = remember(context, adUnitId) { RewardedAdController(context, adUnitId) }
     DisposableEffect(controller) {
         controller.load()
         onDispose { controller.dispose() }

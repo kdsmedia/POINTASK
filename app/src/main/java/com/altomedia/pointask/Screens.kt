@@ -26,7 +26,7 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
-enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), SPIN("Spin Bonus"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
+enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), SPIN("Spin Bonus"), LUCKY("Lucky Box"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
 
 @Composable
 fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
@@ -37,6 +37,14 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
             Column(Modifier.padding(10.dp)) {
                 SpinBonusBlock()
                 AdBanner()
+            }
+            return
+        }
+        if (current == Sub.LUCKY) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AdBanner(AdIds.banner)
+                LuckyBoxBlock()
+                AdBanner(AdIds.banner)
             }
             return
         }
@@ -59,7 +67,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
                         RedeemPayoutCard(onEdit = { go(Menu.PROFIL) })
                     }
-                    Sub.SPIN, Sub.RANKING -> Unit
+                    Sub.SPIN, Sub.LUCKY, Sub.RANKING -> Unit
                 }
                 if (current != Sub.CHECKIN && current != Sub.REFERRAL) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
@@ -68,7 +76,13 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
     }
     when (tab) {
         Menu.HOME -> HomeScreen(go, open)
-        Menu.BONUS -> BonusScreen(back = { go(Menu.HOME) }, checkin = { open(Sub.CHECKIN) }, referral = { open(Sub.REFERRAL) }, spin = { open(Sub.SPIN) })
+        Menu.BONUS -> BonusScreen(
+            back = { go(Menu.HOME) },
+            checkin = { open(Sub.CHECKIN) },
+            referral = { open(Sub.REFERRAL) },
+            spin = { open(Sub.SPIN) },
+            lucky = { open(Sub.LUCKY) },
+        )
         Menu.TASK -> TaskScreen(back = { go(Menu.HOME) })
         Menu.POIN -> PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })
         Menu.PROFIL -> ProfilPage(back = { go(Menu.HOME) }, history = { go(Menu.POIN) })

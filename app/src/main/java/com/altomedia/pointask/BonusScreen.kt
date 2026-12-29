@@ -32,7 +32,7 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
     Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
 
 @Composable
-fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spin: () -> Unit) {
+fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spin: () -> Unit, lucky: () -> Unit) {
     var soon by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BackButton(back, Modifier.size(40.dp))
@@ -50,7 +50,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spi
         BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan dan menangkan poin.",
             R.drawable.bonus_wheel, "Let's Go ›", spin)
         AdBanner()
-        BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›") { soon = "Lucky Box" }
+        BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›", lucky)
         BonusCard("📣 Bonus Event", "Ikuti event dan promo menarik.", R.drawable.bonus_event, "Lihat Event ›") { soon = "Bonus Event" }
     }
     soon?.let {

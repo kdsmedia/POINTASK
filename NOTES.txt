@@ -1,6 +1,6 @@
-• Spin Bonus aktif dengan roda asli dan animasi natural
-• Hasil spin ditentukan backend aman dan adil
-• Suara roulette dinamis mengikuti putaran roda
-• Poin otomatis masuk dan riwayat spin tersimpan
-• Tombol +1 untuk menambah kesempatan dengan menonton video
-• Banner AdMob responsif di halaman Spin Bonus
+• Lucky Box aktif dengan 9 kotak dan 13 kemungkinan hadiah
+• Hadiah poin dan riwayat Lucky Box tersimpan lokal di perangkat
+• 6 kotak memakai rewarded video dan 3 kotak bisa dibuka langsung
+• Posisi kotak beriklan diacak setiap sesi baru
+• Animasi pembukaan kotak dan dialog hadiah
+• Banner AdMob di atas dan bawah halaman Lucky Box
