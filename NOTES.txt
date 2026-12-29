@@ -1,4 +1,4 @@
-• Semua popup memakai frame PoinTask: robot, panel biru glossy, tombol Batal/OK
+• Semua popup memakai frame PoinTask: robot headphone transparan, panel biru glossy, font Baloo, tombol Batal/OK
 • Judul dan nama tombol disesuaikan dengan fitur tiap popup
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
 • Halaman Profil sesuai desain

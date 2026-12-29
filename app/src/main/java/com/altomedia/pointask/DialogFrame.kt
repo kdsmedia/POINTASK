@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +43,8 @@ import androidx.compose.ui.zIndex
 
 val PointaskBlue = Color(0xFF0B6BFF)
 val PointaskMuted = Color(0xFF54718C)
+
+private val FrameFont = FontFamily(Font(R.font.baloo2, FontWeight.ExtraBold))
 
 private val FrameDeep = Color(0xFF0636B8)
 private val FramePurple = Color(0xFF6D28D9)
@@ -116,13 +121,22 @@ fun PointaskDialog(
                         )
                     }
                 }
+                Box(
+                    Modifier.size(132.dp).offset(x = (-18).dp, y = (-96).dp).zIndex(2.5f)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color(0xFF4FD8FF).copy(alpha = .35f), Color.Transparent),
+                            ),
+                            CircleShape,
+                        ),
+                )
                 Image(
-                    painter = painterResource(R.drawable.art_robot),
+                    painter = painterResource(R.drawable.dlg_robot),
                     contentDescription = null,
-                    modifier = Modifier.size(112.dp).offset(x = (-12).dp, y = (-84).dp).zIndex(3f),
+                    modifier = Modifier.size(120.dp).offset(x = (-12).dp, y = (-90).dp).zIndex(3f),
                     contentScale = ContentScale.Fit,
                 )
-                Sparkles(Modifier.size(46.dp).offset(x = 72.dp, y = (-68).dp).zIndex(3f))
+                Sparkles(Modifier.size(46.dp).offset(x = 78.dp, y = (-84).dp).zIndex(3f))
                 CloseButton(
                     modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-12).dp).zIndex(4f),
                     enabled = dismissible,
@@ -160,7 +174,8 @@ private fun DialogHeader(title: String) {
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp),
             color = Color.White,
             fontSize = 21.sp,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = FrameFont,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -176,6 +191,15 @@ private fun DialogPanel(modifier: Modifier, content: @Composable ColumnScope.() 
             .shadow(5.dp, PanelShape, spotColor = PointaskBlue.copy(alpha = .25f))
             .clip(PanelShape)
             .background(Brush.verticalGradient(listOf(PanelTop, PanelBottom)))
+            .drawBehind {
+                drawRect(
+                    Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = .32f), Color.Transparent),
+                        start = Offset(size.width * .55f, 0f),
+                        end = Offset(size.width, size.height),
+                    )
+                )
+            }
             .border(
                 1.5.dp,
                 Brush.verticalGradient(listOf(Color(0xFFB9EDFF), Color(0xFF63C6FF))),
@@ -252,8 +276,9 @@ private fun FrameButton(
             Text(
                 text,
                 color = Color.White.copy(alpha = if (enabled) 1f else .55f),
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = FrameFont,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
