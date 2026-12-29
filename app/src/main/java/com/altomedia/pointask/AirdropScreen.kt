@@ -135,18 +135,20 @@ fun AirdropScreen() {
             Text(message, color = Color(0xFFC62828), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        AirdropRules.CATEGORIES.forEachIndexed { index, category ->
-            val joined = uid != null && AirdropStore.isJoined(state, uid, category.id, period)
-            val participants = AirdropStore.entriesFor(state, category.id, period).size
-            AirdropCategoryCard(
-                category = category,
-                index = index,
-                participants = participants,
-                joined = joined,
-                busy = busyCategory == category.id,
-                points = rewardState.points,
-                onJoin = { join(category) },
-            )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AirdropRules.CATEGORIES.forEachIndexed { index, category ->
+                val joined = uid != null && AirdropStore.isJoined(state, uid, category.id, period)
+                val participants = AirdropStore.entriesFor(state, category.id, period).size
+                AirdropCategoryCard(
+                    category = category,
+                    index = index,
+                    participants = participants,
+                    joined = joined,
+                    busy = busyCategory == category.id,
+                    modifier = Modifier.weight(1f),
+                    onJoin = { join(category) },
+                )
+            }
         }
 
         AdBanner(AdIds.bannerTop)
@@ -346,7 +348,7 @@ private fun AirdropCategoryCard(
     participants: Int,
     joined: Boolean,
     busy: Boolean,
-    points: Long,
+    modifier: Modifier = Modifier,
     onJoin: () -> Unit,
 ) {
     val colors = when (index % 3) {
@@ -360,34 +362,45 @@ private fun AirdropCategoryCard(
         else -> Color(0xFF087F5B)
     }
     Column(
-        Modifier.fillMaxWidth().clip(AirdropCardShape)
+        modifier.clip(AirdropCardShape)
             .background(Brush.horizontalGradient(colors))
             .border(1.dp, accent.copy(alpha = .18f), AirdropCardShape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Art(R.drawable.art_trophy, 46.dp)
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                Text(category.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    "Hadiah ${Rewards.formatPoints(category.prize)} poin",
-                    color = accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("Biaya", color = AirdropMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text("${Rewards.formatPoints(category.cost)} poin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$participants peserta terdaftar", Modifier.weight(1f), color = AirdropMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            if (points < category.cost && !joined) {
-                Text("Saldo kurang", color = Color(0xFFC62828), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        Art(R.drawable.art_trophy, 30.dp)
+        Text(
+            category.name,
+            color = Ink,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            "Hadiah ${Rewards.formatPoints(category.prize)}",
+            color = accent,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            "Biaya ${Rewards.formatPoints(category.cost)}",
+            color = Ink,
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            "$participants peserta",
+            color = AirdropMuted,
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
         Box(
             Modifier.fillMaxWidth().clip(AirdropPillShape)
                 .background(
@@ -398,18 +411,19 @@ private fun AirdropCategoryCard(
                     }
                 )
                 .clickable(enabled = !joined && !busy, onClick = onJoin)
-                .padding(vertical = 9.dp),
+                .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 when {
-                    busy -> "MEMPROSES..."
+                    busy -> "PROSES"
                     joined -> "TERDAFTAR"
                     else -> "JOIN NOW"
                 },
                 color = Color.White,
-                fontSize = 12.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
             )
         }
     }
