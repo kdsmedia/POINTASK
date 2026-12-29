@@ -122,21 +122,35 @@ fun PointaskDialog(
                     }
                 }
                 Box(
-                    Modifier.size(132.dp).offset(x = (-18).dp, y = (-96).dp).zIndex(2.5f)
+                    Modifier.size(150.dp).offset(x = (-14).dp, y = (-60).dp).zIndex(2.1f)
                         .background(
                             Brush.radialGradient(
-                                listOf(Color(0xFF4FD8FF).copy(alpha = .35f), Color.Transparent),
+                                listOf(Color(0xFF64E7FF).copy(alpha = .18f), Color.Transparent),
                             ),
                             CircleShape,
                         ),
                 )
+                Box(
+                    Modifier.width(132.dp).height(10.dp).offset(x = (-2).dp, y = 64.dp)
+                        .zIndex(2.4f)
+                        .shadow(7.dp, RoundedCornerShape(6.dp), spotColor = Color(0xFF001B66).copy(alpha = .55f))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF6FE6FF), Color(0xFF1577FF), Color(0xFF0837B8)),
+                            )
+                        ),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = .55f)))
+                }
                 Image(
                     painter = painterResource(R.drawable.dlg_robot),
                     contentDescription = null,
-                    modifier = Modifier.size(120.dp).offset(x = (-12).dp, y = (-90).dp).zIndex(3f),
+                    modifier = Modifier.width(118.dp).height(107.dp)
+                        .offset(x = 2.dp, y = (-43).dp).zIndex(3f),
                     contentScale = ContentScale.Fit,
                 )
-                Sparkles(Modifier.size(46.dp).offset(x = 78.dp, y = (-84).dp).zIndex(3f))
+                Sparkles(Modifier.size(40.dp).offset(x = 124.dp, y = (-38).dp).zIndex(3.1f))
                 CloseButton(
                     modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-12).dp).zIndex(4f),
                     enabled = dismissible,
@@ -171,7 +185,7 @@ private fun DialogHeader(title: String) {
         Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = .30f)))
         Text(
             title,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp),
+            modifier = Modifier.align(Alignment.Center).padding(start = 116.dp, end = 52.dp),
             color = Color.White,
             fontSize = 21.sp,
             fontWeight = FontWeight.ExtraBold,

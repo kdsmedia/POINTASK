@@ -1,4 +1,5 @@
-• Teks "Iklan" di blok iklan dihapus
-• Tarik layar dari atas untuk refresh di semua halaman
-• Tombol kembali 3D dan ID AdMob produksi tetap terpasang
+• Posisi dan ukuran robot popup dirapikan: duduk di atas ledge, tidak terpotong
+• Ledge glossy, bayangan, glow, dan sparkles diselaraskan
+• Judul popup diberi ruang agar tidak tertutup robot
+• Teks "Iklan" pada banner dihapus; pull-to-refresh tetap ada
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
