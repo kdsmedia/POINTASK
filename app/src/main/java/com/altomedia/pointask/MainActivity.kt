@@ -38,7 +38,7 @@ fun PoinTaskApp() {
         when {
             splash -> Backdrop {
                 Spacer(Modifier.height(60.dp))
-                Art(R.drawable.art_logo, 160.dp); BrandTitle()
+                Art(R.drawable.art_logo, 240.dp)
                 Art(R.drawable.art_gift, 260.dp)
                 LinearProgressIndicator(Modifier.fillMaxWidth(.6f), color = Gold)
             }
