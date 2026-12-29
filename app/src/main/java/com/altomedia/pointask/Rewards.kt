@@ -82,7 +82,7 @@ object Rewards {
                 ClaimResult.AlreadyCheckedIn
             } else {
                 val points = current.long("points") + PointRules.DAILY_CHECKIN
-                val count = current.long("checkinCount") + 1
+                val count = current.long("checkinCount").toInt() + 1
                 current.child("points").value = points
                 current.child("lastCheckin").value = date
                 current.child("checkinCount").value = count
