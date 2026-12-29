@@ -42,9 +42,9 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
         }
         if (current == Sub.LUCKY) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AdBanner(AdIds.banner)
+                AdBanner(AdIds.bannerTop)
                 LuckyBoxBlock()
-                AdBanner(AdIds.banner)
+                AdBanner(AdIds.bannerBottom)
             }
             return
         }

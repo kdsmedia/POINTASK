@@ -2,6 +2,7 @@ package com.altomedia.pointask
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -38,5 +39,24 @@ class LuckyBoxTest {
     fun kesempatanBerkurangSaatKotakDibuka() {
         val state = LuckyBoxState(opened = mapOf(0 to LuckyBoxResult(0, LuckyPrize(10), "2026-12-29", 1L)))
         assertEquals(8, state.chances)
+    }
+
+    @Test
+    fun klaimGandaPadaKotakYangSamaDitolak() {
+        val first = LuckyBoxState(sessionDate = "2026-12-29")
+            .claim(0, LuckyPrize(50), "2026-12-29", 1L)
+        assertNotNull(first)
+        assertEquals(50L, first!!.first.points)
+        assertEquals(8, first.first.chances)
+        assertNull(first.first.claim(0, LuckyPrize(50), "2026-12-29", 2L))
+    }
+
+    @Test
+    fun zonkTidakMenambahPoin() {
+        val state = LuckyBoxState(sessionDate = "2026-12-29")
+            .claim(0, LuckyPrize(0, zonk = true), "2026-12-29", 1L)
+        assertNotNull(state)
+        assertEquals(0L, state!!.first.points)
+        assertTrue(state.first.history.single().prize.zonk)
     }
 }

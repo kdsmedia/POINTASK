@@ -7,6 +7,7 @@ plugins {
 
 val admobAppId = System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-6881903056221433~4593038313"
 val admobBannerId = System.getenv("ADMOB_BANNER_ID") ?: "ca-app-pub-6881903056221433/8069248895"
+val admobBanner2Id = System.getenv("ADMOB_BANNER_ID_2") ?: admobBannerId
 val admobRewardId = System.getenv("ADMOB_REWARD_ID") ?: "ca-app-pub-6881903056221433/8277966603"
 
 android {
@@ -15,6 +16,7 @@ android {
     defaultConfig {
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "BANNER_ID", "\"$admobBannerId\"")
+        buildConfigField("String", "BANNER_ID_2", "\"$admobBanner2Id\"")
         buildConfigField("String", "REWARD_ID", "\"$admobRewardId\"")
         applicationId = "com.altomedia.pointask"
         minSdk = 26

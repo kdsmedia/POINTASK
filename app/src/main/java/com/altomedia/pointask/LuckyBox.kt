@@ -90,6 +90,17 @@ data class LuckyBoxState(
     val history: List<LuckyBoxResult> = emptyList(),
 ) {
     val chances: Int get() = (LuckyBoxRules.BOX_COUNT - opened.size).coerceAtLeast(0)
+
+    /** Satu kotak hanya bisa diklaim sekali dalam satu sesi. */
+    fun claim(box: Int, prize: LuckyPrize, date: String, at: Long): Pair<LuckyBoxState, LuckyBoxResult>? {
+        if (box !in 0 until LuckyBoxRules.BOX_COUNT || opened.containsKey(box) || chances <= 0) return null
+        val result = LuckyBoxResult(box = box, prize = prize, date = date, at = at)
+        return copy(
+            points = points + prize.points,
+            opened = opened + (box to result),
+            history = (history + result).takeLast(LuckyBoxRules.MAX_HISTORY),
+        ) to result
+    }
 }
 
 /** Penyimpanan Lucky Box sepenuhnya lokal; tidak memakai Firebase atau API server. */
@@ -158,17 +169,13 @@ object LuckyBoxStore {
         if (state.chances <= 0) {
             return CommitResult.Denied("Kesempatan Lucky Box hari ini sudah habis.")
         }
-        val result = LuckyBoxResult(
+        val claimed = state.claim(
             box = prepared.box,
             prize = prepared.prize,
             date = state.sessionDate,
             at = System.currentTimeMillis(),
-        )
-        val next = state.copy(
-            points = state.points + prepared.prize.points,
-            opened = state.opened + (prepared.box to result),
-            history = (state.history + result).takeLast(LuckyBoxRules.MAX_HISTORY),
-        )
+        ) ?: return CommitResult.Denied("Kotak ini sudah dibuka.")
+        val (next, result) = claimed
         return if (persist(prefs(context, uid), next)) {
             CommitResult.Committed(next, result)
         } else {
