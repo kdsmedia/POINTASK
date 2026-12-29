@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val clear = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(SystemBarStyle.dark(clear), SystemBarStyle.light(clear, clear))
-        setContent { PoinTaskApp() }
+        setContent { Responsive { PoinTaskApp() } }
     }
 }
 
@@ -53,7 +53,11 @@ private fun Main() {
     Scaffold(
         containerColor = Page_,
         contentWindowInsets = WindowInsets(0),
-        bottomBar = { BottomMenu(tab) { tab = it; sub = null } },
+        bottomBar = {
+            Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                Box(Modifier.widthIn(max = 600.dp)) { BottomMenu(tab) { tab = it; sub = null } }
+            }
+        },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), Alignment.TopCenter) {
             key(tab, sub) {

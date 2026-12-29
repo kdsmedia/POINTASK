@@ -23,7 +23,8 @@ fun SplashScreen(durationMs: Int) {
     val progress = remember { Animatable(0.05f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(durationMs, easing = LinearEasing)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Deep).clipToBounds(), Alignment.Center) {
-        val w = max(maxWidth, maxHeight * RATIO)
+        // Layar mendatar: tampilkan gambar utuh, tidak dipotong.
+        val w = if (maxWidth > maxHeight) maxHeight * RATIO else max(maxWidth, maxHeight * RATIO)
         val h = w / RATIO
         Box(Modifier.requiredSize(w, h)) {
             Image(painterResource(R.drawable.art_splash), "PoinTask, memuat aplikasi",
