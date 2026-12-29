@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -54,6 +56,7 @@ private fun Main() {
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
     BackHandler(sub != null || tab != Menu.HOME) { if (sub != null) sub = null else tab = Menu.HOME }
 
@@ -78,7 +81,15 @@ private fun Main() {
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
+                    state = pullState,
                     contentAlignment = Alignment.TopCenter,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = refreshing,
+                            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+                        )
+                    },
                 ) {
                     key(refreshKey) {
                         Column(Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
