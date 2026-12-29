@@ -1,4 +1,5 @@
 • Lucky Box aktif dengan 9 kotak dan 13 kemungkinan hadiah
-• Hadiah poin dan riwayat Lucky Box tersimpan lokal di perangkat
+• Hadiah poin langsung masuk ke saldo utama pengguna
+• Riwayat dan kesempatan Lucky Box tersimpan di database
 • Animasi pembukaan kotak dan dialog hadiah
 • Banner AdMob di atas dan bawah halaman Lucky Box

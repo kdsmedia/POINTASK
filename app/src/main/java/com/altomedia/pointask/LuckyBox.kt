@@ -1,7 +1,5 @@
 package com.altomedia.pointask
 
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -20,13 +18,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.ServerValue
+import com.google.firebase.database.Transaction
+import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -103,162 +107,148 @@ data class LuckyBoxState(
     }
 }
 
-/** Penyimpanan Lucky Box sepenuhnya lokal; tidak memakai Firebase atau API server. */
+/** Semua data Lucky Box dan hadiah poin disimpan di Firebase, menyatu dengan saldo utama. */
 object LuckyBoxStore {
-    private const val KEY = "state_v1"
-
-    data class PreparedBox(val box: Int, val prize: LuckyPrize, val requiresAd: Boolean)
+    data class PreparedBox(
+        val box: Int,
+        val prize: LuckyPrize,
+        val requiresAd: Boolean,
+        val sessionDate: String,
+    )
 
     sealed interface PrepareResult {
         data class Ready(val prepared: PreparedBox) : PrepareResult
         data class Denied(val message: String) : PrepareResult
     }
 
-    sealed interface CommitResult {
-        data class Committed(val state: LuckyBoxState, val result: LuckyBoxResult) : CommitResult
-        data class Denied(val message: String) : CommitResult
+    sealed interface ClaimResult {
+        data class Success(val result: LuckyBoxResult, val points: Long) : ClaimResult
+        data class Denied(val message: String) : ClaimResult
     }
 
-    fun load(context: Context, uid: String?): LuckyBoxState {
-        val prefs = prefs(context, uid)
-        val stored = decode(prefs.getString(KEY, null))
-        val today = LuckyBoxRules.today()
-        val state = when {
-            stored.sessionDate != today -> stored.copy(
-                sessionDate = today,
-                adBoxes = LuckyBoxRules.randomAdBoxes(),
-                opened = emptyMap(),
-            )
-            stored.adBoxes.size != LuckyBoxRules.AD_BOX_COUNT -> stored.copy(
-                adBoxes = LuckyBoxRules.randomAdBoxes(),
-            )
-            else -> stored
-        }
-        if (state != stored) persist(prefs, state)
-        return state
-    }
-
-    fun prepare(context: Context, uid: String?, box: Int): PrepareResult {
-        if (box !in 0 until LuckyBoxRules.BOX_COUNT) {
-            return PrepareResult.Denied("Kotak tidak valid.")
-        }
-        val state = load(context, uid)
-        if (state.opened.containsKey(box)) {
-            return PrepareResult.Denied("Kotak ini sudah dibuka.")
-        }
-        if (state.chances <= 0) {
-            return PrepareResult.Denied("Kesempatan Lucky Box hari ini sudah habis.")
-        }
+    fun prepare(state: LuckyBoxState, box: Int): PrepareResult {
+        if (box !in 0 until LuckyBoxRules.BOX_COUNT) return PrepareResult.Denied("Kotak tidak valid.")
+        if (state.opened.containsKey(box)) return PrepareResult.Denied("Kotak ini sudah dibuka.")
+        if (state.chances <= 0) return PrepareResult.Denied("Kesempatan Lucky Box hari ini sudah habis.")
         return PrepareResult.Ready(
             PreparedBox(
                 box = box,
                 prize = LuckyBoxRules.drawPrize(),
                 requiresAd = state.adBoxes.contains(box),
+                sessionDate = state.sessionDate,
             ),
         )
     }
 
-    fun commit(context: Context, uid: String?, prepared: PreparedBox): CommitResult {
-        val state = load(context, uid)
-        if (prepared.box !in 0 until LuckyBoxRules.BOX_COUNT) {
-            return CommitResult.Denied("Kotak tidak valid.")
+    fun claim(uid: String?, prepared: PreparedBox, onResult: (ClaimResult) -> Unit) {
+        if (uid == null) {
+            onResult(ClaimResult.Denied("Silakan login terlebih dahulu."))
+            return
         }
-        if (state.opened.containsKey(prepared.box)) {
-            return CommitResult.Denied("Kotak ini sudah dibuka.")
-        }
-        if (state.chances <= 0) {
-            return CommitResult.Denied("Kesempatan Lucky Box hari ini sudah habis.")
-        }
-        val claimed = state.claim(
-            box = prepared.box,
-            prize = prepared.prize,
-            date = state.sessionDate,
-            at = System.currentTimeMillis(),
-        ) ?: return CommitResult.Denied("Kotak ini sudah dibuka.")
-        val (next, result) = claimed
-        return if (persist(prefs(context, uid), next)) {
-            CommitResult.Committed(next, result)
-        } else {
-            CommitResult.Denied("Hadiah gagal disimpan. Coba lagi.")
-        }
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards")
+        var outcome: ClaimResult? = null
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(current: MutableData): Transaction.Result {
+                val sessionDate = current.child("luckyBox").child("sessionDate")
+                    .getValue(String::class.java).orEmpty()
+                if (sessionDate != prepared.sessionDate) {
+                    outcome = ClaimResult.Denied("Sesi Lucky Box sudah berganti. Muat ulang halaman.")
+                    return Transaction.abort()
+                }
+                if (current.child("luckyBox").child("opened").child(prepared.box.toString()).value != null) {
+                    outcome = ClaimResult.Denied("Kotak ini sudah dibuka.")
+                    return Transaction.abort()
+                }
+                val oldPoints = (current.child("points").value as? Number)?.toLong() ?: 0L
+                val nextPoints = oldPoints + prepared.prize.points
+                val result = LuckyBoxResult(
+                    box = prepared.box,
+                    prize = prepared.prize,
+                    date = sessionDate,
+                    at = System.currentTimeMillis(),
+                )
+                val record = mapOf(
+                    "box" to prepared.box,
+                    "prize" to prepared.prize.points,
+                    "zonk" to prepared.prize.zonk,
+                    "date" to sessionDate,
+                    "at" to ServerValue.TIMESTAMP,
+                )
+                current.child("points").value = nextPoints
+                current.child("luckyBox").child("lastPrize").value = prepared.prize.points
+                current.child("luckyBox").child("lastBox").value = prepared.box.toString()
+                current.child("luckyBox").child("opened").child(prepared.box.toString()).value = record
+                current.child("luckyBox").child("history").child("$sessionDate-${prepared.box}").value = record
+                current.child("luckyBox").child("updatedAt").value = ServerValue.TIMESTAMP
+                outcome = ClaimResult.Success(result, nextPoints)
+                return Transaction.success(current)
+            }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                onResult(
+                    if (error != null) ClaimResult.Denied("Hadiah gagal disimpan: ${error.message}")
+                    else outcome ?: ClaimResult.Denied("Hadiah tidak dapat diproses."),
+                )
+            }
+        })
     }
 
-    private fun prefs(context: Context, uid: String?): SharedPreferences =
-        context.getSharedPreferences("lucky_box_${uid ?: "guest"}", Context.MODE_PRIVATE)
-
-    private fun persist(prefs: SharedPreferences, state: LuckyBoxState): Boolean =
-        prefs.edit().putString(KEY, encode(state)).commit()
-
-    private fun encode(state: LuckyBoxState): String = org.json.JSONObject().apply {
-        put("points", state.points)
-        put("sessionDate", state.sessionDate)
-        put("adBoxes", org.json.JSONArray().apply {
-            state.adBoxes.sorted().forEach { put(it) }
-        })
-        put("opened", org.json.JSONObject().apply {
-            state.opened.forEach { (box, result) -> put(box.toString(), resultJson(result)) }
-        })
-        put("history", org.json.JSONArray().apply {
-            state.history.forEach { put(resultJson(it)) }
-        })
-    }.toString()
-
-    private fun resultJson(result: LuckyBoxResult): org.json.JSONObject = org.json.JSONObject().apply {
-        put("box", result.box)
-        put("points", result.prize.points)
-        put("date", result.date)
-        put("at", result.at)
+    fun resetSession(uid: String?, state: LuckyBoxState, onResult: (String?) -> Unit = {}) {
+        if (uid == null) {
+            onResult("Silakan login terlebih dahulu.")
+            return
+        }
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards/luckyBox")
+        ref.child("opened").removeValue()
+        val updates = mapOf<String, Any>(
+            "sessionDate" to state.sessionDate,
+            "adBoxes" to state.adBoxes.associate { it.toString() to true },
+            "updatedAt" to ServerValue.TIMESTAMP,
+        )
+        ref.updateChildren(updates)
+            .addOnSuccessListener { onResult(null) }
+            .addOnFailureListener { onResult("Gagal menyiapkan sesi Lucky Box: ${it.message}") }
     }
 
-    private fun decode(raw: String?): LuckyBoxState {
-        if (raw.isNullOrBlank()) return LuckyBoxState()
-        return runCatching {
-            val root = org.json.JSONObject(raw)
-            val history = root.optJSONArray("history")?.let { array ->
-                (0 until array.length()).mapNotNull { resultFromJson(array.optJSONObject(it)) }
-            }.orEmpty()
-            val opened = root.optJSONObject("opened")?.let { objectValue ->
-                objectValue.keys().asSequence().mapNotNull { key ->
-                    val box = key.toIntOrNull() ?: return@mapNotNull null
-                    val result = resultFromJson(objectValue.optJSONObject(key)) ?: return@mapNotNull null
-                    if (box in 0 until LuckyBoxRules.BOX_COUNT) box to result.copy(box = box) else null
-                }.toMap()
-            }.orEmpty()
-            val ads = root.optJSONArray("adBoxes")?.let { array ->
-                (0 until array.length()).mapNotNull { index ->
-                    array.optInt(index).takeIf { it in 0 until LuckyBoxRules.BOX_COUNT }
-                }.toSet()
-            }.orEmpty()
-            LuckyBoxState(
-                points = root.optLong("points", 0L).coerceAtLeast(0L),
-                sessionDate = root.optString("sessionDate", ""),
-                adBoxes = ads,
-                opened = opened,
-                history = history,
-            )
-        }.getOrDefault(LuckyBoxState())
+    fun fromSnapshot(snapshot: DataSnapshot): LuckyBoxState {
+        val opened = snapshot.child("opened").children.mapNotNull { child ->
+            val box = child.key?.toIntOrNull() ?: return@mapNotNull null
+            val result = resultFromSnapshot(child, box) ?: return@mapNotNull null
+            box to result
+        }.toMap()
+        val history = snapshot.child("history").children.mapNotNull { child ->
+            val box = (child.child("box").value as? Number)?.toInt() ?: return@mapNotNull null
+            resultFromSnapshot(child, box)
+        }.toList().sortedBy { it.at }
+        val adBoxes = snapshot.child("adBoxes").children.mapNotNull { child ->
+            child.key?.toIntOrNull()?.takeIf { child.value == true }
+        }.toSet()
+        return LuckyBoxState(
+            sessionDate = snapshot.child("sessionDate").getValue(String::class.java).orEmpty(),
+            adBoxes = adBoxes,
+            opened = opened,
+            history = history,
+        )
     }
 
-    private fun resultFromJson(value: org.json.JSONObject?): LuckyBoxResult? {
-        if (value == null) return null
-        val box = value.optInt("box", -1)
-        val points = value.optLong("points", -1L)
-        val prize = LuckyBoxRules.prizeFor(points) ?: return null
+    private fun resultFromSnapshot(snapshot: DataSnapshot, box: Int): LuckyBoxResult? {
+        val prizePoints = (snapshot.child("prize").value as? Number)?.toLong() ?: return null
+        val prize = LuckyBoxRules.prizeFor(prizePoints) ?: return null
         if (box !in 0 until LuckyBoxRules.BOX_COUNT) return null
         return LuckyBoxResult(
             box = box,
             prize = prize,
-            date = value.optString("date", ""),
-            at = value.optLong("at", 0L),
+            date = snapshot.child("date").getValue(String::class.java).orEmpty(),
+            at = (snapshot.child("at").value as? Number)?.toLong() ?: 0L,
         )
     }
 }
 
 @Composable
 fun LuckyBoxBlock() {
-    val context = LocalContext.current
     val uid = rememberUser()?.uid
-    var state by remember(uid) { mutableStateOf(LuckyBoxStore.load(context, uid)) }
+    val rewardState = rememberRewardState(uid)
+    var state by remember(uid) { mutableStateOf<LuckyBoxState?>(null) }
     var pendingBox by remember(uid) { mutableStateOf<LuckyBoxStore.PreparedBox?>(null) }
     var adPending by remember(uid) { mutableStateOf(false) }
     var revealingBox by remember(uid) { mutableStateOf<Int?>(null) }
@@ -266,6 +256,37 @@ fun LuckyBoxBlock() {
     var message by remember(uid) { mutableStateOf("") }
     val ad = rememberRewardedAd(AdIds.rewarded)
     val scope = rememberCoroutineScope()
+
+    DisposableEffect(uid) {
+        if (uid == null) {
+            onDispose { }
+        } else {
+            val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards/luckyBox")
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snap: DataSnapshot) {
+                    val today = LuckyBoxRules.today()
+                    var remote = LuckyBoxStore.fromSnapshot(snap)
+                    if (remote.sessionDate != today || remote.adBoxes.size != LuckyBoxRules.AD_BOX_COUNT) {
+                        remote = remote.copy(
+                            sessionDate = today,
+                            adBoxes = LuckyBoxRules.randomAdBoxes(),
+                            opened = emptyMap(),
+                        )
+                        LuckyBoxStore.resetSession(uid, remote) { error ->
+                            if (error != null) message = error
+                        }
+                    }
+                    state = remote
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    message = "Lucky Box gagal dimuat: ${error.message}"
+                }
+            }
+            ref.addValueEventListener(listener)
+            onDispose { ref.removeEventListener(listener) }
+        }
+    }
 
     fun showResult(result: LuckyBoxResult) {
         revealingBox = result.box
@@ -277,23 +298,33 @@ fun LuckyBoxBlock() {
     }
 
     fun commit(prepared: LuckyBoxStore.PreparedBox) {
-        when (val committed = LuckyBoxStore.commit(context, uid, prepared)) {
-            is LuckyBoxStore.CommitResult.Committed -> {
-                state = committed.state
-                showResult(committed.result)
-            }
-            is LuckyBoxStore.CommitResult.Denied -> {
-                adPending = false
-                pendingBox = null
-                message = committed.message
+        LuckyBoxStore.claim(uid, prepared) { result ->
+            when (result) {
+                is LuckyBoxStore.ClaimResult.Success -> {
+                    state = state?.let { current ->
+                        current.copy(
+                            opened = current.opened + (prepared.box to result.result),
+                            history = (current.history + result.result).takeLast(LuckyBoxRules.MAX_HISTORY),
+                        )
+                    }
+                    adPending = false
+                    pendingBox = null
+                    showResult(result.result)
+                }
+                is LuckyBoxStore.ClaimResult.Denied -> {
+                    adPending = false
+                    pendingBox = null
+                    message = result.message
+                }
             }
         }
     }
 
     fun openBox(index: Int) {
         if (adPending || revealingBox != null) return
+        val current = state ?: return
         message = ""
-        when (val prepared = LuckyBoxStore.prepare(context, uid, index)) {
+        when (val prepared = LuckyBoxStore.prepare(current, index)) {
             is LuckyBoxStore.PrepareResult.Denied -> message = prepared.message
             is LuckyBoxStore.PrepareResult.Ready -> {
                 val box = prepared.prepared
@@ -321,7 +352,7 @@ fun LuckyBoxBlock() {
                             if (pendingBox == box) {
                                 pendingBox = null
                                 adPending = false
-                                message = "Hadiah tidak diberikan karena video belum selesai."
+                                message = "Hadiah tidak diberikan karena tayangan belum selesai."
                             }
                         },
                     )
@@ -329,6 +360,19 @@ fun LuckyBoxBlock() {
             }
         }
     }
+
+    if (state == null) {
+        WhiteCard {
+            Text(
+                message.ifBlank { "Memuat Lucky Box..." },
+                color = if (message.isBlank()) PointaskMuted else Color(0xFFC62828),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        return
+    }
+    val current = state!!
 
     WhiteCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -350,13 +394,13 @@ fun LuckyBoxBlock() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Saldo Lucky Box", color = PointaskMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(Rewards.formatPoints(state.points), color = Brand, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Saldo Poin", color = PointaskMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(Rewards.formatPoints(rewardState.points), color = Brand, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("Kesempatan", color = PointaskMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "${state.chances}/${LuckyBoxRules.BOX_COUNT}",
+                    "${current.chances}/${LuckyBoxRules.BOX_COUNT}",
                     color = Color(0xFF7A2BE2),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -364,22 +408,22 @@ fun LuckyBoxBlock() {
             }
         }
         LuckyBoxGrid(
-            state = state,
+            state = current,
             revealingBox = revealingBox,
             enabled = !adPending && revealingBox == null,
             onOpen = ::openBox,
         )
         Text(
             text = when {
-                state.chances <= 0 -> "Semua kesempatan hari ini sudah dipakai. Kembali besok."
-                adPending -> "Tonton video sampai selesai untuk membuka kotak."
+                current.chances <= 0 -> "Semua kesempatan hari ini sudah dipakai. Kembali besok."
+                adPending -> "Selesaikan tayangan sampai selesai untuk membuka kotak."
                 revealingBox != null -> "Membuka kotak..."
                 message.isNotBlank() -> message
                 else -> "Pilih kotak yang masih tertutup."
             },
             color = when {
-                message.isNotBlank() && state.chances > 0 -> Color(0xFFC62828)
-                state.chances <= 0 -> Color(0xFFB45309)
+                message.isNotBlank() && current.chances > 0 -> Color(0xFFC62828)
+                current.chances <= 0 -> Color(0xFFB45309)
                 else -> PointaskMuted
             },
             fontSize = 10.5.sp,
@@ -388,7 +432,7 @@ fun LuckyBoxBlock() {
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    LuckyBoxHistory(state.history)
+    LuckyBoxHistory(current.history)
     popup?.let { result ->
         LuckyBoxResultDialog(result) { popup = null }
     }
@@ -588,7 +632,7 @@ private fun LuckyBoxResultDialog(result: LuckyBoxResult, onDismiss: () -> Unit) 
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                Text("Hadiah sudah masuk ke saldo Lucky Box.", color = PointaskMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                Text("Hadiah sudah masuk ke saldo utama.", color = PointaskMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
     }

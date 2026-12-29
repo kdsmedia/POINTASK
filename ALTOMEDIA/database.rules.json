@@ -149,7 +149,7 @@
           ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.child('points').exists() || newData.child('points').exists()) && (!data.child('watchDay').exists() || newData.child('watchDay').exists()) && (!data.child('watchCount').exists() || newData.child('watchCount').exists()) && (!data.child('lastCheckin').exists() || newData.child('lastCheckin').exists()) && (!data.child('checkinCount').exists() || newData.child('checkinCount').exists()) && (!data.child('streakDay').exists() || newData.child('streakDay').exists()) && (!data.child('lastCheckinPoints').exists() || newData.child('lastCheckinPoints').exists()) && (!data.child('referralClaimed').exists() || newData.child('referralClaimed').exists()) && (!data.child('referralOwner').exists() || newData.child('referralOwner').exists()) && (!data.child('referralCode').exists() || newData.child('referralCode').exists()) && (!data.child('referralBonusFor').exists() || newData.child('referralBonusFor').exists()) && (!data.child('referralBonusCount').exists() || newData.child('referralBonusCount').exists()) && (!data.child('referralPaid').exists() || newData.child('referralPaid').exists())",
           ".validate": "newData.hasChildren(['points','watchDay','watchCount','lastCheckin','checkinCount'])",
           "points": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && (newData.val() === 0 || newData.val() === 50)) || (data.exists() && ((newData.parent().child('referralClaimed').val() === true && data.parent().child('referralClaimed').val() !== true && newData.parent().child('referralOwner').val() === root.child('referralClaims').child(auth.uid).child('ownerUid').val() && newData.parent().child('referralCode').val() === root.child('referralClaims').child(auth.uid).child('code').val() && root.child('referralClaims').child(auth.uid).child('status').val() === 'pending' && root.child('referrals').child(root.child('referralClaims').child(auth.uid).child('ownerUid').val()).child(auth.uid).exists() && newData.val() === data.val() + 500) || (newData.parent().child('referralBonusFor').val() !== data.parent().child('referralBonusFor').val() && newData.parent().child('referralPaid').child(newData.parent().child('referralBonusFor').val()).val() === true && data.parent().child('referralPaid').child(newData.parent().child('referralBonusFor').val()).val() !== true && root.child('referrals').child(auth.uid).child(newData.parent().child('referralBonusFor').val()).child('status').val() === 'pending' && ((!data.parent().child('referralBonusCount').exists() && newData.parent().child('referralBonusCount').val() === 1) || (data.parent().child('referralBonusCount').exists() && newData.parent().child('referralBonusCount').val() === data.parent().child('referralBonusCount').val() + 1)) && newData.parent().child('referralBonusCount').val() <= 50 && newData.val() === data.val() + 500) || ((newData.parent().child('lastCheckin').val() !== data.parent().child('lastCheckin').val()) && newData.parent().child('streakDay').val() >= 1 && newData.parent().child('streakDay').val() <= 7 && newData.val() === data.val() + newData.parent().child('lastCheckinPoints').val() && ((newData.parent().child('streakDay').val() === 1 && newData.parent().child('lastCheckinPoints').val() === 50) || (newData.parent().child('streakDay').val() === 2 && newData.parent().child('lastCheckinPoints').val() === 100) || (newData.parent().child('streakDay').val() === 3 && newData.parent().child('lastCheckinPoints').val() === 150) || (newData.parent().child('streakDay').val() === 4 && newData.parent().child('lastCheckinPoints').val() === 200) || (newData.parent().child('streakDay').val() === 5 && newData.parent().child('lastCheckinPoints').val() === 250) || (newData.parent().child('streakDay').val() === 6 && newData.parent().child('lastCheckinPoints').val() === 300) || (newData.parent().child('streakDay').val() === 7 && newData.parent().child('lastCheckinPoints').val() === 500))) || ((newData.parent().child('lastCheckin').val() === data.parent().child('lastCheckin').val()) && newData.val() === data.val() + 50 && (((newData.parent().child('watchCount').val() === data.parent().child('watchCount').val() + 1) && newData.parent().child('watchDay').val() === data.parent().child('watchDay').val()) || ((newData.parent().child('watchCount').val() === 1) && newData.parent().child('watchDay').val() !== data.parent().child('watchDay').val()))))))"
+            ".validate": "(newData.isNumber() && newData.val() >= 0 && ((!data.exists() && (newData.val() === 0 || newData.val() === 50)) || (data.exists() && ((newData.parent().child('referralClaimed').val() === true && data.parent().child('referralClaimed').val() !== true && newData.parent().child('referralOwner').val() === root.child('referralClaims').child(auth.uid).child('ownerUid').val() && newData.parent().child('referralCode').val() === root.child('referralClaims').child(auth.uid).child('code').val() && root.child('referralClaims').child(auth.uid).child('status').val() === 'pending' && root.child('referrals').child(root.child('referralClaims').child(auth.uid).child('ownerUid').val()).child(auth.uid).exists() && newData.val() === data.val() + 500) || (newData.parent().child('referralBonusFor').val() !== data.parent().child('referralBonusFor').val() && newData.parent().child('referralPaid').child(newData.parent().child('referralBonusFor').val()).val() === true && data.parent().child('referralPaid').child(newData.parent().child('referralBonusFor').val()).val() !== true && root.child('referrals').child(auth.uid).child(newData.parent().child('referralBonusFor').val()).child('status').val() === 'pending' && ((!data.parent().child('referralBonusCount').exists() && newData.parent().child('referralBonusCount').val() === 1) || (data.parent().child('referralBonusCount').exists() && newData.parent().child('referralBonusCount').val() === data.parent().child('referralBonusCount').val() + 1)) && newData.parent().child('referralBonusCount').val() <= 50 && newData.val() === data.val() + 500) || ((newData.parent().child('lastCheckin').val() !== data.parent().child('lastCheckin').val()) && newData.parent().child('streakDay').val() >= 1 && newData.parent().child('streakDay').val() <= 7 && newData.val() === data.val() + newData.parent().child('lastCheckinPoints').val() && ((newData.parent().child('streakDay').val() === 1 && newData.parent().child('lastCheckinPoints').val() === 50) || (newData.parent().child('streakDay').val() === 2 && newData.parent().child('lastCheckinPoints').val() === 100) || (newData.parent().child('streakDay').val() === 3 && newData.parent().child('lastCheckinPoints').val() === 150) || (newData.parent().child('streakDay').val() === 4 && newData.parent().child('lastCheckinPoints').val() === 200) || (newData.parent().child('streakDay').val() === 5 && newData.parent().child('lastCheckinPoints').val() === 250) || (newData.parent().child('streakDay').val() === 6 && newData.parent().child('lastCheckinPoints').val() === 300) || (newData.parent().child('streakDay').val() === 7 && newData.parent().child('lastCheckinPoints').val() === 500))) || ((newData.parent().child('lastCheckin').val() === data.parent().child('lastCheckin').val()) && newData.val() === data.val() + 50 && (((newData.parent().child('watchCount').val() === data.parent().child('watchCount').val() + 1) && newData.parent().child('watchDay').val() === data.parent().child('watchDay').val()) || ((newData.parent().child('watchCount').val() === 1) && newData.parent().child('watchDay').val() !== data.parent().child('watchDay').val()))))))) || (newData.isNumber() && newData.val() >= 0 && data.exists() && ((newData.parent().child('luckyBox').child('lastPrize').val() === 0 || newData.parent().child('luckyBox').child('lastPrize').val() === 10 || newData.parent().child('luckyBox').child('lastPrize').val() === 20 || newData.parent().child('luckyBox').child('lastPrize').val() === 30 || newData.parent().child('luckyBox').child('lastPrize').val() === 50 || newData.parent().child('luckyBox').child('lastPrize').val() === 75 || newData.parent().child('luckyBox').child('lastPrize').val() === 100 || newData.parent().child('luckyBox').child('lastPrize').val() === 150 || newData.parent().child('luckyBox').child('lastPrize').val() === 200) && newData.parent().child('luckyBox').child('lastBox').val() !== null && newData.parent().child('luckyBox').child('lastBox').val().matches(/^[0-8]$/) && !data.parent().child('luckyBox').child('opened').child(newData.parent().child('luckyBox').child('lastBox').val()).exists() && newData.parent().child('luckyBox').child('opened').child(newData.parent().child('luckyBox').child('lastBox').val()).child('prize').val() === newData.parent().child('luckyBox').child('lastPrize').val() && newData.val() === data.val() + newData.parent().child('luckyBox').child('lastPrize').val()))"
           },
           "watchDay": {
             ".validate": "newData.isString()"
@@ -198,6 +198,75 @@
             },
             ".validate": "newData.hasChildren()",
             ".write": "newData.exists()"
+          },
+          "luckyBox": {
+            ".validate": "newData.hasChildren(['sessionDate','adBoxes','updatedAt'])",
+            "sessionDate": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+            },
+            "adBoxes": {
+              "$box": {
+                ".validate": "$box.matches(/^[0-8]$/) && newData.isBoolean()"
+              }
+            },
+            "opened": {
+              "$box": {
+                ".validate": "$box.matches(/^[0-8]$/) && newData.hasChildren(['box','prize','zonk','date','at'])",
+                "box": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+                },
+                "prize": {
+                  ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 10 || newData.val() === 20 || newData.val() === 30 || newData.val() === 50 || newData.val() === 75 || newData.val() === 100 || newData.val() === 150 || newData.val() === 200)"
+                },
+                "zonk": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "date": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "history": {
+              "$claim": {
+                ".validate": "$claim.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-8]$/) && newData.hasChildren(['box','prize','zonk','date','at'])",
+                "box": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+                },
+                "prize": {
+                  ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 10 || newData.val() === 20 || newData.val() === 30 || newData.val() === 50 || newData.val() === 75 || newData.val() === 100 || newData.val() === 150 || newData.val() === 200)"
+                },
+                "zonk": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "date": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "lastPrize": {
+              ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 10 || newData.val() === 20 || newData.val() === 30 || newData.val() === 50 || newData.val() === 75 || newData.val() === 100 || newData.val() === 150 || newData.val() === 200)"
+            },
+            "lastBox": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-8]$/)"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "stats": {
