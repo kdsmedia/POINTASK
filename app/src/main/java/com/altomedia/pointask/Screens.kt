@@ -26,7 +26,7 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
-enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), SPIN("Spin Bonus"), LUCKY("Lucky Box"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
+enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), SPIN("Spin Bonus"), LUCKY("Lucky Box"), AIRDROP("Weekly Airdrop"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
 
 @Composable
 fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
@@ -52,6 +52,10 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
             RankingScreen()
             return
         }
+        if (current == Sub.AIRDROP) {
+            AirdropScreen()
+            return
+        }
         Column(Modifier.padding(10.dp)) {
             WhiteCard {
                 when (current) {
@@ -67,7 +71,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
                         RedeemPayoutCard(onEdit = { go(Menu.PROFIL) })
                     }
-                    Sub.SPIN, Sub.LUCKY, Sub.RANKING -> Unit
+                    Sub.SPIN, Sub.LUCKY, Sub.AIRDROP, Sub.RANKING -> Unit
                 }
                 if (current != Sub.CHECKIN && current != Sub.REFERRAL) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
@@ -82,6 +86,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
             referral = { open(Sub.REFERRAL) },
             spin = { open(Sub.SPIN) },
             lucky = { open(Sub.LUCKY) },
+            airdrop = { open(Sub.AIRDROP) },
         )
         Menu.TASK -> TaskScreen(back = { go(Menu.HOME) })
         Menu.POIN -> PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })

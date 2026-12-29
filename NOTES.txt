@@ -1,5 +1,5 @@
-• Lucky Box aktif dengan 9 kotak dan 13 kemungkinan hadiah
-• Hadiah poin langsung masuk ke saldo utama pengguna
-• Riwayat dan kesempatan Lucky Box tersimpan di database
-• Animasi pembukaan kotak dan dialog hadiah
-• Banner AdMob di atas dan bawah halaman Lucky Box
+• Bonus Events Weekly Airdrop aktif dengan 3 kategori
+• Biaya partisipasi dipotong dari saldo poin utama
+• Pemenang mingguan, daftar peserta, dan riwayat undian
+• Banner AdMob di halaman Weekly Airdrop
+• Lucky Box dan hadiah poin tetap aktif
