@@ -86,6 +86,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     var numbers by remember(user.uid) { mutableStateOf(ProfileNumbers()) }
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(userRef) {
@@ -135,7 +136,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
             StatsCard(numbers)
-            MenuCard(history = history, context = context) { info = it }
+            MenuCard(history = history, onHelp = { help = true }) { info = it }
             LogoutButton { leaving = true }
             Spacer(Modifier.height(2.dp))
         }
@@ -198,6 +199,22 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             confirmButton = { TextButton({ info = null }) { Text("Tutup") } },
         )
     }
+    if (help) AlertDialog(
+        onDismissRequest = { help = false },
+        title = { Text("Bantuan & Dukungan") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Hubungi tim support PoinTask atau periksa pembaruan aplikasi.")
+                CheckUpdateButton { openStore(context) }
+                Text(
+                    "Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                    color = Muted, fontSize = 11.sp,
+                )
+            }
+        },
+        confirmButton = { Button({ contact(context) }) { Text("Email") } },
+        dismissButton = { TextButton({ help = false }) { Text("Tutup") } },
+    )
 }
 
 @Composable
@@ -454,7 +471,7 @@ private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: 
 }
 
 @Composable
-private fun MenuCard(history: () -> Unit, context: android.content.Context, info: (String) -> Unit) {
+private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
             .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -467,7 +484,7 @@ private fun MenuCard(history: () -> Unit, context: android.content.Context, info
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
         MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat semua riwayat transaksi Anda", history)
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
-        MenuRow(R.drawable.prof_help, "Bantuan & Dukungan", "Hubungi tim support kami") { contact(context) }
+        MenuRow(R.drawable.prof_help, "Bantuan & Dukungan", "Hubungi tim support kami", onHelp)
     }
 }
 

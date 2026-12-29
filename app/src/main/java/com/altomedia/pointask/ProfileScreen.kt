@@ -66,7 +66,9 @@ fun contact(c: Context) {
     if (!c.tryOpen(mail)) Toast.makeText(c, "Aplikasi email tidak ditemukan", Toast.LENGTH_SHORT).show()
 }
 
-private fun rate(c: Context) {
+private fun rate(c: Context) = openStore(c)
+
+fun openStore(c: Context) {
     val id = c.packageName
     if (!c.tryOpen(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))) &&
         !c.tryOpen(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id")))

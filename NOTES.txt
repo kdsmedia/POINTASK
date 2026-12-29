@@ -1,2 +1,3 @@
-• Halaman Profil didesain ulang sesuai desain (kartu VIP, ringkasan poin, statistik, menu)
-• Banner iklan di halaman Home, Bonus, Poin, dan Profil
+• OTA: cek pembaruan saat aplikasi dibuka/di-resume, server cadangan, verifikasi sha256
+• Tombol periksa pembaruan di Bantuan & Dukungan
+• Halaman Profil sesuai desain
