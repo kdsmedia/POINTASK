@@ -61,8 +61,7 @@ internal fun spinTarget(current: Float, index: Int): Float {
 @Composable
 fun SpinBonusBlock() {
     val user = rememberUser()
-    val state = rememberRewardState(user?.uid)
-    val history = rememberSpinHistory(user?.uid)
+    val spinState = rememberSpinState(user?.uid)
     val rotation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val tone = remember {
@@ -77,8 +76,8 @@ fun SpinBonusBlock() {
     }
 
     val today = Rewards.today()
-    val claimedToday = state.spinDay == today
-    val enabled = user != null && state.loaded && !spinning && !claimedToday
+    val claimedToday = spinState.day == today
+    val enabled = user != null && spinState.loaded && !spinning && !claimedToday
 
     fun beep(toneType: Int, durationMs: Int) {
         runCatching { tone?.startTone(toneType, durationMs) }
@@ -155,7 +154,7 @@ fun SpinBonusBlock() {
         }
         Text(
             when {
-                !state.loaded -> "Memuat data spin..."
+                !spinState.loaded -> "Memuat data spin..."
                 spinning -> "Roda sedang berputar..."
                 claimedToday -> "Spin hari ini sudah digunakan. Kembali besok."
                 else -> "Peluang hadiah besar 30%. Semoga beruntung!"
@@ -175,7 +174,7 @@ fun SpinBonusBlock() {
                 textAlign = TextAlign.Center,
             )
         }
-        val recentHistory = history.orEmpty().take(3)
+        val recentHistory = spinState.history.take(3)
         if (recentHistory.isNotEmpty()) {
             SpinHistory(recentHistory)
         }

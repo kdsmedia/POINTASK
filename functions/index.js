@@ -36,39 +36,36 @@ exports.spinWheel = onCall(async (request) => {
   const uid = request.auth.uid;
   const now = Date.now();
   const date = wibDate(now);
-  const rewardsRef = admin.database().ref(`users/${uid}/rewards`);
+  const userRef = admin.database().ref(`users/${uid}`);
   let outcome = null;
   let alreadySpun = false;
   let notReady = false;
 
-  const { committed } = await rewardsRef.transaction((current) => {
-    if (!current) {
+  const { committed } = await userRef.transaction((current) => {
+    if (!current || !current.rewards || typeof current.rewards.points !== "number") {
       notReady = true;
       return;
     }
-    if (current.spinDay === date) {
+    const spin = current.spin && typeof current.spin === "object" ? current.spin : {};
+    if (spin.day === date) {
       alreadySpun = true;
-      return;
-    }
-    if (typeof current.points !== "number") {
-      notReady = true;
       return;
     }
 
     const sector = pickPrize();
-    const points = current.points + sector.prize;
-    const history = current.spinHistory && typeof current.spinHistory === "object"
-      ? current.spinHistory
-      : {};
+    const points = current.rewards.points + sector.prize;
+    const history = spin.history && typeof spin.history === "object" ? spin.history : {};
 
-    current.points = points;
-    current.spinDay = date;
-    current.spinCount = (Number(current.spinCount) || 0) + 1;
-    current.lastSpinPrize = sector.prize;
-    current.lastSpinIndex = sector.index;
-    current.lastSpinAt = now;
-    current.spinHistory = history;
-    current.spinHistory[date] = { index: sector.index, prize: sector.prize, at: now };
+    current.rewards.points = points;
+    current.spin = {
+      day: date,
+      count: (Number(spin.count) || 0) + 1,
+      lastPrize: sector.prize,
+      lastIndex: sector.index,
+      lastAt: now,
+      history,
+    };
+    current.spin.history[date] = { index: sector.index, prize: sector.prize, at: now };
 
     outcome = {
       index: sector.index,

@@ -29,6 +29,16 @@ data class SpinHistoryEntry(
     val at: Long,
 )
 
+data class SpinState(
+    val day: String = "",
+    val count: Int = 0,
+    val lastPrize: Long = 0,
+    val lastIndex: Int = 0,
+    val lastAt: Long = 0,
+    val history: List<SpinHistoryEntry> = emptyList(),
+    val loaded: Boolean = false,
+)
+
 sealed interface SpinResult {
     data class Success(val outcome: SpinOutcome) : SpinResult
     data object AlreadySpun : SpinResult
@@ -77,16 +87,16 @@ object SpinStore {
 }
 
 @Composable
-fun rememberSpinHistory(uid: String?): List<SpinHistoryEntry>? {
-    var entries by remember(uid) { mutableStateOf<List<SpinHistoryEntry>?>(null) }
+fun rememberSpinState(uid: String?): SpinState {
+    var state by remember(uid) { mutableStateOf(SpinState()) }
     DisposableEffect(uid) {
         if (uid == null) {
             onDispose { }
         } else {
-            val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards/spinHistory")
+            val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
             val listener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
-                    entries = snapshot.children.mapNotNull { child ->
+                    val history = snapshot.child("history").children.mapNotNull { child ->
                         val date = child.key ?: return@mapNotNull null
                         SpinHistoryEntry(
                             date = date,
@@ -95,15 +105,24 @@ fun rememberSpinHistory(uid: String?): List<SpinHistoryEntry>? {
                             at = (child.child("at").value as? Number)?.toLong() ?: 0L,
                         )
                     }.sortedByDescending { it.at }
+                    state = SpinState(
+                        day = snapshot.child("day").getValue(String::class.java).orEmpty(),
+                        count = (snapshot.child("count").value as? Number)?.toInt() ?: 0,
+                        lastPrize = (snapshot.child("lastPrize").value as? Number)?.toLong() ?: 0L,
+                        lastIndex = (snapshot.child("lastIndex").value as? Number)?.toInt() ?: 0,
+                        lastAt = (snapshot.child("lastAt").value as? Number)?.toLong() ?: 0L,
+                        history = history,
+                        loaded = true,
+                    )
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    entries = emptyList()
+                    state = state.copy(loaded = true)
                 }
             }
             ref.addValueEventListener(listener)
             onDispose { ref.removeEventListener(listener) }
         }
     }
-    return entries
+    return state
 }
