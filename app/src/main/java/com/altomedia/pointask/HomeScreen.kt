@@ -84,17 +84,6 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
         }
     }
     Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
-            listOf<Triple<Int, String, () -> Unit>>(
-                Triple(R.drawable.home_tile_task, "Tugas") { go(Menu.TASK) },
-                Triple(R.drawable.home_tile_bonus, "Bonus") { go(Menu.BONUS) },
-                Triple(R.drawable.home_tile_checkin, "Check-in") { open(Sub.CHECKIN) },
-                Triple(R.drawable.home_tile_referral, "Referral") { open(Sub.REFERRAL) },
-                Triple(R.drawable.home_tile_wallet, "Dompet") { go(Menu.POIN) },
-            ).forEach { (art, label, action) ->
-                Image(painterResource(art), label, Modifier.weight(1f).height(56.dp).clickable(onClick = action), contentScale = ContentScale.Fit)
-            }
-        }
         WhiteCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Bold("⚡ Tugas Terbaru", 16) }

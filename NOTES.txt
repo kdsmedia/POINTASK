@@ -1,5 +1,4 @@
-• Tombol ⚙️ di header Profil, di samping lonceng
-• Popup Pengaturan: About, Privacy, Disclaimer, Contact, Periksa Pembaruan, Versi Aplikasi
-• Pemeriksaan pembaruan manual menampilkan hasil dan dialog update
-• Robot popup, teks "Iklan" yang dihapus, dan pull-to-refresh tetap
+• Lima tombol menu di atas Home dihapus
+• Tombol ⚙ dan popup Pengaturan di Profil tetap ada
+• Robot popup, pull-to-refresh, dan banner tanpa teks "Iklan" tetap
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
