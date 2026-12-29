@@ -130,7 +130,6 @@ fun AirdropScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         AirdropHero(period, now, rewardState.points)
-        LocalModeNotice()
         if (message.isNotBlank()) {
             Text(message, color = Color(0xFFC62828), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -318,26 +317,6 @@ private fun AirdropHero(period: String, now: java.time.ZonedDateTime, points: Lo
                 Text(Rewards.formatPoints(points), color = Gold, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-    }
-}
-
-@Composable
-private fun LocalModeNotice() {
-    Row(
-        Modifier.fillMaxWidth().clip(AirdropPillShape)
-            .background(Color(0xFFFFF7E3)).border(1.dp, Color(0x33FFB300), AirdropPillShape)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text("ℹ️", fontSize = 14.sp)
-        Text(
-            "Mode lokal: peserta dan pemenang disimpan di perangkat ini. Undian hanya mencakup peserta yang terdaftar di perangkat ini, bukan undian global.",
-            modifier = Modifier.padding(start = 7.dp),
-            color = Color(0xFF7A4A00),
-            fontSize = 10.sp,
-            lineHeight = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }
 
