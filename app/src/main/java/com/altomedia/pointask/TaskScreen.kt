@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.database.*
 
-private data class Task(val title: String, val desc: String, val category: String, val points: Long, val url: String)
+data class Task(val title: String, val desc: String, val category: String, val points: Long, val url: String)
 
 private const val ADMIN = "appsidhanie@gmail.com"
 private val Round = RoundedCornerShape(20.dp)
