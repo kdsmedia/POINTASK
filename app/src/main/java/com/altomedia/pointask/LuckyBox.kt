@@ -363,14 +363,6 @@ fun LuckyBoxBlock() {
                 )
             }
         }
-        Text(
-            "Sebagian kotak memerlukan video. Posisi diacak setiap sesi baru.",
-            color = PointaskMuted,
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
         LuckyBoxGrid(
             state = state,
             revealingBox = revealingBox,
