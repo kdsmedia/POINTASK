@@ -1,4 +1,5 @@
-• Pilihan BANK pada Informasi Rekening kini memakai dropdown daftar bank
-• Nama bank tidak lagi diisi manual, cukup pilih dari daftar yang tersedia
-• Bank lama yang sudah tersimpan tetap ditampilkan sebagai pilihan pertama
-• Pilihan bank tetap tersimpan dan dipakai otomatis saat penukaran poin
+• database.rules.json disinkronkan dengan seluruh data yang dipakai aplikasi
+• Data pengguna otomatis dibuat saat login: profile, rewards, stats, createdAt, dan lastLoginAt
+• Rules tasks, profile, payout, rewards, stats, leaderboard, dan referralCodes divalidasi lengkap
+• Ditambahkan firestore.rules dan firebase.json untuk deployment Realtime Database + Firestore
+• Semua fitur yang sudah berjalan tetap dipertahankan

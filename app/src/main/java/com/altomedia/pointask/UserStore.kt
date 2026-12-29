@@ -1,0 +1,45 @@
+package com.altomedia.pointask
+
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
+
+/** Membuat data pengguna awal tanpa menimpa data yang sudah ada. */
+object UserStore {
+    fun ensure(user: FirebaseUser) {
+        val ref = FirebaseDatabase.getInstance().getReference("users/${user.uid}")
+        ref.get().addOnSuccessListener { snap ->
+            val updates = mutableMapOf<String, Any>()
+            val now = ServerValue.TIMESTAMP
+            val email = user.email.orEmpty()
+
+            if (!snap.child("profile").exists() && email.isNotEmpty()) {
+                val name = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: email.substringBefore('@').ifEmpty { "Pengguna" }
+                updates["profile"] = mapOf(
+                    "name" to name.take(80),
+                    "email" to email,
+                    "whatsapp" to "",
+                    "photo" to user.photoUrl?.toString().orEmpty().take(2048),
+                    "updatedAt" to now,
+                )
+            }
+            if (!snap.child("rewards").exists()) {
+                updates["rewards"] = mapOf(
+                    "points" to 0L,
+                    "watchDay" to "",
+                    "watchCount" to 0L,
+                    "lastCheckin" to "",
+                    "checkinCount" to 0L,
+                )
+            }
+            if (!snap.child("stats").exists()) {
+                updates["stats"] = mapOf("tasksDone" to 0L)
+            }
+            if (!snap.child("createdAt").exists()) updates["createdAt"] = now
+            updates["lastLoginAt"] = now
+
+            if (updates.isNotEmpty()) ref.updateChildren(updates)
+        }
+    }
+}
