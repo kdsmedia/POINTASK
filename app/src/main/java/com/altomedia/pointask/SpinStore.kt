@@ -20,6 +20,7 @@ data class SpinOutcome(
     val points: Long,
     val date: String,
     val at: Long,
+    val chances: Int,
 )
 
 data class SpinHistoryEntry(
@@ -32,6 +33,9 @@ data class SpinHistoryEntry(
 data class SpinState(
     val day: String = "",
     val count: Int = 0,
+    val chances: Int = 1,
+    val rewardedCount: Int = 0,
+    val lastRewardAt: Long = 0,
     val lastPrize: Long = 0,
     val lastIndex: Int = 0,
     val lastAt: Long = 0,
@@ -41,8 +45,14 @@ data class SpinState(
 
 sealed interface SpinResult {
     data class Success(val outcome: SpinOutcome) : SpinResult
+    data object NoChance : SpinResult
     data object AlreadySpun : SpinResult
     data class Error(val message: String) : SpinResult
+}
+
+sealed interface GrantResult {
+    data class Success(val chances: Int) : GrantResult
+    data class Error(val message: String) : GrantResult
 }
 
 object SpinStore {
@@ -63,24 +73,62 @@ object SpinStore {
                 val points = (data?.get("points") as? Number)?.toLong() ?: -1L
                 val date = data?.get("date") as? String
                 val at = (data?.get("at") as? Number)?.toLong() ?: 0L
+                val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
                 if (index !in 0..7 || prize !in validPrizes || points < 0 || date.isNullOrBlank()) {
                     onResult(SpinResult.Error("Hasil spin tidak valid. Coba lagi."))
                 } else {
-                    onResult(SpinResult.Success(SpinOutcome(index, prize, points, date, at)))
+                    onResult(SpinResult.Success(SpinOutcome(index, prize, points, date, at, chances)))
                 }
             }
             .addOnFailureListener { error ->
                 val code = (error as? FirebaseFunctionsException)?.code
                 when (code) {
+                    FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
+                        onResult(SpinResult.NoChance)
                     FirebaseFunctionsException.Code.ALREADY_EXISTS ->
                         onResult(SpinResult.AlreadySpun)
                     FirebaseFunctionsException.Code.UNAUTHENTICATED ->
                         onResult(SpinResult.Error("Sesi login berakhir. Silakan login ulang."))
                     FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
                         onResult(SpinResult.Error("Data poin belum siap. Coba lagi."))
+                    FirebaseFunctionsException.Code.NOT_FOUND,
+                    FirebaseFunctionsException.Code.UNIMPLEMENTED ->
+                        onResult(SpinResult.Error("Layanan spin belum aktif. Hubungi admin."))
                     FirebaseFunctionsException.Code.UNAVAILABLE ->
                         onResult(SpinResult.Error("Layanan spin sedang sibuk. Coba lagi."))
                     else -> onResult(SpinResult.Error("Spin gagal diproses. Coba lagi."))
+                }
+            }
+    }
+
+    fun grantChance(onResult: (GrantResult) -> Unit) {
+        if (FirebaseAuth.getInstance().currentUser == null) {
+            onResult(GrantResult.Error("Silakan login terlebih dahulu."))
+            return
+        }
+        FirebaseFunctions.getInstance()
+            .getHttpsCallable("grantSpinChance")
+            .call()
+            .addOnSuccessListener { task ->
+                val data = task.getData() as? Map<*, *>
+                val chances = (data?.get("chances") as? Number)?.toInt() ?: -1
+                if (chances < 0) {
+                    onResult(GrantResult.Error("Kesempatan tambahan gagal diproses."))
+                } else {
+                    onResult(GrantResult.Success(chances))
+                }
+            }
+            .addOnFailureListener { error ->
+                val code = (error as? FirebaseFunctionsException)?.code
+                when (code) {
+                    FirebaseFunctionsException.Code.UNAUTHENTICATED ->
+                        onResult(GrantResult.Error("Sesi login berakhir. Silakan login ulang."))
+                    FirebaseFunctionsException.Code.NOT_FOUND,
+                    FirebaseFunctionsException.Code.UNIMPLEMENTED ->
+                        onResult(GrantResult.Error("Layanan bonus video belum aktif. Hubungi admin."))
+                    FirebaseFunctionsException.Code.UNAVAILABLE ->
+                        onResult(GrantResult.Error("Layanan sedang sibuk. Coba lagi."))
+                    else -> onResult(GrantResult.Error("Kesempatan tambahan gagal diproses."))
                 }
             }
     }
@@ -97,7 +145,7 @@ fun rememberSpinState(uid: String?): SpinState {
             val listener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     val history = snapshot.child("history").children.mapNotNull { child ->
-                        val date = child.key ?: return@mapNotNull null
+                        val date = child.child("date").getValue(String::class.java) ?: child.key ?: return@mapNotNull null
                         SpinHistoryEntry(
                             date = date,
                             index = (child.child("index").value as? Number)?.toInt() ?: 0,
@@ -108,6 +156,9 @@ fun rememberSpinState(uid: String?): SpinState {
                     state = SpinState(
                         day = snapshot.child("day").getValue(String::class.java).orEmpty(),
                         count = (snapshot.child("count").value as? Number)?.toInt() ?: 0,
+                        chances = (snapshot.child("chances").value as? Number)?.toInt() ?: 1,
+                        rewardedCount = (snapshot.child("rewardedCount").value as? Number)?.toInt() ?: 0,
+                        lastRewardAt = (snapshot.child("lastRewardAt").value as? Number)?.toLong() ?: 0L,
                         lastPrize = (snapshot.child("lastPrize").value as? Number)?.toLong() ?: 0L,
                         lastIndex = (snapshot.child("lastIndex").value as? Number)?.toInt() ?: 0,
                         lastAt = (snapshot.child("lastAt").value as? Number)?.toLong() ?: 0L,

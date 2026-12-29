@@ -1,5 +1,6 @@
-• Spin Bonus aktif dengan roda asli, 1x per hari
-• Hasil spin ditentukan backend aman: 70% hadiah kecil atau ZONK, 30% hadiah besar
-• Animasi roda melambat realistis dan berhenti tepat pada hadiah yang ditentukan
-• Poin otomatis masuk, riwayat spin tersimpan, klaim ganda dicegah
-• Banner AdMob responsif di bawah blok Spin Bonus
+• Spin Bonus aktif dengan roda asli dan animasi natural
+• Hasil spin ditentukan backend aman dan adil
+• Suara roulette dinamis mengikuti putaran roda
+• Poin otomatis masuk dan riwayat spin tersimpan
+• Tombol +1 untuk menambah kesempatan dengan menonton video
+• Banner AdMob responsif di halaman Spin Bonus

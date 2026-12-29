@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,11 +36,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
+import kotlin.math.floor
 
 private val SpinCard = Brush.horizontalGradient(
     listOf(Color(0xFFEDE9FF), Color(0xFFB9B4FF), Color(0xFF5B7BFF)),
@@ -64,10 +69,13 @@ fun SpinBonusBlock() {
     val spinState = rememberSpinState(user?.uid)
     val rotation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val sound = rememberRouletteSound()
+    val ad = rememberRewardedAd()
     val tone = remember {
         runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 55) }.getOrNull()
     }
     var spinning by remember { mutableStateOf(false) }
+    var granting by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<SpinOutcome?>(null) }
     var message by remember { mutableStateOf("") }
 
@@ -75,30 +83,69 @@ fun SpinBonusBlock() {
         onDispose { tone?.release() }
     }
 
-    val today = Rewards.today()
-    val claimedToday = spinState.day == today
-    val enabled = user != null && spinState.loaded && !spinning && !claimedToday
+    LaunchedEffect(Unit) {
+        var lastTick = floor(rotation.value / 45f).toInt()
+        snapshotFlow { rotation.value }.collect { value ->
+            val tick = floor(value / 45f).toInt()
+            if (tick != lastTick) {
+                val steps = abs(tick - lastTick)
+                if (steps in 1..3) repeat(steps) { sound.tick() } else sound.tick()
+                lastTick = tick
+            }
+        }
+    }
+
+    val chances = spinState.chances
+    val enabled = user != null && spinState.loaded && !spinning && !granting && chances > 0
 
     fun beep(toneType: Int, durationMs: Int) {
         runCatching { tone?.startTone(toneType, durationMs) }
     }
 
+    fun watchVideo() {
+        if (granting || spinning) return
+        message = ""
+        ad.show(
+            onReward = {
+                granting = true
+                SpinStore.grantChance { result ->
+                    granting = false
+                    message = when (result) {
+                        is GrantResult.Success -> "Kesempatan +1. Total: ${result.chances}."
+                        is GrantResult.Error -> result.message
+                    }
+                }
+            },
+            onUnavailable = { message = it },
+        )
+    }
+
     fun startSpin() {
-        if (!enabled) return
+        if (!enabled) {
+            if (chances <= 0) message = "Kesempatan habis. Tonton video untuk +1."
+            return
+        }
         spinning = true
         outcome = null
         message = ""
-        beep(ToneGenerator.TONE_PROP_BEEP, 120)
         SpinStore.spin { result ->
             when (result) {
                 is SpinResult.Success -> scope.launch {
-                    val target = spinTarget(rotation.value, result.outcome.index)
                     try {
+                        // Sedikit tarikan balik memberi kesan roda benar-benar dilepas.
+                        rotation.animateTo(
+                            targetValue = rotation.value - 7f,
+                            animationSpec = tween(
+                                durationMillis = 180,
+                                easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f),
+                            ),
+                        )
+                        val target = spinTarget(rotation.value, result.outcome.index)
                         rotation.animateTo(
                             targetValue = target,
                             animationSpec = tween(
-                                durationMillis = 4300,
-                                easing = CubicBezierEasing(0.08f, 0.72f, 0.08f, 1f),
+                                durationMillis = 5200,
+                                easing = CubicBezierEasing(0.16f, 0f, 0.06f, 1f),
                             ),
                         )
                     } finally {
@@ -108,9 +155,14 @@ fun SpinBonusBlock() {
                     beep(ToneGenerator.TONE_PROP_ACK, 160)
                 }
 
+                SpinResult.NoChance -> {
+                    spinning = false
+                    message = "Kesempatan habis. Tonton video untuk +1."
+                }
+
                 SpinResult.AlreadySpun -> {
                     spinning = false
-                    message = "Spin hari ini sudah digunakan. Kembali besok."
+                    message = "Spin tidak dapat diproses. Coba lagi."
                 }
 
                 is SpinResult.Error -> {
@@ -122,7 +174,7 @@ fun SpinBonusBlock() {
     }
 
     Column(
-        Modifier.fillMaxWidth().background(SpinCard, SpinShape).padding(8.dp),
+        Modifier.fillMaxWidth().clip(SpinShape).background(SpinCard, SpinShape).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -137,11 +189,37 @@ fun SpinBonusBlock() {
             )
         }
         Text(
-            "1x per hari • Tekan PUTAR di tengah roda",
+            "Putar roda dan menangkan poin",
             color = Ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
+        )
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = .55f)).padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Kesempatan", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("$chances", color = Color(0xFF4B16B8), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = ::watchVideo,
+                enabled = !granting && !spinning,
+                modifier = Modifier.height(30.dp).semantics {
+                    contentDescription = "Tonton video untuk menambah kesempatan"
+                },
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(Color(0xFF7A2BE2), Color.White),
+            ) {
+                Text(if (granting) "..." else "+1", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+        Text(
+            "Tonton video untuk menambah kesempatan",
+            color = PointaskMuted,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
         )
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val wheelSize = minOf(maxWidth, 330.dp)
@@ -156,10 +234,10 @@ fun SpinBonusBlock() {
             when {
                 !spinState.loaded -> "Memuat data spin..."
                 spinning -> "Roda sedang berputar..."
-                claimedToday -> "Spin hari ini sudah digunakan. Kembali besok."
-                else -> "Peluang hadiah besar 30%. Semoga beruntung!"
+                chances <= 0 -> "Kesempatan habis. Tonton video untuk +1."
+                else -> "Tekan PUTAR di tengah roda."
             },
-            color = if (claimedToday) PointaskMuted else Ink,
+            color = if (chances <= 0) PointaskMuted else Ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -168,7 +246,7 @@ fun SpinBonusBlock() {
         if (message.isNotBlank()) {
             Text(
                 message,
-                color = if (message.startsWith("Selamat")) SpinGreen else SpinRed,
+                color = if (message.startsWith("Selamat") || message.startsWith("Kesempatan +1")) SpinGreen else SpinRed,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,

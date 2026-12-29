@@ -280,8 +280,11 @@
             ".validate": "newData.isNumber() && newData.val() >= 0"
           },
           "history": {
-            "$date": {
-              ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['index','prize','at'])",
+            "$entry": {
+              ".validate": "$entry.matches(/^[0-9]+$/) && newData.hasChildren(['date','index','prize','at'])",
+              "date": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+              },
               "index": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
               },
@@ -295,6 +298,15 @@
                 ".validate": false
               }
             }
+          },
+          "chances": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "rewardedCount": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "lastRewardAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
           }
         }
       }

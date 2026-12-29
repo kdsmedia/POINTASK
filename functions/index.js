@@ -28,6 +28,11 @@ function pickPrize() {
   return pool[crypto.randomInt(pool.length)];
 }
 
+function chanceCount(spin) {
+  const value = Number(spin && spin.chances);
+  return Number.isFinite(value) && value >= 0 ? value : 1;
+}
+
 exports.spinWheel = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Silakan login terlebih dahulu.");
@@ -38,7 +43,7 @@ exports.spinWheel = onCall(async (request) => {
   const date = wibDate(now);
   const userRef = admin.database().ref(`users/${uid}`);
   let outcome = null;
-  let alreadySpun = false;
+  let noChance = false;
   let notReady = false;
 
   const { committed } = await userRef.transaction((current) => {
@@ -47,8 +52,9 @@ exports.spinWheel = onCall(async (request) => {
       return;
     }
     const spin = current.spin && typeof current.spin === "object" ? current.spin : {};
-    if (spin.day === date) {
-      alreadySpun = true;
+    const chances = chanceCount(spin);
+    if (chances < 1) {
+      noChance = true;
       return;
     }
 
@@ -60,12 +66,20 @@ exports.spinWheel = onCall(async (request) => {
     current.spin = {
       day: date,
       count: (Number(spin.count) || 0) + 1,
+      chances: chances - 1,
+      rewardedCount: Number(spin.rewardedCount) || 0,
+      lastRewardAt: Number(spin.lastRewardAt) || 0,
       lastPrize: sector.prize,
       lastIndex: sector.index,
       lastAt: now,
       history,
     };
-    current.spin.history[date] = { index: sector.index, prize: sector.prize, at: now };
+    current.spin.history[String(now)] = {
+      date,
+      index: sector.index,
+      prize: sector.prize,
+      at: now,
+    };
 
     outcome = {
       index: sector.index,
@@ -73,13 +87,14 @@ exports.spinWheel = onCall(async (request) => {
       points,
       date,
       at: now,
+      chances: chances - 1,
     };
     return current;
   });
 
   if (!committed) {
-    if (alreadySpun) {
-      throw new HttpsError("already-exists", "Spin hari ini sudah digunakan. Kembali besok.");
+    if (noChance) {
+      throw new HttpsError("resource-exhausted", "Kesempatan spin habis. Tonton video untuk +1.");
     }
     if (notReady) {
       throw new HttpsError("failed-precondition", "Data poin belum siap. Coba lagi.");
@@ -92,7 +107,7 @@ exports.spinWheel = onCall(async (request) => {
   }
 
   try {
-    await admin.database().ref(`users/${uid}/transactions/spin-${date}`).set({
+    await admin.database().ref(`users/${uid}/transactions/spin-${now}`).set({
       type: "spin",
       points: outcome.prize,
       day: date,
@@ -104,4 +119,42 @@ exports.spinWheel = onCall(async (request) => {
   }
 
   return outcome;
+});
+
+exports.grantSpinChance = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Silakan login terlebih dahulu.");
+  }
+
+  const uid = request.auth.uid;
+  const now = Date.now();
+  const userRef = admin.database().ref(`users/${uid}`);
+  let chances = null;
+  let notReady = false;
+
+  const { committed } = await userRef.transaction((current) => {
+    if (!current || !current.rewards || typeof current.rewards.points !== "number") {
+      notReady = true;
+      return;
+    }
+    const spin = current.spin && typeof current.spin === "object" ? current.spin : {};
+    const next = chanceCount(spin) + 1;
+    current.spin = {
+      ...spin,
+      chances: next,
+      rewardedCount: (Number(spin.rewardedCount) || 0) + 1,
+      lastRewardAt: now,
+    };
+    chances = next;
+    return current;
+  });
+
+  if (!committed) {
+    if (notReady) {
+      throw new HttpsError("failed-precondition", "Data pengguna belum siap. Coba lagi.");
+    }
+    throw new HttpsError("aborted", "Kesempatan tambahan gagal diproses. Coba lagi.");
+  }
+
+  return { chances };
 });
