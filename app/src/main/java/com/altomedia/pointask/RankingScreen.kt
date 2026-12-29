@@ -62,7 +62,7 @@ fun LeaderboardSync(user: FirebaseUser) {
         val listener = object : ValueEventListener {
             override fun onDataChange(snap: DataSnapshot) {
                 val name = snap.child("profile/name").getValue(String::class.java)
-                    ?.trim().takeIf { it.isNotEmpty() }
+                    ?.trim()?.takeIf { it.isNotEmpty() }
                     ?: user.displayName.orEmpty()
                 val photo = snap.child("profile/photo").getValue(String::class.java)
                     ?.takeIf { it.isNotEmpty() }
