@@ -1,3 +1,5 @@
+• Foto profil kini mengikuti bentuk lubang bingkai VIP tanpa warna yang keluar dari bingkai
+• Posisi foto diselaraskan ke pusat lubang bingkai VIP 1–5 di Profil, Beranda, dan Peringkat
 • Check-in Harian aktif: +50 poin setiap hari, reset 00.00 WIB memakai waktu server
 • Kalender check-in bulanan dan riwayat harian ditambahkan
 • Check-in langsung diproses tanpa bergantung pada iklan

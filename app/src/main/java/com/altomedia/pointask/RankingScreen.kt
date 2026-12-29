@@ -1,9 +1,7 @@
 package com.altomedia.pointask
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -12,17 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.database.DataSnapshot
@@ -226,27 +220,5 @@ private fun RankRow(user: RankUser, rank: Int, isMe: Boolean) {
 
 @Composable
 private fun ProfileFrame(photo: String?, level: Int, size: Dp) {
-    val hole = vipHoleForLevel(level)
-    val diameter = size * (hole.radius * 2f)
-    Box(Modifier.size(size)) {
-        Box(
-            Modifier
-                .offset(x = size * hole.cx - diameter / 2, y = size * hole.cy - diameter / 2)
-                .size(diameter).clip(CircleShape).background(Color.White),
-            contentAlignment = Alignment.Center,
-        ) {
-            AsyncImage(
-                model = photo?.takeIf { it.isNotBlank() },
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-            if (photo.isNullOrBlank()) Text("👤", fontSize = (size.value * .22f).sp, color = Brand)
-        }
-        Image(
-            painterResource(vipFrameForLevel(level)), null,
-            Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
-        )
-    }
+    VipPhotoFrame(photo, level, size)
 }

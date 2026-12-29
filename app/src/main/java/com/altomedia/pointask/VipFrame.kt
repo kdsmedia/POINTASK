@@ -17,10 +17,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -28,6 +36,7 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import kotlin.math.roundToInt
 
 private data class VipRow(val uid: String, val name: String, val points: Long)
 
@@ -47,15 +56,24 @@ fun vipFrameForLevel(level: Int): Int = when (level) {
     else -> R.drawable.vip1
 }
 
-/** Pusat lubang foto dan jari-jari lingkaran foto, sebagai pecahan dari ukuran bingkai. */
+/** Pusat lubang foto dan jari-jari kotak foto, sebagai pecahan dari ukuran bingkai. */
 internal data class VipHole(val cx: Float, val cy: Float, val radius: Float)
 
 internal fun vipHoleForLevel(level: Int): VipHole = when (level) {
-    5 -> VipHole(.5451f, .5479f, .28f)
-    4 -> VipHole(.4988f, .5140f, .28f)
-    3 -> VipHole(.4997f, .5089f, .28f)
-    2 -> VipHole(.5039f, .4885f, .28f)
-    else -> VipHole(.4999f, .5093f, .28f)
+    5 -> VipHole(.5449f, .5357f, .36f)
+    4 -> VipHole(.4989f, .4992f, .36f)
+    3 -> VipHole(.4997f, .5008f, .36f)
+    2 -> VipHole(.5039f, .4802f, .36f)
+    else -> VipHole(.4998f, .5012f, .36f)
+}
+
+/** Mask lubang transparan dari aset bingkai; perbarui jika aset bingkai berubah. */
+fun vipHoleMaskForLevel(level: Int): Int = when (level) {
+    5 -> R.drawable.vip5_hole
+    4 -> R.drawable.vip4_hole
+    3 -> R.drawable.vip3_hole
+    2 -> R.drawable.vip2_hole
+    else -> R.drawable.vip1_hole
 }
 
 /** Mengikuti badge yang sama dengan papan peringkat: peringkat 1 = VIP 5, dst. */
@@ -102,20 +120,37 @@ fun VipPhotoFrame(
     val empty = photo == null || (photo is String && photo.isBlank())
     val hole = vipHoleForLevel(level)
     val diameter = size * (hole.radius * 2f)
+    val mask = ImageBitmap.imageResource(vipHoleMaskForLevel(level))
     Box(modifier.size(size)) {
         Box(
-            Modifier
-                .offset(x = size * hole.cx - diameter / 2, y = size * hole.cy - diameter / 2)
-                .size(diameter).clip(CircleShape).background(Color(0xFF2438B8)),
-            contentAlignment = Alignment.Center,
+            Modifier.fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawImage(
+                        image = mask,
+                        srcOffset = IntOffset.Zero,
+                        srcSize = IntSize(mask.width, mask.height),
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
         ) {
-            AsyncImage(
-                model = photo,
-                contentDescription = "Foto profil",
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop,
-            )
-            if (empty) Text("👤", fontSize = (size.value * .22f).sp, color = Color.White)
+            Box(
+                Modifier
+                    .offset(x = size * hole.cx - diameter / 2, y = size * hole.cy - diameter / 2)
+                    .size(diameter).clip(CircleShape).background(Color(0xFF2438B8)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = photo,
+                    contentDescription = "Foto profil",
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+                if (empty) Text("👤", fontSize = (size.value * .22f).sp, color = Color.White)
+            }
         }
         Image(
             painterResource(vipFrameForLevel(level)),
