@@ -1,4 +1,4 @@
-• Tarik layar dari atas untuk refresh di semua halaman utama dan subhalaman
-• Indikator refresh tampil di bawah status bar
+• Teks "Iklan" di blok iklan dihapus
+• Tarik layar dari atas untuk refresh di semua halaman
 • Tombol kembali 3D dan ID AdMob produksi tetap terpasang
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
