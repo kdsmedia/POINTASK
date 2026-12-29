@@ -6,10 +6,21 @@
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true"
     },
+    "referralCodes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && !root.child('users').child(auth.uid).child('referralCode').exists()",
+        ".validate": "$code.matches(/^[0-9]{6}$/)"
+      }
+    },
     "users": {
       ".read": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
+        "referralCode": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/) && newData.parent().parent().parent().child('referralCodes').child(newData.val()).val() === auth.uid"
+        },
         "profile": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['name','email','whatsapp'])",

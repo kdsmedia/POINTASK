@@ -30,7 +30,10 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
                     }
                 }
-                Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
+                if (sub == Sub.REFERRAL) {
+                    ReferralCodeSection()
+                    Text("Bonus referral belum aktif.", color = Brand, fontWeight = FontWeight.Bold)
+                } else Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
         }
         return
