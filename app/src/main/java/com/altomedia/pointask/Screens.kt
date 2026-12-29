@@ -26,6 +26,10 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
         TaskScreen(back = { go(Menu.HOME) })
         return
     }
+    if (tab == Menu.BONUS && sub == null) {
+        BonusScreen(back = { go(Menu.HOME) }, checkin = { open(Sub.CHECKIN) }, referral = { open(Sub.REFERRAL) })
+        return
+    }
     if (tab == Menu.POIN && sub == null) {
         PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })
         return
@@ -33,7 +37,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
     if (sub != null) Header(sub.title, back)
     else when (tab) {
         Menu.HOME -> Unit
-        Menu.BONUS -> Header("Bonus")
+        Menu.BONUS -> Unit
         Menu.TASK -> Unit
         Menu.POIN -> Unit
         Menu.PROFIL -> Header("Profil")
@@ -73,10 +77,6 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                 }
                 Text("Tugas Populer", color = Ink, fontWeight = FontWeight.Bold)
                 NoTask()
-            }
-            tab == Menu.BONUS -> {
-                Entry(G.CHECKIN, "Check-in Harian", "${PointRules.DAILY_CHECKIN} poin per hari") { open(Sub.CHECKIN) }
-                Entry(G.REFERRAL, "Referral", "${PointRules.REFERRAL_BONUS} poin per teman") { open(Sub.REFERRAL) }
             }
             else -> WhiteCard { ProfileScreen() }
         }
