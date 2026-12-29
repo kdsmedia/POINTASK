@@ -119,10 +119,10 @@ fun PointaskDialog(
                 Image(
                     painter = painterResource(R.drawable.art_robot),
                     contentDescription = null,
-                    modifier = Modifier.size(134.dp).offset(x = (-10).dp, y = (-72).dp).zIndex(3f),
+                    modifier = Modifier.size(112.dp).offset(x = (-12).dp, y = (-84).dp).zIndex(3f),
                     contentScale = ContentScale.Fit,
                 )
-                Sparkles(Modifier.size(54.dp).offset(x = 90.dp, y = (-62).dp).zIndex(3f))
+                Sparkles(Modifier.size(46.dp).offset(x = 72.dp, y = (-68).dp).zIndex(3f))
                 CloseButton(
                     modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-12).dp).zIndex(4f),
                     enabled = dismissible,
