@@ -150,6 +150,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
             StatsCard(numbers)
             MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
+            AdBanner()
             LogoutButton { leaving = true }
             Spacer(Modifier.height(2.dp))
         }

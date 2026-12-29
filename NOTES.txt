@@ -1,4 +1,3 @@
-• Kartu Bonus dipadatkan lagi: judul dan tombol aksi dalam satu baris, teks serta gambar lebih ringkas
-• Lebar kartu tetap mengikuti layar; hanya tinggi blok yang dikurangi
-• Semua tombol aksi Bonus memakai aset tombol 3D LET'S GO yang diberikan
+• Banner AdMob ditambahkan di halaman Profil dan Task
+• Halaman Bonus sekarang memiliki banner tambahan di bagian bawah
 • database.rules.json diperiksa dan tetap sinkron; tidak ada perubahan skema data

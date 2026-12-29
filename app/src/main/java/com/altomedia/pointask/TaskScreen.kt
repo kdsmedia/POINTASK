@@ -179,6 +179,7 @@ fun TaskScreen(back: () -> Unit) {
             Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 13, Gold) }
             Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
         }
+        AdBanner()
     }
     dialog?.let { message ->
         PointaskDialog(

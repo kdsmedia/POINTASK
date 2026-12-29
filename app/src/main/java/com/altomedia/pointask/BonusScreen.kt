@@ -50,6 +50,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
         BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan.", R.drawable.bonus_wheel, "Putar Sekarang ›") { soon = "Spin Bonus" }
         BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›") { soon = "Lucky Box" }
         BonusCard("📣 Bonus Event", "Ikuti event dan promo menarik.", R.drawable.bonus_event, "Lihat Event ›") { soon = "Bonus Event" }
+        AdBanner()
     }
     soon?.let {
         PointaskDialog(
