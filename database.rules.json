@@ -34,6 +34,22 @@
         "$other": { ".validate": false }
       }
     },
+    "payoutAccounts": {
+      "$key": {
+        ".read": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid && newData.child('accountKey').val() === $key",
+        ".validate": "newData.hasChildren(['uid','accountKey','method','bank','number','name','createdAt','updatedAt'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "accountKey": { ".validate": "newData.isString() && newData.val() === $key && newData.val().matches(/^[a-z0-9_]+$/)" },
+        "method": { ".validate": "newData.isString() && newData.val().matches(/^(bank|ovo|gopay|dana|linkaja)$/)" },
+        "bank": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "createdAt": { ".validate": "newData.val() === now" },
+        "updatedAt": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
     "users": {
       ".read": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true",
       "$uid": {
@@ -54,11 +70,12 @@
         },
         "payout": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['method','bank','number','name','updatedAt'])",
+          ".validate": "newData.hasChildren(['method','bank','number','name','accountKey','updatedAt'])",
           "method": { ".validate": "newData.isString() && newData.val().matches(/^(bank|ovo|gopay|dana|linkaja)$/)" },
           "bank": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().length > 0 && newData.val().length <= 50) || (newData.parent().child('method').val() !== 'bank' && newData.val() === ''))" },
           "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
           "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+          "accountKey": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]+$/) && root.child('payoutAccounts').child(newData.val()).child('uid').val() === auth.uid && root.child('payoutAccounts').child(newData.val()).child('method').val() === newData.parent().child('method').val() && root.child('payoutAccounts').child(newData.val()).child('bank').val() === newData.parent().child('bank').val() && root.child('payoutAccounts').child(newData.val()).child('number').val() === newData.parent().child('number').val() && root.child('payoutAccounts').child(newData.val()).child('name').val() === newData.parent().child('name').val()" },
           "updatedAt": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }
         },

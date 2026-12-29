@@ -209,21 +209,43 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                             "updatedAt" to ServerValue.TIMESTAMP,
                         )
                         val updates = mutableMapOf<String, Any>("profile" to profile)
-                        if (method != null) updates["payout"] = mapOf(
-                            "method" to method.key,
-                            "bank" to if (method.bank) bank else "",
-                            "number" to number,
-                            "name" to holder,
-                            "updatedAt" to ServerValue.TIMESTAMP,
-                        )
-                        userRef.updateChildren(updates)
-                            .addOnSuccessListener {
-                                name = newName.trim()
-                                phone = wa
-                                if (method != null) payout = PayoutAccount(method.key, if (method.bank) bank else "", number, holder)
-                                editing = false
+                        fun saveProfile() {
+                            userRef.updateChildren(updates)
+                                .addOnSuccessListener {
+                                    name = newName.trim()
+                                    phone = wa
+                                    if (method != null) payout = PayoutAccount(method.key, if (method.bank) bank else "", number, holder)
+                                    editing = false
+                                }
+                                .addOnFailureListener { saving = false; error = "Gagal menyimpan: ${it.localizedMessage}" }
+                        }
+                        if (method == null) {
+                            saveProfile()
+                        } else {
+                            val payoutBank = if (method.bank) bank else ""
+                            val accountKey = payoutAccountKey(method.key, payoutBank, number)
+                            updates["payout"] = mapOf(
+                                "method" to method.key,
+                                "bank" to payoutBank,
+                                "number" to number,
+                                "name" to holder,
+                                "accountKey" to accountKey,
+                                "updatedAt" to ServerValue.TIMESTAMP,
+                            )
+                            PayoutStore.claim(user.uid, method, payoutBank, number, holder) { result ->
+                                when (result) {
+                                    is PayoutStore.ClaimResult.Success -> saveProfile()
+                                    is PayoutStore.ClaimResult.Duplicate -> {
+                                        saving = false
+                                        error = "REKENING SUDAH DIGUNAKAN"
+                                    }
+                                    is PayoutStore.ClaimResult.Error -> {
+                                        saving = false
+                                        error = result.message
+                                    }
+                                }
                             }
-                            .addOnFailureListener { saving = false; error = "Gagal menyimpan: ${it.localizedMessage}" }
+                        }
                     }
                 }
             },

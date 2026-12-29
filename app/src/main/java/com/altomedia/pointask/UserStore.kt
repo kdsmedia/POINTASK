@@ -40,6 +40,24 @@ object UserStore {
             updates["lastLoginAt"] = now
 
             if (updates.isNotEmpty()) ref.updateChildren(updates)
+
+            // Daftarkan rekening lama agar tetap terkunci untuk pemiliknya.
+            val payout = snap.child("payout")
+            val payoutMethod = PayoutMethod.fromKey(payout.child("method").getValue(String::class.java))
+            val payoutBank = payout.child("bank").getValue(String::class.java).orEmpty()
+            val payoutNumber = payout.child("number").getValue(String::class.java).orEmpty()
+            val payoutName = payout.child("name").getValue(String::class.java).orEmpty()
+            if (payoutMethod != null && payoutNumber.isNotBlank() && payoutName.isNotBlank() &&
+                (!payoutMethod.bank || payoutBank.isNotBlank())
+            ) {
+                PayoutStore.claim(
+                    user.uid,
+                    payoutMethod,
+                    if (payoutMethod.bank) payoutBank else "",
+                    payoutNumber,
+                    payoutName,
+                ) { }
+            }
         }
     }
 }

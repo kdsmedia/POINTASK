@@ -30,13 +30,29 @@ service cloud.firestore {
 
     function validPayout(p) {
       return p is map
-        && p.keys().hasAll(['method', 'bank', 'number', 'name', 'updatedAt'])
-        && p.keys().hasOnly(['method', 'bank', 'number', 'name', 'updatedAt'])
+        && p.keys().hasAll(['method', 'bank', 'number', 'name', 'accountKey', 'updatedAt'])
+        && p.keys().hasOnly(['method', 'bank', 'number', 'name', 'accountKey', 'updatedAt'])
         && (p.method == 'bank' || p.method == 'ovo' || p.method == 'gopay'
             || p.method == 'dana' || p.method == 'linkaja')
         && p.bank is string && p.bank.size() <= 50
         && p.number is string
         && p.name is string && p.name.size() > 0 && p.name.size() <= 80
+        && p.accountKey is string && p.accountKey.matches('^[a-z0-9_]+$')
+        && p.updatedAt is timestamp;
+    }
+
+    function validPayoutIndex(p, key) {
+      return p is map
+        && p.keys().hasAll(['uid', 'accountKey', 'method', 'bank', 'number', 'name', 'createdAt', 'updatedAt'])
+        && p.keys().hasOnly(['uid', 'accountKey', 'method', 'bank', 'number', 'name', 'createdAt', 'updatedAt'])
+        && p.uid == request.auth.uid
+        && p.accountKey is string && p.accountKey == key && p.accountKey.matches('^[a-z0-9_]+$')
+        && (p.method == 'bank' || p.method == 'ovo' || p.method == 'gopay'
+            || p.method == 'dana' || p.method == 'linkaja')
+        && p.bank is string && p.bank.size() <= 50
+        && p.number is string
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 80
+        && p.createdAt is timestamp
         && p.updatedAt is timestamp;
     }
 
@@ -92,6 +108,16 @@ service cloud.firestore {
       allow read: if isSelf(uid) || isAdmin();
       allow create: if isSelf(uid) && validUser(request.resource.data);
       allow update: if isSelf(uid) && validUser(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /payoutAccounts/{key} {
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if false;
+      allow create: if signedIn() && validPayoutIndex(request.resource.data, key);
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && validPayoutIndex(request.resource.data, key);
       allow delete: if false;
     }
 

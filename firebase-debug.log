@@ -1,0 +1,9 @@
+[debug] [2026-12-29T14:56:04.622Z] ----------------------------------------------------------------------
+[debug] [2026-12-29T14:56:04.623Z] Command:       /usr/local/bin/node /home/openhands/.npm/_npx/a2c365da195827f4/node_modules/.bin/firebase deploy --only firestore:rules --project demo-pointask --non-interactive
+[debug] [2026-12-29T14:56:04.624Z] CLI Version:   13.35.1
+[debug] [2026-12-29T14:56:04.624Z] Platform:      linux
+[debug] [2026-12-29T14:56:04.624Z] Node Version:  v24.22.3
+[debug] [2026-12-29T14:56:04.624Z] Time:          Tue Dec 29 2026 14:56:04 GMT+0000 (Coordinated Universal Time)
+[debug] [2026-12-29T14:56:04.624Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-29T14:56:04.781Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]

@@ -1,5 +1,5 @@
-• database.rules.json disinkronkan dengan seluruh data yang dipakai aplikasi
-• Data pengguna otomatis dibuat saat login: profile, rewards, stats, createdAt, dan lastLoginAt
-• Rules tasks, profile, payout, rewards, stats, leaderboard, dan referralCodes divalidasi lengkap
-• Ditambahkan firestore.rules dan firebase.json untuk deployment Realtime Database + Firestore
-• Semua fitur yang sudah berjalan tetap dipertahankan
+• Keamanan rekening: satu rekening hanya boleh dipakai satu akun
+• Rekening duplikat ditolak dengan pesan REKENING SUDAH DIGUNAKAN
+• Indeks payoutAccounts memastikan nomor rekening, metode, bank, dan nama tidak dipakai akun lain
+• Rekening lama otomatis didaftarkan ke indeks saat login agar tetap terkunci
+• Rules Realtime Database dan Firestore diperbarui; fitur lama tetap dipertahankan
