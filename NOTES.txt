@@ -1,5 +1,5 @@
-• Tombol Home kanan atas diganti menjadi 🏆 untuk membuka halaman Peringkat & Badge
-• Papan peringkat menampilkan blok Top 3 juara dan daftar pengguna lainnya
-• Foto profil pengguna memakai frame VIP1–VIP5 sesuai peringkat
-• Ringkasan publik (nama, foto, poin) disinkronkan ke node leaderboard; email dan WhatsApp tidak disalin
-• database.rules.json diperbarui untuk akses baca leaderboard dan penulisan ringkasan milik sendiri
+• Edit Informasi Akun kini mencakup nama, nomor WhatsApp, dan rekening penukaran
+• Pilihan rekening Bank, OVO, GoPay, DANA, dan LinkAja memakai logo masing-masing
+• Form rekening menyesuaikan pilihan: bank meminta nama bank, nomor rekening, dan nama pemilik; e-wallet meminta nomor dan nama pemilik
+• Data rekening disimpan di users/{uid}/payout dan otomatis tampil pada halaman penukaran poin
+• database.rules.json diperbarui untuk validasi dan penyimpanan rekening milik sendiri

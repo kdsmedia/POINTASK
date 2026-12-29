@@ -4,7 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -81,12 +83,10 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     val user = rememberUser() ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val profileRef = remember(user.uid) {
-        FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile")
-    }
     val userRef = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}") }
     var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
     var phone by remember(user.uid) { mutableStateOf("") }
+    var payout by remember(user.uid) { mutableStateOf(PayoutAccount()) }
     var numbers by remember(user.uid) { mutableStateOf(ProfileNumbers()) }
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -102,6 +102,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             override fun onDataChange(snap: DataSnapshot) {
                 snap.child("profile/name").getValue(String::class.java)?.let { name = it }
                 snap.child("profile/whatsapp").getValue(String::class.java)?.let { phone = it }
+                payout = snap.child("payout").toPayoutAccount()
                 numbers = ProfileNumbers(
                     points = snap.number("points"),
                     tasks = snap.number("stats/tasksDone"),
@@ -148,6 +149,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
+            PayoutCard(payout) { editing = true }
             StatsCard(numbers)
             MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
             AdBanner()
@@ -159,29 +161,63 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     if (editing) {
         var newName by remember { mutableStateOf(name) }
         var newPhone by remember { mutableStateOf(phone) }
+        var payoutMethod by remember { mutableStateOf(payout.method) }
+        var bankName by remember { mutableStateOf(payout.bank) }
+        var accountNumber by remember { mutableStateOf(payout.number) }
+        var accountName by remember { mutableStateOf(payout.name) }
         var saving by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf("") }
         PointaskDialog(
-            title = "Edit Profil",
+            title = "Edit Informasi Akun",
             confirmText = if (saving) "Menyimpan..." else "Simpan",
             onConfirm = {
                 val wa = PointRules.normalizeWhatsapp(newPhone)
-                if (newName.isBlank() || wa == null) {
-                    error = "Isi nama dan nomor yang valid (08...)."
-                } else {
-                    saving = true
-                    error = ""
-                    profileRef.setValue(
-                        mapOf(
+                val method = PayoutMethod.fromKey(payoutMethod)
+                val holder = accountName.trim()
+                val bank = bankName.trim()
+                val number = when {
+                    method == null -> ""
+                    method.bank -> accountNumber.filter(Char::isDigit)
+                    else -> PointRules.normalizeWhatsapp(accountNumber).orEmpty()
+                }
+                when {
+                    newName.isBlank() || wa == null ->
+                        error = "Isi nama dan nomor WhatsApp yang valid (08...)."
+                    method != null && holder.isBlank() ->
+                        error = "Nama pemilik rekening wajib diisi."
+                    method != null && method.bank && bank.isBlank() ->
+                        error = "Nama bank wajib diisi."
+                    method != null && method.bank && number.length !in 6..20 ->
+                        error = "Nomor rekening harus 6–20 digit."
+                    method != null && !method.bank && number.isEmpty() ->
+                        error = "Nomor ${method.label} tidak valid (08...)."
+                    else -> {
+                        saving = true
+                        error = ""
+                        val profile = mapOf(
                             "name" to newName.trim(),
                             "email" to user.email,
                             "whatsapp" to wa,
                             "photo" to user.photoUrl?.toString().orEmpty(),
                             "updatedAt" to ServerValue.TIMESTAMP,
                         )
-                    )
-                        .addOnSuccessListener { name = newName.trim(); phone = wa; editing = false }
-                        .addOnFailureListener { saving = false; error = "Gagal menyimpan: ${it.localizedMessage}" }
+                        val updates = mutableMapOf<String, Any>("profile" to profile)
+                        if (method != null) updates["payout"] = mapOf(
+                            "method" to method.key,
+                            "bank" to if (method.bank) bank else "",
+                            "number" to number,
+                            "name" to holder,
+                            "updatedAt" to ServerValue.TIMESTAMP,
+                        )
+                        userRef.updateChildren(updates)
+                            .addOnSuccessListener {
+                                name = newName.trim()
+                                phone = wa
+                                if (method != null) payout = PayoutAccount(method.key, if (method.bank) bank else "", number, holder)
+                                editing = false
+                            }
+                            .addOnFailureListener { saving = false; error = "Gagal menyimpan: ${it.localizedMessage}" }
+                    }
                 }
             },
             onDismiss = { if (!saving) editing = false },
@@ -207,6 +243,48 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(), label = { Text("Nomor WhatsApp") }, singleLine = true,
                 colors = fieldColors,
             )
+            Text(
+                "INFORMASI REKENING", Modifier.fillMaxWidth().padding(top = 2.dp),
+                color = PointaskMuted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+            )
+            PayoutPicker(payoutMethod) { picked ->
+                payoutMethod = picked.key
+                if (!picked.bank) bankName = ""
+            }
+            val method = PayoutMethod.fromKey(payoutMethod)
+            if (method == null) {
+                Text("Pilih jenis rekening untuk penukaran poin.", color = PointaskMuted, fontSize = 11.sp)
+            } else {
+                if (method.bank) {
+                    OutlinedTextField(
+                        bankName, { bankName = it.take(50) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Nama Bank *") }, singleLine = true,
+                        colors = fieldColors,
+                    )
+                }
+                OutlinedTextField(
+                    accountNumber,
+                    {
+                        accountNumber = if (method.bank) {
+                            it.filter { ch -> ch.isDigit() || ch == ' ' || ch == '-' }.take(24)
+                        } else {
+                            it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(if (method.bank) "Nomor Rekening *" else "Nomor ${method.label} *") },
+                    singleLine = true, colors = fieldColors,
+                )
+                OutlinedTextField(
+                    accountName, { accountName = it.take(80) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Nama Pemilik Rekening *") },
+                    singleLine = true, colors = fieldColors,
+                )
+                Text(
+                    "Rekening ini otomatis dipakai saat penukaran poin.",
+                    color = PointaskMuted, fontSize = 10.sp,
+                )
+            }
             if (error.isNotEmpty()) Text(error, color = Color(0xFFC62828), fontSize = 12.sp)
         }
     }
@@ -511,6 +589,79 @@ private fun RowScope.StatMini(label: String, value: String, brush: Brush, icon: 
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun PayoutPicker(selected: String, onSelect: (PayoutMethod) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PayoutMethod.entries.forEach { method ->
+            val on = method.key == selected
+            Column(
+                Modifier.width(64.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (on) Color(0xFFEDE9FF) else Color.White)
+                    .border(if (on) 2.dp else 1.dp, if (on) Brand else Color(0xFFD8D4F0), RoundedCornerShape(12.dp))
+                    .clickable { onSelect(method) }.padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(painterResource(method.logo), method.label, Modifier.size(34.dp))
+                Text(
+                    method.label, color = if (on) Brand else Ink, fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PayoutCard(payout: PayoutAccount, edit: () -> Unit) {
+    val method = payout.type
+    Column(
+        Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D4ED8)))),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Info, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
+            Text(
+                "Informasi Rekening", Modifier.padding(start = 7.dp).weight(1f), color = Ink,
+                fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+            )
+            Row(
+                Modifier.clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D4ED8))))
+                    .clickable(onClick = edit).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                Text(
+                    "Edit", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 3.dp),
+                )
+            }
+        }
+        HorizontalDivider(color = DividerColor)
+        if (method != null && payout.isConfigured) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(method.logo), method.label, Modifier.size(38.dp))
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(payout.label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(payout.name, color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(payout.maskedNumber(), color = PointaskMuted, fontSize = 11.sp)
+                }
+            }
+            Text("Rekening ini otomatis dipakai saat penukaran poin.", color = PointaskMuted, fontSize = 10.sp)
+        } else {
+            Text("Belum diatur. Lengkapi rekening untuk penukaran poin.", color = PointaskMuted, fontSize = 11.sp)
         }
     }
 }
