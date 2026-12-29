@@ -45,7 +45,11 @@ fun AccountSection() {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (user == null) {
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = {
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                elevation = ButtonDefaults.buttonElevation(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color.White, contentColor = Ink),
+                onClick = {
                 busy = true; message = ""
                 scope.launch {
                     try {
@@ -65,7 +69,11 @@ fun AccountSection() {
                         message = "Login gagal: ${e.localizedMessage}"
                     }
                 }
-            }) { Text("Login dengan Google") }
+            }) {
+                Text("G   ", color = androidx.compose.ui.graphics.Color(0xFF4285F4),
+                    style = MaterialTheme.typography.titleLarge)
+                Text("Login dengan Google", style = MaterialTheme.typography.titleMedium)
+            }
         } else {
             val ref = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile") }
             var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
@@ -96,6 +104,6 @@ fun AccountSection() {
                 scope.launch { runCatching { credentials.clearCredentialState(ClearCredentialStateRequest()) } }
             }) { Text("Keluar") }
         }
-        if (message.isNotEmpty()) Text(message)
+        if (message.isNotEmpty()) Text(message, color = if (user == null) androidx.compose.ui.graphics.Color.White else Ink)
     }
 }

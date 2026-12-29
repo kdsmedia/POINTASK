@@ -71,3 +71,17 @@ private fun rate(c: Context) {
         !c.tryOpen(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id")))
     ) Toast.makeText(c, "Play Store tidak dapat dibuka", Toast.LENGTH_SHORT).show()
 }
+
+@Composable
+fun LoginLinks() {
+    var open by remember { mutableStateOf<Page?>(null) }
+    Row {
+        listOf(Page.PRIVACY, Page.DISCLAIMER).forEach {
+            TextButton({ open = it }) { Text(it.title, color = androidx.compose.ui.graphics.Color.White) }
+        }
+    }
+    open?.let {
+        AlertDialog(onDismissRequest = { open = null }, title = { Text(it.title) }, text = { Text(it.body) },
+            confirmButton = { TextButton({ open = null }) { Text("Tutup") } })
+    }
+}

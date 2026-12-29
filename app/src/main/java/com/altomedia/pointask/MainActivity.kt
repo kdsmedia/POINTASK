@@ -45,7 +45,8 @@ fun PoinTaskApp() {
             user == null -> Backdrop {
                 BrandTitle()
                 Art(R.drawable.art_robot, 260.dp)
-                WhiteCard { ProfileScreen() }
+                AccountSection()
+                LoginLinks()
             }
             else -> Main()
         }
@@ -67,7 +68,9 @@ private fun Main() {
                     NavigationBarItem(
                         selected = m == tab,
                         onClick = { tab = m; sub = null },
-                        icon = { Icon3D(m, Modifier.size(34.dp)) },
+                        icon = { NavIcon(m.glyph, if (m == tab) Brand else Color(0xFF8A88A8), Modifier.size(26.dp)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedTextColor = Brand, indicatorColor = Page_),
                         label = { Text(m.label, fontSize = 12.sp, maxLines = 1) },
                     )
                 }
