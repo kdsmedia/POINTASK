@@ -1,4 +1,4 @@
-• Check-in 7 hari berturut-turut dengan bonus 50, 100, 150, 200, 250, 300, 500 poin
-• Streak kembali ke Hari 1 jika satu hari terlewat; siklus baru setelah Hari 7
-• Tampilan 7 kotak hadiah dengan status klaim dan popup animasi saat berhasil
-• Riwayat check-in dan perolehan poin tersimpan di database; reset 00.00 WIB
+• Sistem referral aktif: kode unik, klaim sekali, bonus 500 poin untuk pengguna dan pengundang
+• Daftar teman diundang dengan status Pending atau Berhasil dan tanggal bergabung
+• Validasi server mencegah klaim ganda, kode sendiri, dan bonus berulang
+• Banner AdMob responsif di antara blok referral dan daftar teman

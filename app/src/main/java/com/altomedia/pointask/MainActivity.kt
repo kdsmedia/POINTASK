@@ -42,6 +42,7 @@ fun PoinTaskApp() {
     val user = rememberUser()
     if (user != null) {
         LeaderboardSync(user)
+        ReferralSync(user)
         LaunchedEffect(user.uid) { UserStore.ensure(user) }
     }
 

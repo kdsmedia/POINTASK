@@ -15,4 +15,5 @@ class PointRulesTest {
         assertNull(PointRules.normalizeWhatsapp("12345"))
     }
     @Test fun batasReferral() = assertEquals(25_000L, PointRules.referralTotal(80))
+    @Test fun bonusPenggunaBaru() = assertEquals(500L, PointRules.REFERRAL_JOIN_BONUS)
 }

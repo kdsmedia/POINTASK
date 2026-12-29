@@ -27,6 +27,9 @@ data class RewardState(
     val lastCheckin: String = "",
     val checkinCount: Int = 0,
     val streakDay: Int = 0,
+    val referralClaimed: Boolean = false,
+    val referralCode: String = "",
+    val referralOwner: String = "",
     val loaded: Boolean = false,
 ) {
     val watchCountToday: Int get() = if (watchDay == Rewards.today()) watchCount else 0
@@ -255,6 +258,9 @@ fun rememberRewardState(uid: String?): RewardState {
                         lastCheckin = rewards.child("lastCheckin").getValue(String::class.java).orEmpty(),
                         checkinCount = (rewards.child("checkinCount").value as? Number)?.toInt() ?: 0,
                         streakDay = (rewards.child("streakDay").value as? Number)?.toInt() ?: 0,
+                        referralClaimed = rewards.child("referralClaimed").getValue(Boolean::class.java) ?: false,
+                        referralCode = rewards.child("referralCode").getValue(String::class.java).orEmpty(),
+                        referralOwner = rewards.child("referralOwner").getValue(String::class.java).orEmpty(),
                         loaded = true,
                     )
                 }

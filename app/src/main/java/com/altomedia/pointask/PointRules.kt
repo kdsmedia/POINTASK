@@ -6,6 +6,7 @@ object PointRules {
     const val MIN_REDEEM = 10_000L
     const val DAILY_CHECKIN = 50L
     const val REFERRAL_BONUS = 500L
+    const val REFERRAL_JOIN_BONUS = 500L
     const val MAX_REFERRALS = 50
 
     /** 08.., 628.., +628.. menjadi +628..; null jika tidak valid. */

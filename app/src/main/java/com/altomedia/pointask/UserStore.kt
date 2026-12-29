@@ -33,6 +33,11 @@ object UserStore {
                     "checkinCount" to 0L,
                     "streakDay" to 0L,
                     "lastCheckinPoints" to 0L,
+                    "referralClaimed" to false,
+                    "referralOwner" to "",
+                    "referralCode" to "",
+                    "referralBonusFor" to "",
+                    "referralBonusCount" to 0L,
                 )
             }
             if (!snap.child("stats").exists()) {

@@ -45,7 +45,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
     Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
         BonusCard("📅 Check-in 7 Hari", "Check-in 7 hari berturut-turut. Bonus 50–500 poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
-        BonusCard("👥 Bonus Referral", "Ajak teman bergabung. ${PointRules.REFERRAL_BONUS} poin per teman, maksimal ${PointRules.MAX_REFERRALS} teman.",
+        BonusCard("👥 Bonus Referral", "Ajak teman bergabung. Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.",
             R.drawable.bonus_friends, "Mulai Referral ›", referral)
         AdBanner()
         BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan.", R.drawable.bonus_wheel, "Putar Sekarang ›") { soon = "Spin Bonus" }

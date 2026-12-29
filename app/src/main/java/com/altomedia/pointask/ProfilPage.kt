@@ -110,7 +110,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                 numbers = ProfileNumbers(
                     points = if (snap.child("rewards/points").exists()) snap.number("rewards/points") else snap.number("points"),
                     tasks = snap.number("stats/tasksDone"),
-                    referrals = snap.child("referrals").childrenCount,
+                    referrals = if (snap.child("referralCount").exists()) snap.number("referralCount") else snap.child("referrals").childrenCount,
                     checkins = if (snap.child("rewards/checkinCount").exists()) snap.number("rewards/checkinCount") else snap.child("checkins").childrenCount,
                     redeemed = snap.child("redemptions").childrenCount,
                     unread = snap.child("notifications").children.count { it.child("read").value != true }.toLong(),

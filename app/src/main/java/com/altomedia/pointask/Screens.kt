@@ -44,7 +44,8 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                     Sub.REFERRAL -> {
                         Art(R.drawable.art_gifts, 130.dp)
                         Headline("Undang Teman\nDapatkan ${PointRules.REFERRAL_BONUS} Poin",
-                            "untuk setiap teman yang bergabung, maksimal ${PointRules.MAX_REFERRALS} teman.")
+                            "Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.")
+                        ReferralContent()
                     }
                     Sub.REDEEM -> {
                         Art(R.drawable.art_prize, 140.dp)
@@ -53,10 +54,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                     }
                     Sub.RANKING -> Unit
                 }
-                if (current == Sub.REFERRAL) {
-                    ReferralCodeSection()
-                    Text("Bonus referral belum aktif.", color = Brand, fontWeight = FontWeight.Bold)
-                } else if (current != Sub.CHECKIN) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
+                if (current != Sub.CHECKIN && current != Sub.REFERRAL) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
         }
         return

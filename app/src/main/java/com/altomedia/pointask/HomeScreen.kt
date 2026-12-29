@@ -136,7 +136,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                 Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.6f).height(56.dp), contentScale = ContentScale.Fit)
                 Column(Modifier.weight(1.6f).padding(horizontal = 6.dp)) {
                     Bold("Bonus Referral", 15, Gold)
-                    Text("Ajak teman, ${PointRules.REFERRAL_BONUS} poin per teman.", color = Color.White, fontSize = 11.sp)
+                    Text("Ajak teman, Anda dan teman masing-masing dapat ${PointRules.REFERRAL_BONUS} poin.", color = Color.White, fontSize = 11.sp)
                     Pill("Ajak Sekarang ›", Violet) { open(Sub.REFERRAL) }
                 }
                 Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f).height(56.dp), contentScale = ContentScale.Fit)
