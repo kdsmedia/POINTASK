@@ -117,6 +117,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                 }
             }
         }
+        AdBanner()
         Row(Modifier.fillMaxWidth().background(Hero, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.home_gift), null, Modifier.weight(.8f))
             Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {

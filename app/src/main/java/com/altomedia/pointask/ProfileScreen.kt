@@ -21,6 +21,7 @@ private enum class Page(val title: String, val body: String) {
     PRIVACY("Privacy Policy",
         "Saat Anda login, PoinTask menerima nama, email, dan foto akun Google Anda. Nomor WhatsApp Anda isi sendiri. " +
         "Data ini disimpan di Google Firebase untuk mengelola akun dan layanan PoinTask.\n\n" +
+        "PoinTask menampilkan iklan Google AdMob. Google dapat memproses ID iklan, informasi perangkat, alamat IP, dan interaksi iklan untuk menayangkan serta mengukur iklan.\n\n" +
         "Anda dapat mengubah nama dan nomor di menu Profil. Untuk meminta penghapusan akun dan data, gunakan menu Contact."),
     DISCLAIMER("Disclaimer",
         "Poin bukan uang, simpanan, atau investasi. Konversi 10.000 poin = 1 USD berlaku untuk penukaran " +

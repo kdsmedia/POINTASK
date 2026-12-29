@@ -8,11 +8,14 @@ android {
     namespace = "com.altomedia.pointask"
     compileSdk = 36
     defaultConfig {
+        // ID uji resmi Google. Ganti dengan ID AdMob ALTOMEDIA sebelum rilis.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
         applicationId = "com.altomedia.pointask"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.14.0"
+        versionName = "0.15.0"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")
@@ -42,5 +45,6 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
 }

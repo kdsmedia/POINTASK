@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val clear = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(SystemBarStyle.dark(clear), SystemBarStyle.light(clear, clear))
+        Thread { com.google.android.gms.ads.MobileAds.initialize(applicationContext) }.start()
         setContent { Responsive { PoinTaskApp() } }
     }
 }

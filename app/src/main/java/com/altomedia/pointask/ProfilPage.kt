@@ -108,6 +108,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat riwayat poin Anda", history)
             MenuRow(R.drawable.prof_help, "Bantuan & Dukungan", "Hubungi tim support kami") { contact(context) }
         }
+        AdBanner()
         WhiteCard { ProfileScreen() }
         Button({ leaving = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
             colors = ButtonDefaults.buttonColors(Color(0xFF4B16B8))) { Text("⎋  Logout", fontWeight = FontWeight.Bold) }

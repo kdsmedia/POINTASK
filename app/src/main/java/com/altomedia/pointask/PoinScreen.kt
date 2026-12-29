@@ -80,6 +80,7 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
             Title("🕘 Riwayat Poin")
             Text("Belum ada transaksi.", color = Ink)
         }
+        AdBanner()
         Column(Modifier.fillMaxWidth().background(Hero, Panel).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.art_chest), null, Modifier.width(150.dp))
             Bold("Kumpulkan Poin Lebih Banyak!", 17, Gold)
