@@ -87,35 +87,6 @@ fun AccountSection() {
                     color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text("›", Modifier.padding(end = 10.dp), color = Color.White, fontSize = 30.sp)
             }
-        } else {
-            val ref = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile") }
-            var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
-            var phone by remember(user.uid) { mutableStateOf("") }
-            LaunchedEffect(user.uid) {
-                ref.get().addOnSuccessListener { snap ->
-                    snap.child("name").getValue(String::class.java)?.let { name = it }
-                    snap.child("whatsapp").getValue(String::class.java)?.let { phone = it }
-                }.addOnFailureListener { message = "Profil gagal dimuat: ${it.localizedMessage}" }
-            }
-            user.photoUrl?.let { AsyncImage(it, "Foto profil", Modifier.size(72.dp).clip(CircleShape)) }
-            Text(user.email.orEmpty())
-            OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Nama") }, singleLine = true)
-            OutlinedTextField(phone, { phone = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Nomor WhatsApp") }, singleLine = true)
-            Button(modifier = Modifier.fillMaxWidth(), onClick = {
-                val wa = PointRules.normalizeWhatsapp(phone)
-                if (name.isBlank() || wa == null) message = "Isi nama dan nomor WhatsApp yang valid (08...)."
-                else {
-                    message = "Menyimpan..."
-                    ref.setValue(mapOf("name" to name.trim(), "email" to user.email, "whatsapp" to wa,
-                        "photo" to user.photoUrl?.toString().orEmpty(), "updatedAt" to ServerValue.TIMESTAMP))
-                        .addOnSuccessListener { message = "Profil tersimpan." }
-                        .addOnFailureListener { message = "Gagal menyimpan: ${it.localizedMessage}" }
-                }
-            }) { Text("Simpan profil") }
-            TextButton(onClick = {
-                FirebaseAuth.getInstance().signOut()
-                scope.launch { runCatching { credentials.clearCredentialState(ClearCredentialStateRequest()) } }
-            }) { Text("Keluar") }
         }
         if (message.isNotEmpty()) Text(message, color = Ink)
     }

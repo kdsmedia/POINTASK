@@ -40,9 +40,6 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
         Menu.BONUS -> BonusScreen(back = { go(Menu.HOME) }, checkin = { open(Sub.CHECKIN) }, referral = { open(Sub.REFERRAL) })
         Menu.TASK -> TaskScreen(back = { go(Menu.HOME) })
         Menu.POIN -> PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })
-        Menu.PROFIL -> {
-            Header("Profil")
-            Column(Modifier.padding(16.dp)) { WhiteCard { ProfileScreen() } }
-        }
+        Menu.PROFIL -> ProfilPage(back = { go(Menu.HOME) }, history = { go(Menu.POIN) })
     }
 }

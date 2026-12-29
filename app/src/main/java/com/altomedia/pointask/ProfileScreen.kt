@@ -41,7 +41,6 @@ fun ProfileScreen() {
             Text(page.title, style = MaterialTheme.typography.titleLarge)
             Text(page.body)
         } else {
-            AccountSection()
             Page.entries.forEach { Item(it.title) { open = it } }
             Item("Contact") { contact(context) }
             Item("Beri rating di Play Store") { rate(context) }
@@ -59,7 +58,7 @@ private fun Context.tryOpen(intent: Intent) = try {
     startActivity(intent); true
 } catch (e: ActivityNotFoundException) { false }
 
-private fun contact(c: Context) {
+fun contact(c: Context) {
     val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$CONTACT"))
         .putExtra(Intent.EXTRA_SUBJECT, "PoinTask ${BuildConfig.VERSION_NAME}")
     if (!c.tryOpen(mail)) Toast.makeText(c, "Aplikasi email tidak ditemukan", Toast.LENGTH_SHORT).show()
