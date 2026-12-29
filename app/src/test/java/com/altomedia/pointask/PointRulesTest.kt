@@ -10,5 +10,9 @@ class PointRulesTest {
         assertTrue(PointRules.canRedeem(10_000, 10_000))
         assertFalse(PointRules.canRedeem(20_000, 10_000))
     }
+    @Test fun nomorWhatsapp() {
+        assertEquals("+6281234567890", PointRules.normalizeWhatsapp("0812-3456-7890"))
+        assertNull(PointRules.normalizeWhatsapp("12345"))
+    }
     @Test fun batasReferral() = assertEquals(25_000L, PointRules.referralTotal(80))
 }

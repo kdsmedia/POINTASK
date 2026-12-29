@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -32,8 +34,21 @@ fun PoinTaskApp() {
     else lightColorScheme(primary = Color(0xFF4B3FD6), background = Color(0xFFF2F3FB))
     var current by rememberSaveable { mutableStateOf(Menu.HOME) }
 
+    val user = rememberUser()
+
     MaterialTheme(colorScheme = colors) {
-        Scaffold(bottomBar = {
+        if (user == null) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text("PoinTask", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("Complete Tasks. Earn Points.")
+                    ProfileScreen()
+                }
+            }
+        } else Scaffold(bottomBar = {
             NavigationBar {
                 Menu.entries.forEach { menu ->
                     NavigationBarItem(
@@ -69,7 +84,7 @@ private fun Screen(menu: Menu) = Column(verticalArrangement = Arrangement.spaced
         Menu.BONUS -> {
             Info("Check-in harian", "${PointRules.DAILY_CHECKIN} poin per hari, reset 00.00 WIB.")
             Info("Referral", "${PointRules.REFERRAL_BONUS} poin per teman, maksimal ${PointRules.MAX_REFERRALS} teman.")
-            Info("Belum aktif", "Check-in dan referral tersedia setelah login diaktifkan.")
+            Info("Belum aktif", "Check-in dan referral belum tersedia di versi ini.")
         }
         Menu.TASK -> Info("Belum ada tugas", "Tugas dari admin akan tampil di sini.")
         Menu.POIN -> {

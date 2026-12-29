@@ -19,10 +19,9 @@ private const val CONTACT = "altomediaindonesia@gmail.com"
 private enum class Page(val title: String, val body: String) {
     ABOUT("About", "PoinTask adalah aplikasi tugas dan poin buatan ALTOMEDIA.\n\nComplete Tasks. Earn Points."),
     PRIVACY("Privacy Policy",
-        "Versi aplikasi ini belum memiliki login dan tidak mengumpulkan atau mengirim data pribadi Anda.\n\n" +
-        "Saat fitur akun diaktifkan, PoinTask akan memakai nama, email, dan foto akun Google, nomor WhatsApp, " +
-        "serta riwayat aktivitas poin untuk menjalankan layanan. Kebijakan ini akan diperbarui sebelum fitur tersebut dirilis.\n\n" +
-        "Jika Anda menghubungi kami lewat email, alamat dan isi pesan Anda dipakai hanya untuk menanggapi."),
+        "Saat Anda login, PoinTask menerima nama, email, dan foto akun Google Anda. Nomor WhatsApp Anda isi sendiri. " +
+        "Data ini disimpan di Google Firebase untuk mengelola akun dan layanan PoinTask.\n\n" +
+        "Anda dapat mengubah nama dan nomor di menu Profil. Untuk meminta penghapusan akun dan data, gunakan menu Contact."),
     DISCLAIMER("Disclaimer",
         "Poin bukan uang, simpanan, atau investasi. Konversi 10.000 poin = 1 USD berlaku untuk penukaran " +
         "sesuai ketentuan PoinTask, setelah fitur penukaran tersedia. PoinTask tidak menjanjikan penghasilan tertentu. " +
@@ -42,7 +41,7 @@ fun ProfileScreen() {
             Text(page.title, style = MaterialTheme.typography.titleLarge)
             Text(page.body)
         } else {
-            Text("Anda belum masuk. Login dengan Google belum tersedia di versi ini.")
+            AccountSection()
             Page.entries.forEach { Item(it.title) { open = it } }
             Item("Contact") { contact(context) }
             Item("Beri rating di Play Store") { rate(context) }

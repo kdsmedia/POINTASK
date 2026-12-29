@@ -9,6 +9,10 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
+      - name: Siapkan konfigurasi Firebase
+        run: echo "$GS" | base64 -d > app/google-services.json
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
       - name: Siapkan keystore
         run: echo "$KS" | base64 -d > "$RUNNER_TEMP/ALTOMEDIA.jks"
         env:
