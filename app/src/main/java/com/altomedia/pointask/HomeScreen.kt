@@ -41,10 +41,14 @@ private fun latestTasks(): List<Task> {
         val ref = FirebaseDatabase.getInstance().getReference("tasks")
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                tasks = s.children.filter { it.child("active").value == true }.map {
-                    fun text(k: String) = it.child(k).value?.toString().orEmpty()
-                    Task(text("title"), text("desc"), text("category"), (it.child("points").value as? Long) ?: 0, text("url"))
-                }.takeLast(2)
+                val latest = ArrayDeque<Task>(2)
+                for (child in s.children) {
+                    if (child.child("active").value == true) {
+                        if (latest.size == 2) latest.removeFirst()
+                        latest.addLast(child.toTask())
+                    }
+                }
+                tasks = latest.toList()
             }
             override fun onCancelled(e: DatabaseError) { tasks = emptyList() }
         }

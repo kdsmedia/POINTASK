@@ -25,7 +25,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.database.*
 
+@Immutable
 data class Task(val title: String, val desc: String, val category: String, val points: Long, val url: String)
+
+private const val PAGE_SIZE = 20
+
+internal fun DataSnapshot.toTask(): Task {
+    fun text(key: String) = child(key).value?.toString().orEmpty()
+    return Task(
+        title = text("title"),
+        desc = text("desc"),
+        category = text("category"),
+        points = (child("points").value as? Long) ?: 0,
+        url = text("url"),
+    )
+}
 
 private const val ADMIN = "appsidhanie@gmail.com"
 private val Round = RoundedCornerShape(20.dp)
@@ -53,17 +67,17 @@ fun TaskScreen(back: () -> Unit) {
     var tasks by remember { mutableStateOf<List<Task>?>(null) }
     var error by remember { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
+    var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val admin = rememberUser()?.email == ADMIN
+
+    LaunchedEffect(filter) { visibleCount = PAGE_SIZE }
 
     DisposableEffect(ref) {
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 error = ""
-                tasks = s.children.filter { it.child("active").value == true }.map {
-                    fun text(k: String) = it.child(k).value?.toString().orEmpty()
-                    Task(text("title"), text("desc"), text("category"), (it.child("points").value as? Long) ?: 0, text("url"))
-                }
+                tasks = s.children.filter { it.child("active").value == true }.map { it.toTask() }
             }
             override fun onCancelled(e: DatabaseError) { error = "Tugas gagal dimuat: ${e.message}" }
         }
@@ -102,13 +116,16 @@ fun TaskScreen(back: () -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 7.dp)) { Bold(label, 12, if (on) Color.White else Ink) }
             }
         }
-        val shown = tasks.orEmpty().filter {
-            filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game"))
+        val filtered = remember(tasks, filter) {
+            tasks.orEmpty().filter {
+                filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game"))
+            }
         }
+        val shown = remember(filtered, visibleCount) { filtered.take(visibleCount) }
         when {
             error.isNotEmpty() -> Text(error, color = Ink)
             tasks == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            shown.isEmpty() -> WhiteCard { Headline("Belum ada tugas", "Tugas dari admin akan tampil di sini.") }
+            filtered.isEmpty() -> WhiteCard { Headline("Belum ada tugas", "Tugas dari admin akan tampil di sini.") }
         }
         if (admin && tasks?.isEmpty() == true) Button({
             ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
@@ -143,6 +160,17 @@ fun TaskScreen(back: () -> Unit) {
                         Text(if (task.category == "share") "Bagikan" else "Mulai", fontSize = 12.sp)
                     }
                 }
+            }
+        }
+        if (filtered.size > shown.size) {
+            TextButton(
+                onClick = { visibleCount += PAGE_SIZE },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    "Tampilkan ${minOf(PAGE_SIZE, filtered.size - shown.size)} tugas lagi",
+                    color = Brand, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                )
             }
         }
         Text("Pencatatan poin belum aktif. Tugas yang dibuka saat ini belum menambah saldo.", color = Ink, fontSize = 11.sp)

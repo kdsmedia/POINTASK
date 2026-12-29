@@ -36,13 +36,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun PoinTaskApp() {
     var splash by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(1900); splash = false }
+    // Splash tetap tampil, tetapi tidak menahan aplikasi lebih lama dari yang dibutuhkan.
+    LaunchedEffect(Unit) { delay(1200); splash = false }
     val user = rememberUser()
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
         if (!splash) UpdatePopup()
         when {
-            splash -> SplashScreen(1800)
+            splash -> SplashScreen(1100)
             user == null -> LoginScreen()
             else -> Main()
         }

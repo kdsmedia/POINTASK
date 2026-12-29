@@ -1,4 +1,5 @@
-• Lima tombol menu di atas Home dihapus
-• Tombol ⚙ dan popup Pengaturan di Profil tetap ada
-• Robot popup, pull-to-refresh, dan banner tanpa teks "Iklan" tetap
-• OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
+• Optimasi performa: R8 + resource shrinking untuk APK rilis
+• Aset gambar diperkecil/WebP; aset tak terpakai dihapus (RAM & ukuran turun)
+• Daftar tugas memakai pagination 20 baris, semua tugas tetap dapat dibuka
+• Home hanya memproses 2 tugas terbaru; splash tidak menahan startup terlalu lama
+• Fitur, tampilan, navigasi, dan data tetap sama
