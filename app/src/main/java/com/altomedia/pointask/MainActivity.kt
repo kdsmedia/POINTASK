@@ -77,7 +77,7 @@ private fun Screen(menu: Menu) = Column(verticalArrangement = Arrangement.spaced
             Info("Konversi", "10.000 poin = 1 USD")
             Info("Minimum penukaran", "10.000 poin")
         }
-        Menu.PROFIL -> Info("Belum masuk", "Login dengan Google belum tersedia di versi ini.")
+        Menu.PROFIL -> ProfileScreen()
     }
 }
 
