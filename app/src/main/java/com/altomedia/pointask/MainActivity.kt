@@ -39,6 +39,7 @@ fun PoinTaskApp() {
     // Splash tetap tampil, tetapi tidak menahan aplikasi lebih lama dari yang dibutuhkan.
     LaunchedEffect(Unit) { delay(1200); splash = false }
     val user = rememberUser()
+    if (user != null) LeaderboardSync(user)
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
         if (!splash) UpdatePopup()

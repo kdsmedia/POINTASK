@@ -1,3 +1,5 @@
-• Banner AdMob ditambahkan di halaman Profil dan Task
-• Halaman Bonus sekarang memiliki banner tambahan di bagian bawah
-• database.rules.json diperiksa dan tetap sinkron; tidak ada perubahan skema data
+• Tombol Home kanan atas diganti menjadi 🏆 untuk membuka halaman Peringkat & Badge
+• Papan peringkat menampilkan blok Top 3 juara dan daftar pengguna lainnya
+• Foto profil pengguna memakai frame VIP1–VIP5 sesuai peringkat
+• Ringkasan publik (nama, foto, poin) disinkronkan ke node leaderboard; email dan WhatsApp tidak disalin
+• database.rules.json diperbarui untuk akses baca leaderboard dan penulisan ringkasan milik sendiri

@@ -68,8 +68,8 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.weight(1f).padding(end = 24.dp))
             Box(Modifier.size(36.dp).clickable { notice = true }, Alignment.Center) { Text("🔔", fontSize = 20.sp) }
-            Box(Modifier.size(36.dp).clickable { go(Menu.PROFIL) }, Alignment.Center) {
-                Text("⚙", fontSize = 22.sp, color = Color.White)
+            Box(Modifier.size(36.dp).clickable { open(Sub.RANKING) }, Alignment.Center) {
+                Text("🏆", fontSize = 20.sp)
             }
         }
         Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(8.dp),

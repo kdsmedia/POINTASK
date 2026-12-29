@@ -7,15 +7,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), REDEEM("Penukaran") }
+enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
 
 @Composable
 fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
-    if (sub != null) {
-        Header(sub.title, back)
+    val current = sub
+    if (current != null) {
+        Header(current.title, back)
+        if (current == Sub.RANKING) {
+            RankingScreen()
+            return
+        }
         Column(Modifier.padding(10.dp)) {
             WhiteCard {
-                when (sub) {
+                when (current) {
                     Sub.CHECKIN -> {
                         Art(R.drawable.art_calendar, 100.dp)
                         Headline("Check-in Harian", "+ ${PointRules.DAILY_CHECKIN} poin setiap hari")
@@ -29,8 +34,9 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                         Art(R.drawable.art_prize, 140.dp)
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
                     }
+                    Sub.RANKING -> Unit
                 }
-                if (sub == Sub.REFERRAL) {
+                if (current == Sub.REFERRAL) {
                     ReferralCodeSection()
                     Text("Bonus referral belum aktif.", color = Brand, fontWeight = FontWeight.Bold)
                 } else Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
