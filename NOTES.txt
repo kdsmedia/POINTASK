@@ -1,4 +1,5 @@
-• Sistem referral aktif: kode unik, klaim sekali, bonus 500 poin untuk pengguna dan pengundang
-• Daftar teman diundang dengan status Pending atau Berhasil dan tanggal bergabung
-• Validasi server mencegah klaim ganda, kode sendiri, dan bonus berulang
-• Banner AdMob responsif di antara blok referral dan daftar teman
+• Spin Bonus aktif dengan roda asli, 1x per hari
+• Hasil spin ditentukan backend aman: 70% hadiah kecil atau ZONK, 30% hadiah besar
+• Animasi roda melambat realistis dan berhenti tepat pada hadiah yang ditentukan
+• Poin otomatis masuk, riwayat spin tersimpan, klaim ganda dicegah
+• Banner AdMob responsif di bawah blok Spin Bonus

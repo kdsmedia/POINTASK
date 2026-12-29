@@ -38,6 +38,11 @@ object UserStore {
                     "referralCode" to "",
                     "referralBonusFor" to "",
                     "referralBonusCount" to 0L,
+                    "spinDay" to "",
+                    "spinCount" to 0L,
+                    "lastSpinPrize" to 0L,
+                    "lastSpinIndex" to 0L,
+                    "lastSpinAt" to 0L,
                 )
             }
             if (!snap.child("stats").exists()) {

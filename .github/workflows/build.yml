@@ -46,6 +46,8 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+      - name: Siapkan Cloud Functions
+        run: npm install --prefix functions --no-audit --no-fund
       - name: Terapkan aturan Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
@@ -55,7 +57,7 @@ jobs:
             exit 0
           fi
           PROJECT_ID=$(python3 -c "import json;print(json.load(open('app/google-services.json'))['project_info']['project_id'])")
-          npx --yes firebase-tools@13 deploy --only database,firestore --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive
+          npx --yes firebase-tools@13 deploy --only database,firestore,functions --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive
       - name: Simpan APK dan AAB ke folder ALTOMEDIA
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)

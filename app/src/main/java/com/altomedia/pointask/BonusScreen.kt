@@ -47,11 +47,10 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
         BonusCard("👥 Bonus Referral", "Ajak teman bergabung. Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.",
             R.drawable.bonus_friends, "Mulai Referral ›", referral)
+        SpinBonusBlock()
         AdBanner()
-        BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan.", R.drawable.bonus_wheel, "Putar Sekarang ›") { soon = "Spin Bonus" }
         BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›") { soon = "Lucky Box" }
         BonusCard("📣 Bonus Event", "Ikuti event dan promo menarik.", R.drawable.bonus_event, "Lihat Event ›") { soon = "Bonus Event" }
-        AdBanner()
     }
     soon?.let {
         PointaskDialog(

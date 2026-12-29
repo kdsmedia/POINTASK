@@ -39,4 +39,16 @@ class RewardsTest {
         assertEquals(50L, Rewards.checkinPoints(1))
         assertEquals(500L, Rewards.checkinPoints(7))
     }
+
+    @Test fun spinBerhentiDiSektorYangDitentukan() {
+        assertEquals(0f, spinTarget(0f, 0) % 360f, 0.001f)
+        assertEquals(315f, spinTarget(0f, 1) % 360f, 0.001f)
+        assertEquals(270f, spinTarget(0f, 2) % 360f, 0.001f)
+        assertEquals(45f, spinTarget(0f, 7) % 360f, 0.001f)
+    }
+
+    @Test fun spinSelaluBerputarKeDepan() {
+        assertEquals(true, spinTarget(1_000f, 3) > 1_000f)
+        assertEquals(225f, spinTarget(1_000f, 3) % 360f, 0.001f)
+    }
 }

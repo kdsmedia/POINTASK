@@ -30,6 +30,11 @@ data class RewardState(
     val referralClaimed: Boolean = false,
     val referralCode: String = "",
     val referralOwner: String = "",
+    val spinDay: String = "",
+    val spinCount: Int = 0,
+    val lastSpinPrize: Long = 0,
+    val lastSpinIndex: Int = 0,
+    val lastSpinAt: Long = 0,
     val loaded: Boolean = false,
 ) {
     val watchCountToday: Int get() = if (watchDay == Rewards.today()) watchCount else 0
@@ -261,6 +266,11 @@ fun rememberRewardState(uid: String?): RewardState {
                         referralClaimed = rewards.child("referralClaimed").getValue(Boolean::class.java) ?: false,
                         referralCode = rewards.child("referralCode").getValue(String::class.java).orEmpty(),
                         referralOwner = rewards.child("referralOwner").getValue(String::class.java).orEmpty(),
+                        spinDay = rewards.child("spinDay").getValue(String::class.java).orEmpty(),
+                        spinCount = (rewards.child("spinCount").value as? Number)?.toInt() ?: 0,
+                        lastSpinPrize = (rewards.child("lastSpinPrize").value as? Number)?.toLong() ?: 0L,
+                        lastSpinIndex = (rewards.child("lastSpinIndex").value as? Number)?.toInt() ?: 0,
+                        lastSpinAt = (rewards.child("lastSpinAt").value as? Number)?.toLong() ?: 0L,
                         loaded = true,
                     )
                 }
