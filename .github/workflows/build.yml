@@ -53,6 +53,7 @@ jobs:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "::warning title=Firebase deploy dilewati::FIREBASE_TOKEN belum diatur, jadi aturan dan Cloud Function spin belum diterapkan."
             echo "FIREBASE_TOKEN belum diatur; deploy aturan ke Firebase dilewati."
             exit 0
           fi

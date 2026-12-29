@@ -32,7 +32,7 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
     Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
 
 @Composable
-fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
+fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spin: () -> Unit) {
     var soon by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BackButton(back, Modifier.size(40.dp))
@@ -47,7 +47,8 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
         BonusCard("👥 Bonus Referral", "Ajak teman bergabung. Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.",
             R.drawable.bonus_friends, "Mulai Referral ›", referral)
-        SpinBonusBlock()
+        BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan, 1x per hari. Hadiah hingga 50 poin.",
+            R.drawable.bonus_wheel, "Putar Sekarang ›", spin)
         AdBanner()
         BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›") { soon = "Lucky Box" }
         BonusCard("📣 Bonus Event", "Ikuti event dan promo menarik.", R.drawable.bonus_event, "Lihat Event ›") { soon = "Bonus Event" }
