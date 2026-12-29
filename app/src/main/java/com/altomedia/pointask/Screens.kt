@@ -22,6 +22,10 @@ enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referr
 
 @Composable
 fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
+    if (tab == Menu.TASK && sub == null) {
+        TaskScreen(back = { go(Menu.HOME) })
+        return
+    }
     if (tab == Menu.POIN && sub == null) {
         PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })
         return
@@ -30,7 +34,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
     else when (tab) {
         Menu.HOME -> Unit
         Menu.BONUS -> Header("Bonus")
-        Menu.TASK -> Header("Daftar Tugas")
+        Menu.TASK -> Unit
         Menu.POIN -> Unit
         Menu.PROFIL -> Header("Profil")
     }
@@ -74,7 +78,6 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                 Entry(G.CHECKIN, "Check-in Harian", "${PointRules.DAILY_CHECKIN} poin per hari") { open(Sub.CHECKIN) }
                 Entry(G.REFERRAL, "Referral", "${PointRules.REFERRAL_BONUS} poin per teman") { open(Sub.REFERRAL) }
             }
-            tab == Menu.TASK -> NoTask()
             else -> WhiteCard { ProfileScreen() }
         }
     }

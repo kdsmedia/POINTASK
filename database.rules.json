@@ -2,6 +2,10 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "tasks": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true"
+    },
     "users": {
       ".read": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true",
       "$uid": {

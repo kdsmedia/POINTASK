@@ -1,0 +1,155 @@
+package com.altomedia.pointask
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.firebase.database.*
+
+private data class Task(val title: String, val desc: String, val category: String, val points: Long, val url: String)
+
+private const val ADMIN = "appsidhanie@gmail.com"
+private val Round = RoundedCornerShape(20.dp)
+private val filters = listOf("" to "⭐ Semua", "video" to "▶ Video", "survey" to "📋 Survey", "game" to "🎮 Game", "other" to "🎁 Lainnya")
+
+private fun seed(title: String, desc: String, category: String, points: Int) =
+    mapOf("title" to title, "desc" to desc, "category" to category, "points" to points, "url" to "", "active" to true)
+
+private val samples = mapOf(
+    "video" to seed("Tonton Video YouTube", "Tonton video minimal 2 menit.", "video", 50),
+    "survey" to seed("Isi Survey Kepuasan", "Isi survey untuk meningkatkan layanan kami.", "survey", 100),
+    "game" to seed("Main Game Seru", "Main game dan selesaikan levelnya.", "game", 75),
+    "share" to seed("Bagikan Aplikasi", "Bagikan PoinTask ke teman Anda.", "share", 150),
+    "event" to seed("Ikuti Event Spesial", "Selesaikan misi event.", "event", 500),
+)
+
+@Composable
+private fun Bold(text: String, size: Int = 15, color: Color = Ink) =
+    Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
+
+@Composable
+fun TaskScreen(back: () -> Unit) {
+    val context = LocalContext.current
+    val ref = remember { FirebaseDatabase.getInstance().getReference("tasks") }
+    var tasks by remember { mutableStateOf<List<Task>?>(null) }
+    var error by remember { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("") }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val admin = rememberUser()?.email == ADMIN
+
+    DisposableEffect(ref) {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                error = ""
+                tasks = s.children.filter { it.child("active").value == true }.map {
+                    fun text(k: String) = it.child(k).value?.toString().orEmpty()
+                    Task(text("title"), text("desc"), text("category"), (it.child("points").value as? Long) ?: 0, text("url"))
+                }
+            }
+            override fun onCancelled(e: DatabaseError) { error = "Tugas gagal dimuat: ${e.message}" }
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
+
+    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(14.dp), Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
+                Bold("←", 26, Color.White)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Bold("PoinTask", 20, Gold)
+                Text("Selesaikan Tugas, Kumpulkan Poin!", color = Color.White, fontSize = 11.sp)
+            }
+            Bold("Task", 28, Color.White)
+        }
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(8.dp),
+            Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.art_trophy), null, Modifier.weight(1f))
+            listOf("Total Poin" to "0", "Selesai" to "0").forEach { (label, value) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Bold(label, 12, Color.White); Bold(value, 28, Gold)
+                }
+            }
+            TextButton({ dialog = "Belum ada riwayat tugas." }) { Bold("Riwayat\nTugas ›", 13, Color.White) }
+        }
+    }
+    Column(Modifier.padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).background(Color.White, Round).padding(4.dp)) {
+            filters.forEach { (key, label) ->
+                val on = key == filter
+                Box(Modifier.clip(Round).background(if (on) Brand else Color.White).clickable { filter = key }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)) { Bold(label, 13, if (on) Color.White else Ink) }
+            }
+        }
+        val shown = tasks.orEmpty().filter {
+            filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game"))
+        }
+        when {
+            error.isNotEmpty() -> Text(error, color = Ink)
+            tasks == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            shown.isEmpty() -> WhiteCard { Headline("Belum ada tugas", "Tugas dari admin akan tampil di sini.") }
+        }
+        if (admin && tasks?.isEmpty() == true) Button({
+            ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
+        }, Modifier.fillMaxWidth()) { Text("Admin: isi 5 contoh tugas") }
+
+        shown.forEach { task ->
+            val icon = when (task.category) {
+                "video" -> R.drawable.task_video
+                "survey" -> R.drawable.task_survey
+                "game" -> R.drawable.task_game
+                "share" -> R.drawable.task_share
+                else -> R.drawable.task_event
+            }
+            Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(icon), null, Modifier.size(68.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    Bold(task.title, 14)
+                    Text(task.desc, color = Ink, fontSize = 12.sp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Bold("🪙 +${task.points}", 13, Color(0xFF8A5A00))
+                    Button({
+                        val intent = when {
+                            task.category == "share" -> Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, "PoinTask: https://play.google.com/store/apps/details?id=${context.packageName}"), "Bagikan")
+                            task.url.startsWith("https://") -> Intent(Intent.ACTION_VIEW, Uri.parse(task.url))
+                            else -> null
+                        }
+                        if (intent == null) dialog = "Tautan tugas ini belum tersedia."
+                        else runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
+                    }) { Text(if (task.category == "share") "Bagikan" else "Mulai") }
+                }
+            }
+        }
+        Text("Pencatatan poin belum aktif. Tugas yang dibuka saat ini belum menambah saldo.", color = Ink, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.7f))
+            Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 14, Gold) }
+            Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f))
+        }
+    }
+    dialog?.let { message ->
+        AlertDialog(onDismissRequest = { dialog = null }, text = { Text(message) },
+            confirmButton = { TextButton({ dialog = null }) { Text("Tutup") } })
+    }
+}
