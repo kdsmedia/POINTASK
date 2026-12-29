@@ -16,10 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Round = RoundedCornerShape(22.dp)
+private val Round = RoundedCornerShape(18.dp)
+private val PillShape = RoundedCornerShape(12.dp)
+private val ActionShape = RoundedCornerShape(14.dp)
 private val Card_ = Brush.horizontalGradient(listOf(Color(0xFFEDE9FF), Color(0xFFB9B4FF), Color(0xFF5B7BFF)))
 private val Pill = Brush.horizontalGradient(listOf(Color(0xFF4B16B8), Color(0xFF8B35F0)))
 
@@ -38,7 +41,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
         }
         Bold("Bonus", 22, Color.White)
     }
-    Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
         BonusCard("📅 Check-in Harian", "Check-in setiap hari dan dapatkan ${PointRules.DAILY_CHECKIN} poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
         BonusCard("👥 Bonus Referral", "Ajak teman bergabung. ${PointRules.REFERRAL_BONUS} poin per teman, maksimal ${PointRules.MAX_REFERRALS} teman.",
@@ -61,13 +64,39 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
 
 @Composable
 private fun BonusCard(title: String, body: String, art: Int, action: String, onClick: () -> Unit) =
-    Column(Modifier.fillMaxWidth().background(Card_, Round).padding(8.dp)) {
-        Box(Modifier.background(Pill, Round).padding(horizontal = 12.dp, vertical = 5.dp)) { Bold(title, 14, Color.White) }
+    Column(
+        Modifier.fillMaxWidth().background(Card_, Round).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(body, Modifier.weight(1f).padding(4.dp), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Image(painterResource(art), null, Modifier.weight(1.15f).height(64.dp), contentScale = ContentScale.Fit)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier.background(Pill, PillShape).padding(horizontal = 9.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            Image(
+                painterResource(R.drawable.btn_lets_go),
+                contentDescription = action,
+                modifier = Modifier.height(30.dp).aspectRatio(551f / 172f)
+                    .clip(ActionShape).clickable(onClick = onClick),
+                contentScale = ContentScale.Fit,
+            )
         }
-        Button(onClick, Modifier.align(Alignment.End).height(32.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-            colors = ButtonDefaults.buttonColors(Color(0xFF5A1FD6))) { Text(action, fontSize = 12.sp) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                body, Modifier.weight(1.25f).padding(horizontal = 2.dp, vertical = 1.dp),
+                color = Ink, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
+            )
+            Image(
+                painterResource(art), null,
+                Modifier.weight(.75f).height(42.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
     }
