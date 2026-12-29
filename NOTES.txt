@@ -1,5 +1,3 @@
-• Optimasi performa: R8 + resource shrinking untuk APK rilis
-• Aset gambar diperkecil/WebP; aset tak terpakai dihapus (RAM & ukuran turun)
-• Daftar tugas memakai pagination 20 baris, semua tugas tetap dapat dibuka
-• Home hanya memproses 2 tugas terbaru; splash tidak menahan startup terlalu lama
-• Fitur, tampilan, navigasi, dan data tetap sama
+• Tombol "Tukar Poin" di header Poin didesain ulang: satu baris, tinggi tetap, gradien, border, dan bayangan
+• Posisi ikon, teks, dan panah disejajarkan agar tidak terpotong atau bertumpuk
+• database.rules.json diperiksa dan tetap sinkron; tidak ada perubahan skema data

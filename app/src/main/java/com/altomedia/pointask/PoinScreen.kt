@@ -3,6 +3,7 @@ package com.altomedia.pointask
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -52,11 +53,7 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
                 Bold("Saldo Poin Anda", 12, Color.White)
                 Bold("0", 30, Gold)
             }
-            Column(Modifier.clip(Panel).background(Purple).clickable(onClick = redeem).padding(9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🎁", fontSize = 22.sp)
-                Bold("Tukar\nPoin ›", 13, Color.White)
-            }
+            RedeemButton(onClick = redeem)
         }
     }
     Column(Modifier.padding(9.dp), Arrangement.spacedBy(8.dp)) {
@@ -90,6 +87,32 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
             Button(bonus, Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(Gold, Ink)) { Text("Lihat Bonus ›", fontSize = 12.sp) }
         }
+    }
+}
+
+@Composable
+private fun RedeemButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .padding(start = 4.dp)
+            .widthIn(min = 112.dp)
+            .height(52.dp)
+            .shadow(7.dp, shape, spotColor = Color(0xFF2A0A7A).copy(alpha = .45f))
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFFB566FF), Color(0xFF5A18D8))))
+            .border(1.dp, Color.White.copy(alpha = .22f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+    ) {
+        Text("🎁", fontSize = 16.sp)
+        Text(
+            "Tukar Poin", color = Color.White, fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
+        )
+        Text("›", color = Color.White.copy(alpha = .9f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 
