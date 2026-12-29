@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
-import coil.compose.AsyncImage
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.database.DataSnapshot
@@ -62,7 +60,6 @@ import java.util.TimeZone
 private val CardShape = RoundedCornerShape(18.dp)
 private val HeaderShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
 private val RowBlue = Color(0xFF2F6BFF)
-private val GoldBrown = Color(0xFF6B3D00)
 private val Muted = Color(0xFF6F6C8A)
 private val DividerColor = Color(0xFFE9E7F7)
 private val BankOptions = listOf(
@@ -529,7 +526,8 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(user.photoUrl)
+            val vipLevel = rememberVipLevel(user.uid)
+            Avatar(user.photoUrl, vipLevel)
             Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -542,7 +540,7 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
                     user.email.orEmpty(), color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                MemberVipPill()
+                MemberVipPill(vipLevel)
             }
             Image(painterResource(R.drawable.prof_logo), null, Modifier.size(56.dp).padding(start = 2.dp))
         }
@@ -561,33 +559,12 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
 }
 
 @Composable
-private fun Avatar(photo: android.net.Uri?) {
-    Box(Modifier.width(84.dp).height(92.dp), contentAlignment = Alignment.TopCenter) {
-        Box(
-            Modifier.padding(top = 6.dp).size(76.dp)
-                .border(3.dp, Brush.sweepGradient(listOf(Gold, Color(0xFFFF8AD8), Violet, Gold)), CircleShape)
-                .padding(3.dp),
-        ) {
-            AsyncImage(
-                photo, "Foto profil",
-                Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFF2438B8)),
-                contentScale = ContentScale.Crop,
-            )
-        }
-        Image(
-            painterResource(R.drawable.art_crown), null,
-            Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp).size(32.dp),
-        )
-        Box(
-            Modifier.align(Alignment.BottomCenter).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFE082), Color(0xFFFFB300))))
-                .border(2.dp, Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 1.dp),
-        ) { Text("VIP", color = GoldBrown, fontSize = 10.sp, fontWeight = FontWeight.Black) }
-    }
+private fun Avatar(photo: android.net.Uri?, vipLevel: Int) {
+    VipPhotoFrame(photo, vipLevel, 96.dp)
 }
 
 @Composable
-private fun MemberVipPill() {
+private fun MemberVipPill(vipLevel: Int) {
     Row(
         Modifier.clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xFF6B2FD8), Color(0xFF9A5CFF))))
@@ -597,7 +574,7 @@ private fun MemberVipPill() {
     ) {
         Image(painterResource(R.drawable.art_crown), null, Modifier.size(16.dp))
         Text(
-            "Member VIP", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            "VIP $vipLevel", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 4.dp),
         )
     }

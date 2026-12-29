@@ -1,6 +1,5 @@
-• Keamanan rekening: satu rekening hanya boleh dipakai satu akun
-• Rekening duplikat ditolak dengan pesan REKENING SUDAH DIGUNAKAN
-• Indeks payoutAccounts mengunci metode, bank, nomor rekening, dan nama
-• Nomor e-wallet dinormalisasi agar 08xx, 628xx, dan +628xx dianggap rekening yang sama
-• Rekening lama otomatis didaftarkan ke indeks saat login
-• Rules Realtime Database dan Firestore diperbarui; fitur lama tetap dipertahankan
+• Foto profil memakai bingkai VIP sesuai badge peringkat pengguna
+• Bingkai VIP 1–5 tampil di halaman profil, bukan lagi lingkaran generik
+• Label VIP di profil mengikuti tingkat VIP yang sama dengan papan peringkat
+• Peringkat 1 = VIP 5, peringkat 2 = VIP 4, dan seterusnya
+• Fitur lama tetap dipertahankan
