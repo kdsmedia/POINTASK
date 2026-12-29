@@ -87,7 +87,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     DisposableEffect(userRef) {
         val listener = object : ValueEventListener {
@@ -105,7 +105,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                info = "Profil gagal dimuat: ${error.message}"
+                info = "Profil" to "Profil gagal dimuat: ${error.message}"
             }
         }
         userRef.addValueEventListener(listener)
@@ -124,7 +124,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         Box(Modifier.fillMaxWidth().clip(HeaderShape)) {
             ProfileHeaderBackground(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                ProfilTopBar(back = back, unread = numbers.unread) { info = "Belum ada notifikasi." }
+                ProfilTopBar(back = back, unread = numbers.unread) { info = "Notifikasi" to "Belum ada notifikasi." }
                 HeroCard(
                     user = user,
                     name = name,
@@ -136,7 +136,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
             InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
             StatsCard(numbers)
-            MenuCard(history = history, onHelp = { help = true }) { info = it }
+            MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
             LogoutButton { leaving = true }
             Spacer(Modifier.height(2.dp))
         }
@@ -145,76 +145,94 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     if (editing) {
         var newName by remember { mutableStateOf(name) }
         var newPhone by remember { mutableStateOf(phone) }
+        var saving by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { editing = false },
-            title = { Text("Edit Profil") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(newName, { newName = it.take(80) }, label = { Text("Nama") }, singleLine = true)
-                    OutlinedTextField(newPhone, { newPhone = it.take(20) }, label = { Text("Nomor WhatsApp") }, singleLine = true)
-                    if (error.isNotEmpty()) Text(error)
-                }
-            },
-            confirmButton = {
-                Button({
-                    val wa = PointRules.normalizeWhatsapp(newPhone)
-                    if (newName.isBlank() || wa == null) error = "Isi nama dan nomor yang valid (08...)."
-                    else {
-                        error = "Menyimpan..."
-                        profileRef.setValue(
-                            mapOf(
-                                "name" to newName.trim(),
-                                "email" to user.email,
-                                "whatsapp" to wa,
-                                "photo" to user.photoUrl?.toString().orEmpty(),
-                                "updatedAt" to ServerValue.TIMESTAMP,
-                            )
+        PointaskDialog(
+            title = "Edit Profil",
+            confirmText = if (saving) "Menyimpan..." else "Simpan",
+            onConfirm = {
+                val wa = PointRules.normalizeWhatsapp(newPhone)
+                if (newName.isBlank() || wa == null) {
+                    error = "Isi nama dan nomor yang valid (08...)."
+                } else {
+                    saving = true
+                    error = ""
+                    profileRef.setValue(
+                        mapOf(
+                            "name" to newName.trim(),
+                            "email" to user.email,
+                            "whatsapp" to wa,
+                            "photo" to user.photoUrl?.toString().orEmpty(),
+                            "updatedAt" to ServerValue.TIMESTAMP,
                         )
-                            .addOnSuccessListener { name = newName.trim(); phone = wa; editing = false }
-                            .addOnFailureListener { error = "Gagal menyimpan: ${it.localizedMessage}" }
-                    }
-                }) { Text("Simpan") }
-            },
-            dismissButton = { TextButton({ editing = false }) { Text("Batal") } },
-        )
-    }
-    if (leaving) AlertDialog(
-        onDismissRequest = { leaving = false }, text = { Text("Keluar dari akun ini?") },
-        confirmButton = {
-            Button({
-                leaving = false
-                val manager = CredentialManager.create(context)
-                scope.launch {
-                    runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }
-                    FirebaseAuth.getInstance().signOut()
+                    )
+                        .addOnSuccessListener { name = newName.trim(); phone = wa; editing = false }
+                        .addOnFailureListener { saving = false; error = "Gagal menyimpan: ${it.localizedMessage}" }
                 }
-            }) { Text("Keluar") }
-        },
-        dismissButton = { TextButton({ leaving = false }) { Text("Batal") } },
-    )
-    info?.let {
-        AlertDialog(
-            onDismissRequest = { info = null }, text = { Text(it) },
-            confirmButton = { TextButton({ info = null }) { Text("Tutup") } },
-        )
+            },
+            onDismiss = { if (!saving) editing = false },
+            cancelText = "Batal",
+            onCancel = { if (!saving) editing = false },
+            confirmEnabled = !saving,
+            cancelEnabled = !saving,
+            dismissible = !saving,
+        ) {
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PointaskBlue,
+                unfocusedBorderColor = Color(0xFF9CC8F0),
+                focusedLabelColor = PointaskBlue,
+                unfocusedLabelColor = PointaskMuted,
+                cursorColor = PointaskBlue,
+            )
+            OutlinedTextField(
+                newName, { newName = it.take(80) },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Nama") }, singleLine = true, colors = fieldColors,
+            )
+            OutlinedTextField(
+                newPhone, { newPhone = it.take(20) },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Nomor WhatsApp") }, singleLine = true,
+                colors = fieldColors,
+            )
+            if (error.isNotEmpty()) Text(error, color = Color(0xFFC62828), fontSize = 12.sp)
+        }
     }
-    if (help) AlertDialog(
-        onDismissRequest = { help = false },
-        title = { Text("Bantuan & Dukungan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Hubungi tim support PoinTask atau periksa pembaruan aplikasi.")
-                CheckUpdateButton { openStore(context) }
-                Text(
-                    "Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                    color = Muted, fontSize = 11.sp,
-                )
+    if (leaving) PointaskDialog(
+        title = "Keluar dari Akun",
+        confirmText = "Keluar",
+        onConfirm = {
+            leaving = false
+            val manager = CredentialManager.create(context)
+            scope.launch {
+                runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }
+                FirebaseAuth.getInstance().signOut()
             }
         },
-        confirmButton = { Button({ contact(context) }) { Text("Email") } },
-        dismissButton = { TextButton({ help = false }) { Text("Tutup") } },
-    )
+        onDismiss = { leaving = false },
+        cancelText = "Batal",
+    ) { Text("Keluar dari akun ini?") }
+    info?.let { (title, body) ->
+        PointaskDialog(
+            title = title,
+            confirmText = "Mengerti",
+            onConfirm = { info = null },
+            onDismiss = { info = null },
+            cancelText = null,
+        ) { Text(body) }
+    }
+    if (help) PointaskDialog(
+        title = "Bantuan & Dukungan",
+        confirmText = "Email",
+        onConfirm = { help = false; contact(context) },
+        onDismiss = { help = false },
+        cancelText = "Tutup",
+    ) {
+        Text("Hubungi tim support PoinTask atau periksa pembaruan aplikasi.")
+        CheckUpdateButton { openStore(context) }
+        Text(
+            "Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+            color = PointaskMuted, fontSize = 11.sp,
+        )
+    }
 }
 
 @Composable
@@ -471,16 +489,23 @@ private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: 
 }
 
 @Composable
-private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String) -> Unit) {
+private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String, String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         MenuRow(
             R.drawable.prof_lock, "Keamanan Akun", "Ubah kata sandi dan pengaturan keamanan",
-        ) { info("Anda masuk dengan Google, jadi PoinTask tidak menyimpan kata sandi. Atur kata sandi dan verifikasi 2 langkah di akun Google Anda.") }
+        ) {
+            info(
+                "Keamanan Akun",
+                "Anda masuk dengan Google, jadi PoinTask tidak menyimpan kata sandi. Atur kata sandi dan verifikasi 2 langkah di akun Google Anda.",
+            )
+        }
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
-        MenuRow(R.drawable.prof_bell, "Notifikasi", "Atur notifikasi aplikasi") { info("Belum ada notifikasi.") }
+        MenuRow(R.drawable.prof_bell, "Notifikasi", "Atur notifikasi aplikasi") {
+            info("Notifikasi", "Belum ada notifikasi.")
+        }
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
         MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat semua riwayat transaksi Anda", history)
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)

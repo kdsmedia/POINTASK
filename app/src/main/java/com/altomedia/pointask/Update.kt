@@ -6,13 +6,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -188,45 +188,49 @@ fun UpdateDialog(release: Release, close: () -> Unit) {
         runCatching { install(context, file) }.onFailure { error = "Pemasang tidak dapat dibuka." }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) close() },
-        title = { Text("Pembaruan ${release.name}") },
-        text = {
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-                Text("Catatan pembaruan (build ${release.code}):")
-                Text(release.notes.ifBlank { "Perbaikan dan peningkatan aplikasi." })
-                if (busy) {
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    Text("Mengunduh ${(progress * 100).toInt()}%")
-                }
-                if (apk != null) Text("Unduhan selesai. Jika diminta, izinkan PoinTask memasang aplikasi, lalu tekan Pasang.")
-                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            Button(enabled = !busy, onClick = {
-                error = ""
-                val ready = apk
-                if (ready != null) open(ready)
-                else {
-                    progress = 0f
-                    job = scope.launch {
-                        try {
-                            val file = download(context, release) { progress = it }
-                            apk = file
-                            open(file)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            error = "Unduhan gagal: ${e.localizedMessage}"
-                            job = null
-                        }
+    PointaskDialog(
+        title = "Pembaruan ${release.name}",
+        confirmText = if (apk != null) "Pasang" else if (busy) "Mengunduh..." else "Update",
+        onConfirm = {
+            error = ""
+            val ready = apk
+            if (ready != null) open(ready)
+            else {
+                progress = 0f
+                job = scope.launch {
+                    try {
+                        val file = download(context, release) { progress = it }
+                        apk = file
+                        open(file)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = "Unduhan gagal: ${e.localizedMessage}"
+                        job = null
                     }
                 }
-            }) { Text(if (apk != null) "Pasang" else if (busy) "Mengunduh..." else "Update") }
+            }
         },
-        dismissButton = { TextButton({ job?.cancel(); close() }) { Text(if (busy) "Batal" else "Nanti") } },
-    )
+        onDismiss = { job?.cancel(); close() },
+        cancelText = if (busy) "Batal" else "Nanti",
+        onCancel = { job?.cancel(); close() },
+        confirmEnabled = !busy,
+        dismissible = !busy,
+    ) {
+        Text("Catatan pembaruan (build ${release.code}):")
+        Text(release.notes.ifBlank { "Perbaikan dan peningkatan aplikasi." })
+        if (busy) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth(),
+                color = PointaskBlue,
+                trackColor = Color(0xFFCBE6FF),
+            )
+            Text("Mengunduh ${(progress * 100).toInt()}%")
+        }
+        if (apk != null) Text("Unduhan selesai. Jika diminta, izinkan PoinTask memasang aplikasi, lalu tekan Pasang.")
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFC62828))
+    }
 }
 
 /** Popup otomatis saat aplikasi dibuka/di-resume. Build Play Store mematikannya. */
@@ -268,6 +272,12 @@ fun CheckUpdateButton(openStore: () -> Unit) {
     var release by remember { mutableStateOf<Release?>(null) }
     FilledTonalButton(
         enabled = !checking, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = PointaskBlue.copy(alpha = .12f),
+            contentColor = PointaskBlue,
+            disabledContainerColor = Color(0xFFE4EFFA),
+            disabledContentColor = PointaskMuted,
+        ),
         onClick = {
             if (!BuildConfig.OTA) openStore()
             else {
@@ -286,7 +296,11 @@ fun CheckUpdateButton(openStore: () -> Unit) {
                 }
             }
         },
-    ) { Text(if (checking) "Memeriksa..." else "PERIKSA PEMBARUAN") }
-    if (message.isNotEmpty()) Text(message)
+    ) { Text(if (checking) "Memeriksa..." else "PERIKSA PEMBARUAN", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    if (message.isNotEmpty()) Text(
+        message,
+        color = if (message.startsWith("Gagal")) Color(0xFFC62828) else PointaskMuted,
+        fontSize = 12.sp,
+    )
     release?.let { UpdateDialog(it) { release = null } }
 }

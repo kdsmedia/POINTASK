@@ -141,6 +141,11 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
             }
         }
     }
-    if (notice) AlertDialog(onDismissRequest = { notice = false }, title = { Text("Notifikasi") },
-        text = { Text("Belum ada notifikasi.") }, confirmButton = { TextButton({ notice = false }) { Text("Tutup") } })
+    if (notice) PointaskDialog(
+        title = "Notifikasi",
+        confirmText = "Mengerti",
+        onConfirm = { notice = false },
+        onDismiss = { notice = false },
+        cancelText = null,
+    ) { Text("Belum ada notifikasi.") }
 }

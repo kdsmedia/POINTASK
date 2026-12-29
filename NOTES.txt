@@ -1,4 +1,4 @@
-• OTA: manifest diambil dari GitHub API (selalu segar), lalu 4 server cadangan
-• OTA: cek saat aplikasi dibuka/di-resume, verifikasi sha256, panduan izin pemasangan
-• Tombol periksa pembaruan di Bantuan & Dukungan
+• Semua popup memakai frame PoinTask: robot, panel biru glossy, tombol Batal/OK
+• Judul dan nama tombol disesuaikan dengan fitur tiap popup
+• OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume
 • Halaman Profil sesuai desain

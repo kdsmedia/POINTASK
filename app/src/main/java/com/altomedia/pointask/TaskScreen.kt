@@ -149,7 +149,12 @@ fun TaskScreen(back: () -> Unit) {
         }
     }
     dialog?.let { message ->
-        AlertDialog(onDismissRequest = { dialog = null }, text = { Text(message) },
-            confirmButton = { TextButton({ dialog = null }) { Text("Tutup") } })
+        PointaskDialog(
+            title = "Informasi",
+            confirmText = "Mengerti",
+            onConfirm = { dialog = null },
+            onDismiss = { dialog = null },
+            cancelText = null,
+        ) { Text(message) }
     }
 }

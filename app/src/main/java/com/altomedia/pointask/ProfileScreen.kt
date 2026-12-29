@@ -84,7 +84,12 @@ fun LoginLinks() {
         }
     }
     open?.let {
-        AlertDialog(onDismissRequest = { open = null }, title = { Text(it.title) }, text = { Text(it.body) },
-            confirmButton = { TextButton({ open = null }) { Text("Tutup") } })
+        PointaskDialog(
+            title = it.title,
+            confirmText = "Tutup",
+            onConfirm = { open = null },
+            onDismiss = { open = null },
+            cancelText = null,
+        ) { Text(it.body) }
     }
 }

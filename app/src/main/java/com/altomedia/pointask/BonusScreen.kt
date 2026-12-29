@@ -50,8 +50,13 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
         BonusCard("📣 Bonus Event", "Ikuti event dan promo menarik.", R.drawable.bonus_event, "Lihat Event ›") { soon = "Bonus Event" }
     }
     soon?.let {
-        AlertDialog(onDismissRequest = { soon = null }, title = { Text(it) }, text = { Text("Fitur ini belum tersedia.") },
-            confirmButton = { TextButton({ soon = null }) { Text("Tutup") } })
+        PointaskDialog(
+            title = it,
+            confirmText = "Mengerti",
+            onConfirm = { soon = null },
+            onDismiss = { soon = null },
+            cancelText = null,
+        ) { Text("Fitur ini belum tersedia.") }
     }
 }
 
