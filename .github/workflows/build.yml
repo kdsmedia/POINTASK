@@ -1,5 +1,7 @@
 name: Build APK
-on: [push]
+on:
+  push:
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -53,7 +55,7 @@ jobs:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           if [ -z "$FIREBASE_TOKEN" ]; then
-            echo "::warning title=Firebase deploy dilewati::FIREBASE_TOKEN belum diatur, jadi aturan dan Cloud Function spin belum diterapkan."
+            echo "::warning title=Firebase deploy dilewati::FIREBASE_TOKEN belum diatur. Tambahkan secret FIREBASE_TOKEN (dari firebase login:ci), lalu jalankan workflow ini lagi agar aturan dan Cloud Function spin diterapkan."
             echo "FIREBASE_TOKEN belum diatur; deploy aturan ke Firebase dilewati."
             exit 0
           fi

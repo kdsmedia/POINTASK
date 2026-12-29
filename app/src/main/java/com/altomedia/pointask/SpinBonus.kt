@@ -205,7 +205,7 @@ fun SpinBonusBlock() {
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = ::watchVideo,
-                enabled = !granting && !spinning,
+                enabled = user != null && !granting && !spinning,
                 modifier = Modifier.height(30.dp).semantics {
                     contentDescription = "Tonton video untuk menambah kesempatan"
                 },
