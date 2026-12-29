@@ -85,7 +85,7 @@
           "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && (newData.val() === 0 || newData.val() === 50)) || (data.exists() && newData.val() === data.val() + 50))" },
           "watchDay": { ".validate": "newData.isString()" },
           "watchCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
-          "lastCheckin": { ".validate": "newData.isString()" },
+          "lastCheckin": { ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/))" },
           "checkinCount": { ".validate": "newData.isNumber() && newData.val() >= 0" },
           "$other": { ".validate": false }
         },
@@ -94,6 +94,26 @@
           ".validate": "newData.hasChildren(['tasksDone'])",
           "tasksDone": { ".validate": "newData.isNumber() && newData.val() >= 0" },
           "$other": { ".validate": false }
+        },
+        "checkins": {
+          "$date": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['points','at'])",
+            "points": { ".validate": "newData.isNumber() && newData.val() === 50" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "transactions": {
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "$id.matches(/^checkin-[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['type','points','day','at']) && newData.child('type').val() === 'checkin'",
+            "type": { ".validate": "newData.val() === 'checkin'" },
+            "points": { ".validate": "newData.isNumber() && newData.val() === 50" },
+            "day": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
         },
         "createdAt": {
           ".write": "auth != null && auth.uid === $uid && !data.exists()",

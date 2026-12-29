@@ -11,10 +11,11 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.MutableData
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import java.text.NumberFormat
-import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
@@ -34,36 +35,91 @@ object Rewards {
     const val DAILY_WATCH_LIMIT = 20
     const val WATCH_POINTS = 50L
 
+    private val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
+    @Volatile private var serverTimeOffsetMs = 0L
+    @Volatile private var clockStarted = false
+
     sealed interface ClaimResult {
-        data class Success(val points: Long, val watchCount: Int) : ClaimResult
+        data class Success(val points: Long, val count: Int, val warning: String? = null) : ClaimResult
         data object AlreadyCheckedIn : ClaimResult
         data object WatchLimitReached : ClaimResult
         data class Error(val message: String) : ClaimResult
     }
 
-    fun today(): String = LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()
+    /** Sinkron ke waktu server agar reset harian tidak bergantung jam perangkat. */
+    fun startClock() {
+        if (clockStarted) return
+        clockStarted = true
+        runCatching {
+            FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
+                .addValueEventListener(object : ValueEventListener {
+                    override fun onDataChange(snapshot: DataSnapshot) {
+                        serverTimeOffsetMs = (snapshot.value as? Number)?.toLong() ?: 0L
+                    }
+
+                    override fun onCancelled(error: DatabaseError) = Unit
+                })
+        }
+    }
+
+    fun wibDate(epochMillis: Long): String =
+        Instant.ofEpochMilli(epochMillis).atZone(WIB).toLocalDate().toString()
+
+    fun today(): String = wibDate(System.currentTimeMillis() + serverTimeOffsetMs)
 
     fun formatPoints(value: Long): String =
         NumberFormat.getIntegerInstance(Locale("id", "ID")).format(value)
 
     fun claimCheckIn(onResult: (ClaimResult) -> Unit) {
-        claim(onResult) { current ->
-            val today = today()
-            if (current.text("lastCheckin") == today) {
+        var claimedDate = ""
+        claim({ result ->
+            if (result is ClaimResult.Success) recordCheckIn(claimedDate, result, onResult)
+            else onResult(result)
+        }) { current ->
+            val date = today()
+            claimedDate = date
+            if (current.text("lastCheckin") == date) {
                 ClaimResult.AlreadyCheckedIn
             } else {
                 val points = current.long("points") + PointRules.DAILY_CHECKIN
                 val count = current.long("checkinCount") + 1
                 current.child("points").value = points
-                current.child("lastCheckin").value = today
+                current.child("lastCheckin").value = date
                 current.child("checkinCount").value = count
                 if (current.text("watchDay").isBlank()) {
-                    current.child("watchDay").value = today
+                    current.child("watchDay").value = date
+                    current.child("watchCount").value = 0L
+                } else if (current.child("watchCount").value == null) {
                     current.child("watchCount").value = 0L
                 }
-                ClaimResult.Success(points, current.long("watchCount").toInt())
+                ClaimResult.Success(points, count)
             }
         }
+    }
+
+    private fun recordCheckIn(date: String, result: ClaimResult.Success, onResult: (ClaimResult) -> Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null || date.isBlank()) {
+            onResult(result.copy(warning = "Riwayat detail belum tersimpan."))
+            return
+        }
+        val updates = mapOf<String, Any>(
+            "users/$uid/checkins/$date" to mapOf<String, Any>(
+                "points" to PointRules.DAILY_CHECKIN,
+                "at" to ServerValue.TIMESTAMP,
+            ),
+            "users/$uid/transactions/checkin-$date" to mapOf<String, Any>(
+                "type" to "checkin",
+                "points" to PointRules.DAILY_CHECKIN,
+                "day" to date,
+                "at" to ServerValue.TIMESTAMP,
+            ),
+        )
+        FirebaseDatabase.getInstance().reference.updateChildren(updates)
+            .addOnSuccessListener { onResult(result) }
+            .addOnFailureListener {
+                onResult(result.copy(warning = "Poin sudah masuk. Riwayat detail belum tersimpan."))
+            }
     }
 
     fun claimWatch(onResult: (ClaimResult) -> Unit) {
@@ -146,4 +202,26 @@ fun rememberRewardState(uid: String?): RewardState {
         }
     }
     return state
+}
+
+@Composable
+fun rememberCheckinDates(uid: String?): Set<String> {
+    var dates by remember(uid) { mutableStateOf(emptySet<String>()) }
+    DisposableEffect(uid) {
+        if (uid == null) {
+            onDispose { }
+        } else {
+            val ref = FirebaseDatabase.getInstance().getReference("users/$uid/checkins")
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    dates = snapshot.children.mapNotNull { it.key }.toSet()
+                }
+
+                override fun onCancelled(error: DatabaseError) = Unit
+            }
+            ref.addValueEventListener(listener)
+            onDispose { ref.removeEventListener(listener) }
+        }
+    }
+    return dates
 }

@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         val clear = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(SystemBarStyle.dark(clear), SystemBarStyle.light(clear, clear))
         Thread { com.google.android.gms.ads.MobileAds.initialize(applicationContext) }.start()
+        Rewards.startClock()
         setContent { Responsive { PoinTaskApp() } }
     }
 }

@@ -56,7 +56,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                 if (current == Sub.REFERRAL) {
                     ReferralCodeSection()
                     Text("Bonus referral belum aktif.", color = Brand, fontWeight = FontWeight.Bold)
-                } else Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
+                } else if (current != Sub.CHECKIN) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
         }
         return

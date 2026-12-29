@@ -1,3 +1,7 @@
+• Check-in Harian aktif: +50 poin setiap hari, reset 00.00 WIB memakai waktu server
+• Kalender check-in bulanan dan riwayat harian ditambahkan
+• Check-in langsung diproses tanpa bergantung pada iklan
+• Anti check-in ganda, pencatatan transaksi, dan aturan Firebase diperbarui
 • Foto profil di halaman Home memakai bingkai VIP sesuai peringkat
 • Banner AdMob di halaman Profil dipindah tepat di bawah blok rekening
 • Foto profil disejajarkan tepat ke tengah lubang bingkai VIP 1–5 (Profil dan Peringkat)
