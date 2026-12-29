@@ -1,2 +1,2 @@
+• Halaman Profil didesain ulang sesuai desain (kartu VIP, ringkasan poin, statistik, menu)
 • Banner iklan di halaman Home, Bonus, Poin, dan Profil
-• Privacy Policy diperbarui

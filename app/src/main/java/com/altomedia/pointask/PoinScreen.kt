@@ -12,9 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -118,7 +121,13 @@ private fun Chart() {
 
 @Composable
 fun BottomMenu(selected: Menu, onSelect: (Menu) -> Unit) =
-    Row(Modifier.fillMaxWidth().background(Page_).navigationBarsPadding().padding(6.dp), Arrangement.spacedBy(5.dp)) {
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .shadow(10.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp)).background(Color.White).padding(4.dp),
+        Arrangement.spacedBy(2.dp),
+    ) {
         Menu.entries.forEach { m ->
             val on = m == selected
             val icon = when (m) {
@@ -129,13 +138,16 @@ fun BottomMenu(selected: Menu, onSelect: (Menu) -> Unit) =
                 Menu.PROFIL -> R.drawable.nav_profil
             }
             Column(
-                Modifier.weight(1f).clip(Panel)
-                    .background(if (on) Purple else Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E4FA))))
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                    .background(if (on) Purple else SolidColor(Color.Transparent))
                     .clickable { onSelect(m) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(painterResource(icon), null, Modifier.size(36.dp))
-                Text(m.label, color = if (on) Color.White else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Image(
+                    painterResource(icon), null, Modifier.size(34.dp),
+                    colorFilter = if (on) ColorFilter.tint(Color.White) else null,
+                )
+                Text(m.label, color = if (on) Color.White else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }

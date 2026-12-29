@@ -2,116 +2,143 @@ package com.altomedia.pointask
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import coil.compose.AsyncImage
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ServerValue
+import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
-private val Round = RoundedCornerShape(20.dp)
+private val CardShape = RoundedCornerShape(18.dp)
+private val HeaderShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+private val RowBlue = Color(0xFF2F6BFF)
+private val GoldBrown = Color(0xFF6B3D00)
+private val Muted = Color(0xFF6F6C8A)
+private val DividerColor = Color(0xFFE9E7F7)
 
-@Composable
-private fun Bold(text: String, size: Int = 15, color: Color = Ink) =
-    Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
+private data class ProfileNumbers(
+    val points: Long = 0,
+    val tasks: Long = 0,
+    val referrals: Long = 0,
+    val checkins: Long = 0,
+    val redeemed: Long = 0,
+    val unread: Long = 0,
+)
+
+private fun DataSnapshot.number(path: String) = (child(path).value as? Number)?.toLong() ?: 0L
+
+private fun Long.grouped() = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(this)
 
 @Composable
 fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     val user = rememberUser() ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val ref = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile") }
+    val profileRef = remember(user.uid) {
+        FirebaseDatabase.getInstance().getReference("users/${user.uid}/profile")
+    }
+    val userRef = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}") }
     var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
     var phone by remember(user.uid) { mutableStateOf("") }
+    var numbers by remember(user.uid) { mutableStateOf(ProfileNumbers()) }
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(user.uid) {
-        ref.get().addOnSuccessListener { snap ->
-            snap.child("name").getValue(String::class.java)?.let { name = it }
-            snap.child("whatsapp").getValue(String::class.java)?.let { phone = it }
-        }.addOnFailureListener { info = "Profil gagal dimuat: ${it.localizedMessage}" }
+    DisposableEffect(userRef) {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snap: DataSnapshot) {
+                snap.child("profile/name").getValue(String::class.java)?.let { name = it }
+                snap.child("profile/whatsapp").getValue(String::class.java)?.let { phone = it }
+                numbers = ProfileNumbers(
+                    points = snap.number("points"),
+                    tasks = snap.number("stats/tasksDone"),
+                    referrals = snap.child("referrals").childrenCount,
+                    checkins = snap.child("checkins").childrenCount,
+                    redeemed = snap.child("redemptions").childrenCount,
+                    unread = snap.child("notifications").children.count { it.child("read").value != true }.toLong(),
+                )
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                info = "Profil gagal dimuat: ${error.message}"
+            }
+        }
+        userRef.addValueEventListener(listener)
+        onDispose { userRef.removeEventListener(listener) }
     }
+
     val joined = remember(user.uid) {
         user.metadata?.creationTimestamp?.let {
-            SimpleDateFormat("d MMMM yyyy", Locale("id", "ID")).apply { timeZone = TimeZone.getTimeZone("Asia/Jakarta") }.format(Date(it))
+            SimpleDateFormat("d MMMM yyyy", Locale("id", "ID"))
+                .apply { timeZone = TimeZone.getTimeZone("Asia/Jakarta") }
+                .format(Date(it))
         } ?: "-"
     }
 
-    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(12.dp), Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
-                Bold("←", 26, Color.White)
-            }
-            Text("Profil", Modifier.weight(1f), color = Color.White, fontSize = 28.sp,
-                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-            TextButton({ info = "Belum ada notifikasi." }) { Text("🔔", fontSize = 24.sp) }
-        }
-        Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(10.dp), Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(user.photoUrl, "Foto profil", Modifier.size(86.dp).clip(CircleShape).background(Gold).padding(3.dp).clip(CircleShape))
-                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    Bold(name, 19, Color.White)
-                    Text(user.email.orEmpty(), color = Color.White, fontSize = 12.sp)
-                }
-                Image(painterResource(R.drawable.prof_logo), null, Modifier.size(78.dp))
-            }
-            Stats(listOf("Saldo Poin", "Total Tugas", "Referral"), listOf(Brand, Color(0xFF1677F2), Violet))
-        }
-    }
-    Column(Modifier.padding(10.dp), Arrangement.spacedBy(10.dp)) {
-        WhiteCard {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Bold("👤 Informasi Akun", 17) }
-                Button({ editing = true }) { Text("✏ Edit") }
-            }
-            listOf("👤 Nama Lengkap" to name, "✉ Email" to user.email.orEmpty(), "📞 No. HP" to phone.ifEmpty { "Belum diisi" },
-                "⭐ Status Akun" to "✅ Aktif", "📅 Bergabung Sejak" to joined).forEach { (label, value) ->
-                Row(Modifier.fillMaxWidth()) {
-                    Text(label, Modifier.weight(1f), color = Ink, fontSize = 13.sp)
-                    Text(value, Modifier.weight(1.3f), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-                HorizontalDivider(color = Page_)
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().clip(HeaderShape)) {
+            ProfileHeaderBackground(Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                ProfilTopBar(back = back, unread = numbers.unread) { info = "Belum ada notifikasi." }
+                HeroCard(
+                    user = user,
+                    name = name,
+                    numbers = numbers,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
             }
         }
-        WhiteCard {
-            Box(Modifier.fillMaxWidth()) { Bold("📊 Statistik Anda", 17) }
-            Stats(listOf("Tugas\nSelesai", "Check-in", "Teman\nDireferal", "Hadiah\nDitukar"),
-                listOf(Color(0xFF1677F2), Color(0xFF1FB34A), Color(0xFFFF8A00), Color(0xFF7B2FF0)))
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
+            InfoCard(name = name, email = user.email.orEmpty(), phone = phone, joined = joined) { editing = true }
+            StatsCard(numbers)
+            MenuCard(history = history, context = context) { info = it }
+            LogoutButton { leaving = true }
+            Spacer(Modifier.height(2.dp))
         }
-        WhiteCard {
-            MenuRow(R.drawable.prof_lock, "Keamanan Akun", "Keamanan login Google") {
-                info = "Anda masuk dengan Google, jadi PoinTask tidak menyimpan kata sandi. Atur kata sandi dan verifikasi 2 langkah di akun Google Anda."
-            }
-            MenuRow(R.drawable.prof_bell, "Notifikasi", "Pemberitahuan aplikasi") { info = "Belum ada notifikasi." }
-            MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat riwayat poin Anda", history)
-            MenuRow(R.drawable.prof_help, "Bantuan & Dukungan", "Hubungi tim support kami") { contact(context) }
-        }
-        AdBanner()
-        WhiteCard { ProfileScreen() }
-        Button({ leaving = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.buttonColors(Color(0xFF4B16B8))) { Text("⎋  Logout", fontWeight = FontWeight.Bold) }
     }
 
     if (editing) {
@@ -134,8 +161,15 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                     if (newName.isBlank() || wa == null) error = "Isi nama dan nomor yang valid (08...)."
                     else {
                         error = "Menyimpan..."
-                        ref.setValue(mapOf("name" to newName.trim(), "email" to user.email, "whatsapp" to wa,
-                            "photo" to user.photoUrl?.toString().orEmpty(), "updatedAt" to ServerValue.TIMESTAMP))
+                        profileRef.setValue(
+                            mapOf(
+                                "name" to newName.trim(),
+                                "email" to user.email,
+                                "whatsapp" to wa,
+                                "photo" to user.photoUrl?.toString().orEmpty(),
+                                "updatedAt" to ServerValue.TIMESTAMP,
+                            )
+                        )
                             .addOnSuccessListener { name = newName.trim(); phone = wa; editing = false }
                             .addOnFailureListener { error = "Gagal menyimpan: ${it.localizedMessage}" }
                     }
@@ -150,37 +184,318 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             Button({
                 leaving = false
                 val manager = CredentialManager.create(context)
-                scope.launch { runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }
-                    FirebaseAuth.getInstance().signOut() }
+                scope.launch {
+                    runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }
+                    FirebaseAuth.getInstance().signOut()
+                }
             }) { Text("Keluar") }
         },
         dismissButton = { TextButton({ leaving = false }) { Text("Batal") } },
     )
-    info?.let { AlertDialog(onDismissRequest = { info = null }, text = { Text(it) },
-        confirmButton = { TextButton({ info = null }) { Text("Tutup") } }) }
+    info?.let {
+        AlertDialog(
+            onDismissRequest = { info = null }, text = { Text(it) },
+            confirmButton = { TextButton({ info = null }) { Text("Tutup") } },
+        )
+    }
 }
 
-/** Angka masih nol sampai pencatatan poin tersedia. */
 @Composable
-private fun Stats(labels: List<String>, colors: List<Color>) =
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) {
-        labels.forEachIndexed { i, label ->
-            Column(Modifier.weight(1f).fillMaxHeight()
-                .background(Brush.verticalGradient(listOf(colors[i].copy(alpha = .75f), colors[i])), RoundedCornerShape(14.dp))
-                .padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, color = Color.White, fontSize = 11.sp, textAlign = TextAlign.Center)
-                Bold("0", 24, Color.White)
+private fun ProfilTopBar(back: () -> Unit, unread: Long, bell: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp).height(42.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.align(Alignment.CenterStart).size(38.dp).clip(CircleShape)
+                .background(Color(0x33101A8C)).border(1.dp, Color(0x33FFFFFF), CircleShape)
+                .clickable(onClick = back),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", tint = Color.White, modifier = Modifier.size(21.dp)) }
+        Text("Profil", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        Box(Modifier.align(Alignment.CenterEnd).size(38.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(30.dp))
+            if (unread > 0) Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(17.dp)
+                    .clip(CircleShape).background(Color(0xFFE53935)).border(1.5.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (unread > 9) "9+" else unread.toString(), color = Color.White,
+                    fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                )
             }
         }
     }
+}
 
 @Composable
-private fun MenuRow(icon: Int, title: String, body: String, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(icon), null, Modifier.size(38.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Bold(title, 14)
-            Text(body, color = Ink, fontSize = 12.sp)
+private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
+            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(26.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(user.photoUrl)
+            Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        name.ifBlank { "Pengguna" }, Modifier.weight(1f), color = Color.White,
+                        fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    VerifiedBadge(Modifier.padding(start = 5.dp).size(17.dp))
+                }
+                Text(
+                    user.email.orEmpty(), color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                MemberVipPill()
+            }
+            Image(painterResource(R.drawable.prof_logo), null, Modifier.size(76.dp).padding(start = 2.dp))
         }
-        Bold("›", 24)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            StatMini("Saldo Poin", numbers.points.grouped(), Brush.linearGradient(listOf(Color(0xFF2233AE), Color(0xFF2F53E8)))) {
+                Image(painterResource(R.drawable.art_coins), null, Modifier.size(30.dp))
+            }
+            StatMini("Total Tugas", numbers.tasks.toString(), Brush.linearGradient(listOf(Color(0xFF1E63F0), Color(0xFF3FA4FF)))) {
+                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(30.dp))
+            }
+            StatMini("Referral", numbers.referrals.toString(), Brush.linearGradient(listOf(Color(0xFF6A2FD8), Color(0xFF9A5CFF)))) {
+                PeopleGlyph(Modifier.size(28.dp), color = Color(0xFFE9DCFF))
+            }
+        }
     }
+}
+
+@Composable
+private fun Avatar(photo: android.net.Uri?) {
+    Box(Modifier.width(102.dp).height(112.dp), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.padding(top = 8.dp).size(92.dp)
+                .border(3.dp, Brush.sweepGradient(listOf(Gold, Color(0xFFFF8AD8), Violet, Gold)), CircleShape)
+                .padding(4.dp),
+        ) {
+            AsyncImage(
+                photo, "Foto profil",
+                Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFF2438B8)),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Image(
+            painterResource(R.drawable.art_crown), null,
+            Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp).size(40.dp),
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFE082), Color(0xFFFFB300))))
+                .border(2.dp, Color.White, CircleShape).padding(horizontal = 12.dp, vertical = 2.dp),
+        ) { Text("VIP", color = GoldBrown, fontSize = 11.sp, fontWeight = FontWeight.Black) }
+    }
+}
+
+@Composable
+private fun MemberVipPill() {
+    Row(
+        Modifier.clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(Color(0xFF6B2FD8), Color(0xFF9A5CFF))))
+            .border(1.dp, Color(0x66FFFFFF), CircleShape)
+            .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.art_crown), null, Modifier.size(18.dp))
+        Text(
+            "Member VIP", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun RowScope.StatMini(label: String, value: String, brush: Brush, icon: @Composable () -> Unit) {
+    Row(
+        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(15.dp)).background(brush)
+            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(15.dp)).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icon() }
+        Column(Modifier.padding(start = 3.dp)) {
+            Text(
+                label, color = Color.White.copy(alpha = 0.9f), fontSize = 8.5.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(name: String, email: String, phone: String, joined: String, edit: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(9.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF8B4DFF), Color(0xFF4B16B8)))),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Person, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            Text(
+                "Informasi Akun", Modifier.padding(start = 8.dp).weight(1f), color = Ink,
+                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+            )
+            Row(
+                Modifier.clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D4ED8))))
+                    .clickable(onClick = edit).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Text(
+                    "Edit", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+        }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DividerColor)
+        InfoRow(Icons.Filled.Person, "Nama Lengkap", name, RowBlue)
+        RowDivider()
+        InfoRow(Icons.Filled.Email, "Email", email, RowBlue)
+        RowDivider()
+        InfoRow(Icons.Filled.Phone, "No. HP", phone.ifEmpty { "Belum diisi" }, RowBlue)
+        RowDivider()
+        InfoRow(Icons.Filled.Star, "Status Akun", null, Color(0xFFFFB300), active = true)
+        RowDivider()
+        InfoRow(Icons.Filled.DateRange, "Bergabung Sejak", joined, RowBlue)
+    }
+}
+
+@Composable
+private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
+
+@Composable
+private fun InfoRow(icon: ImageVector, label: String, value: String?, tint: Color, active: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+        Text(
+            label, Modifier.padding(start = 8.dp).weight(1.05f), color = Ink, fontSize = 12.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(":", color = Ink, fontSize = 12.sp)
+        Box(Modifier.padding(start = 6.dp).weight(1.45f)) {
+            if (active) ActivePill()
+            else Text(
+                value.orEmpty(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActivePill() {
+    Row(
+        Modifier.clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(Color(0xFF34D058), Color(0xFF16A34A))))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(11.dp))
+        Text("Aktif", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp))
+    }
+}
+
+@Composable
+private fun StatsCard(numbers: ProfileNumbers) {
+    Column(
+        Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BarsGlyph(Modifier.size(20.dp))
+            Text("Statistik Anda", Modifier.padding(start = 8.dp), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp)) {
+            StatTile("Tugas Selesai", numbers.tasks.toString(), Brush.verticalGradient(listOf(Color(0xFF3B9CFF), Color(0xFF1D5BFF)))) {
+                CheckBubble(Modifier.size(30.dp))
+            }
+            StatTile("Check-in", numbers.checkins.toString(), Brush.verticalGradient(listOf(Color(0xFF4ADE80), Color(0xFF16A34A)))) {
+                Image(painterResource(R.drawable.art_calendar), null, Modifier.size(30.dp))
+            }
+            StatTile("Teman Direferal", numbers.referrals.toString(), Brush.verticalGradient(listOf(Color(0xFFFFB43B), Color(0xFFFF7A00)))) {
+                PeopleGlyph(Modifier.size(30.dp), color = Color(0xFFFFF1CF))
+            }
+            StatTile("Hadiah Ditukar", numbers.redeemed.toString(), Brush.verticalGradient(listOf(Color(0xFFA855F7), Color(0xFF6D28D9)))) {
+                Image(painterResource(R.drawable.art_gifts), null, Modifier.size(30.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: @Composable () -> Unit) {
+    Column(
+        Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(14.dp)).background(brush)
+            .padding(horizontal = 3.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icon() }
+        Text(
+            label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+        )
+        Text(value, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MenuCard(history: () -> Unit, context: android.content.Context, info: (String) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        MenuRow(
+            R.drawable.prof_lock, "Keamanan Akun", "Ubah kata sandi dan pengaturan keamanan",
+        ) { info("Anda masuk dengan Google, jadi PoinTask tidak menyimpan kata sandi. Atur kata sandi dan verifikasi 2 langkah di akun Google Anda.") }
+        HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
+        MenuRow(R.drawable.prof_bell, "Notifikasi", "Atur notifikasi aplikasi") { info("Belum ada notifikasi.") }
+        HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
+        MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat semua riwayat transaksi Anda", history)
+        HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
+        MenuRow(R.drawable.prof_help, "Bantuan & Dukungan", "Hubungi tim support kami") { contact(context) }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: Int, title: String, body: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(icon), null, Modifier.size(30.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(title, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(body, color = Muted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Ink, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun LogoutButton(logout: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(Color(0xFF5B21B6), Color(0xFF7C3AED))))
+            .clickable(onClick = logout),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = Color.White, modifier = Modifier.size(19.dp))
+        Text("Logout", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
+    }
+}
