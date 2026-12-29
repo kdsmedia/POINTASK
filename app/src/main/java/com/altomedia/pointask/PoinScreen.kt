@@ -1,0 +1,140 @@
+package com.altomedia.pointask
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.*
+
+private val Panel = RoundedCornerShape(20.dp)
+private val Purple = Brush.verticalGradient(listOf(Color(0xFF9A4DFF), Color(0xFF4B16B8)))
+
+@Composable
+private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
+    Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
+
+@Composable
+fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(14.dp), Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Brand).clickable(onClick = back), Alignment.Center) {
+                Bold("←", 26, Color.White)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Bold("PoinTask", 22, Gold)
+                Text("Poin Anda, Reward Anda!", color = Color.White, fontSize = 12.sp)
+            }
+            Bold("Poin", 28, Color.White)
+        }
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Panel).padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.art_coins), null, Modifier.weight(.8f))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Bold("Saldo Poin Anda", 14, Color.White)
+                Bold("0", 40, Gold)
+            }
+            Column(Modifier.clip(Panel).background(Purple).clickable(onClick = redeem).padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🎁", fontSize = 28.sp)
+                Bold("Tukar\nPoin ›", 15, Color.White)
+            }
+        }
+    }
+    Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
+        WhiteCard {
+            Title("📊 Ringkasan Poin")
+            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    Triple("✅", "Poin dari\nTask", Color(0xFF1677F2)), Triple("📅", "Poin\nCheck-in", Color(0xFF1FB34A)),
+                    Triple("👥", "Poin\nReferral", Color(0xFFFF8A00)), Triple("🎁", "Poin\nEvent", Color(0xFF7B2FF0)),
+                ).forEach { (icon, label, color) ->
+                    Column(Modifier.weight(1f).fillMaxHeight()
+                        .background(Brush.verticalGradient(listOf(color.copy(alpha = .75f), color)), RoundedCornerShape(14.dp))
+                        .padding(vertical = 8.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(icon, fontSize = 24.sp)
+                        Text(label, color = Color.White, fontSize = 11.sp, textAlign = TextAlign.Center)
+                        Bold("0", 22, Color.White)
+                    }
+                }
+            }
+        }
+        WhiteCard { Title("📈 Grafik Poin 7 Hari Terakhir"); Chart() }
+        WhiteCard {
+            Title("🕘 Riwayat Poin")
+            Text("Belum ada transaksi.", color = Ink)
+        }
+        Column(Modifier.fillMaxWidth().background(Hero, Panel).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.art_chest), null, Modifier.width(150.dp))
+            Bold("Kumpulkan Poin Lebih Banyak!", 17, Gold)
+            Text("Selesaikan Task dan ikuti bonus menarik!", color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Button(bonus, colors = ButtonDefaults.buttonColors(Gold, Ink)) { Text("Lihat Bonus ›") }
+        }
+    }
+}
+
+@Composable
+private fun Title(text: String) = Box(Modifier.fillMaxWidth()) { Bold(text) }
+
+/** Saldo harian; bernilai nol sampai ledger poin tersedia. */
+@Composable
+private fun Chart() {
+    val days = remember {
+        val format = SimpleDateFormat("EEE", Locale("id", "ID"))
+        format.timeZone = TimeZone.getTimeZone("Asia/Jakarta")
+        (6 downTo 0).map { format.format(Date(System.currentTimeMillis() - it * 86_400_000L)) }
+    }
+    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        val step = size.width / 7
+        val base = size.height - 8.dp.toPx()
+        for (i in 0..3) {
+            val y = base - i * (base - 8.dp.toPx()) / 3
+            drawLine(Color(0x22000000), Offset(0f, y), Offset(size.width, y))
+        }
+        drawLine(Color(0xFF1677F2), Offset(step / 2, base), Offset(size.width - step / 2, base), 3.dp.toPx())
+        for (i in 0..6) drawCircle(if (i == 6) Gold else Color(0xFF1677F2), 5.dp.toPx(), Offset(step * i + step / 2, base))
+    }
+    Row(Modifier.fillMaxWidth()) {
+        days.forEach { Text(it, Modifier.weight(1f), color = Ink, fontSize = 12.sp, textAlign = TextAlign.Center) }
+    }
+}
+
+@Composable
+fun BottomMenu(selected: Menu, onSelect: (Menu) -> Unit) =
+    Row(Modifier.fillMaxWidth().background(Page_).navigationBarsPadding().padding(6.dp), Arrangement.spacedBy(5.dp)) {
+        Menu.entries.forEach { m ->
+            val on = m == selected
+            val icon = when (m) {
+                Menu.HOME -> R.drawable.nav_home
+                Menu.BONUS -> R.drawable.nav_bonus
+                Menu.TASK -> R.drawable.nav_task
+                Menu.POIN -> R.drawable.nav_poin
+                Menu.PROFIL -> R.drawable.nav_profil
+            }
+            Column(
+                Modifier.weight(1f).clip(Panel)
+                    .background(if (on) Purple else Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E4FA))))
+                    .clickable { onSelect(m) }.padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(painterResource(icon), null, Modifier.size(36.dp))
+                Text(m.label, color = if (on) Color.White else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+    }

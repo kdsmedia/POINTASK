@@ -53,20 +53,7 @@ private fun Main() {
     Scaffold(
         containerColor = Page_,
         contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                Menu.entries.forEach { m ->
-                    NavigationBarItem(
-                        selected = m == tab,
-                        onClick = { tab = m; sub = null },
-                        icon = { NavIcon(m.glyph, if (m == tab) Brand else Color(0xFF8A88A8), Modifier.size(26.dp)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedTextColor = Brand, indicatorColor = Page_),
-                        label = { Text(m.label, fontSize = 12.sp, maxLines = 1) },
-                    )
-                }
-            }
-        },
+        bottomBar = { BottomMenu(tab) { tab = it; sub = null } },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), Alignment.TopCenter) {
             key(tab, sub) {
