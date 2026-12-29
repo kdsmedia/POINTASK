@@ -7,6 +7,7 @@ plugins {
 
 val admobAppId = System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-6881903056221433~4593038313"
 val admobBannerId = System.getenv("ADMOB_BANNER_ID") ?: "ca-app-pub-6881903056221433/8069248895"
+val admobRewardId = System.getenv("ADMOB_REWARD_ID") ?: "ca-app-pub-6881903056221433/8277966603"
 
 android {
     namespace = "com.altomedia.pointask"
@@ -14,11 +15,12 @@ android {
     defaultConfig {
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "BANNER_ID", "\"$admobBannerId\"")
+        buildConfigField("String", "REWARD_ID", "\"$admobRewardId\"")
         applicationId = "com.altomedia.pointask"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.22.14"
+        versionName = "0.22.15"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")

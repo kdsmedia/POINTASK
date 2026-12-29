@@ -20,7 +20,7 @@
         ".validate": "newData.hasChildren(['name','photo','points'])",
         "name": { ".validate": "newData.isString() && newData.val().length <= 80" },
         "photo": { ".validate": "newData.isString() && newData.val().length <= 2048" },
-        "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && (newData.val() === root.child('users').child(auth.uid).child('points').val() || (!root.child('users').child(auth.uid).child('points').exists() && newData.val() === 0))" },
+        "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && (newData.val() === root.child('users').child(auth.uid).child('rewards').child('points').val() || newData.val() === root.child('users').child(auth.uid).child('points').val() || ((!root.child('users').child(auth.uid).child('rewards').child('points').exists() && !root.child('users').child(auth.uid).child('points').exists()) && newData.val() === 0))" },
         "$other": { ".validate": false }
       }
     },
@@ -50,6 +50,16 @@
           "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
           "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
           "updatedAt": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "rewards": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['points','watchDay','watchCount','lastCheckin','checkinCount'])",
+          "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() === 50) || (data.exists() && newData.val() === data.val() + 50))" },
+          "watchDay": { ".validate": "newData.isString()" },
+          "watchCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
+          "lastCheckin": { ".validate": "newData.isString()" },
+          "checkinCount": { ".validate": "newData.isNumber() && newData.val() >= 0" },
           "$other": { ".validate": false }
         }
       }

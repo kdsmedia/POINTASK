@@ -67,7 +67,8 @@ fun LeaderboardSync(user: FirebaseUser) {
                 val photo = snap.child("profile/photo").getValue(String::class.java)
                     ?.takeIf { it.isNotEmpty() }
                     ?: user.photoUrl?.toString().orEmpty()
-                val points = (snap.child("points").value as? Number)?.toLong() ?: 0L
+                val points = (snap.child("rewards/points").value as? Number)?.toLong()
+                    ?: (snap.child("points").value as? Number)?.toLong() ?: 0L
                 publicRef.setValue(
                     mapOf(
                         "name" to name.take(80),

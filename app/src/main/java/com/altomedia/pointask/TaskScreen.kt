@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +70,9 @@ fun TaskScreen(back: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf("") }
     var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
-    val admin = rememberUser()?.email == ADMIN
+    val user = rememberUser()
+    val admin = user?.email == ADMIN
+    val rewardState = rememberRewardState(user?.uid)
 
     LaunchedEffect(filter) { visibleCount = PAGE_SIZE }
 
@@ -97,7 +100,7 @@ fun TaskScreen(back: () -> Unit) {
         Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(6.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Image(painterResource(R.drawable.art_trophy), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
-            listOf("Total Poin" to "0", "Selesai" to "0").forEach { (label, value) ->
+            listOf("Total Poin" to Rewards.formatPoints(rewardState.points), "Selesai" to "0").forEach { (label, value) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Bold(label, 11, Color.White); Bold(value, 22, Gold)
                 }
@@ -116,6 +119,7 @@ fun TaskScreen(back: () -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 7.dp)) { Bold(label, 12, if (on) Color.White else Ink) }
             }
         }
+        DailyWatchCard { dialog = it }
         val filtered = remember(tasks, filter) {
             tasks.orEmpty().filter {
                 filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game"))
@@ -156,7 +160,9 @@ fun TaskScreen(back: () -> Unit) {
                         }
                         if (intent == null) dialog = "Tautan tugas ini belum tersedia."
                         else runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
-                    }, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
+                    }, Modifier.height(30.dp)
+                        .shadow(7.dp, RoundedCornerShape(20.dp), spotColor = Brand.copy(alpha = .65f), ambientColor = Violet.copy(alpha = .3f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
                         Text(if (task.category == "share") "Bagikan" else "Mulai", fontSize = 12.sp)
                     }
                 }
@@ -173,7 +179,7 @@ fun TaskScreen(back: () -> Unit) {
                 )
             }
         }
-        Text("Pencatatan poin belum aktif. Tugas yang dibuka saat ini belum menambah saldo.", color = Ink, fontSize = 11.sp)
+        Text("Poin dari iklan reward masuk otomatis setelah iklan selesai ditonton.", color = Ink, fontSize = 11.sp)
         Row(Modifier.fillMaxWidth().background(Hero, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.7f).height(50.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 13, Gold) }

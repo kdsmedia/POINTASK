@@ -40,10 +40,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
         Column(Modifier.padding(10.dp)) {
             WhiteCard {
                 when (current) {
-                    Sub.CHECKIN -> {
-                        Art(R.drawable.art_calendar, 100.dp)
-                        Headline("Check-in Harian", "+ ${PointRules.DAILY_CHECKIN} poin setiap hari")
-                    }
+                    Sub.CHECKIN -> CheckInContent()
                     Sub.REFERRAL -> {
                         Art(R.drawable.art_gifts, 130.dp)
                         Headline("Undang Teman\nDapatkan ${PointRules.REFERRAL_BONUS} Poin",

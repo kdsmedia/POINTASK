@@ -37,6 +37,7 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
 
 @Composable
 fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
+    val rewardState = rememberRewardState(rememberUser()?.uid)
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackButton(back, Modifier.size(40.dp))
@@ -51,7 +52,7 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
             Image(painterResource(R.drawable.art_coins), null, Modifier.weight(.8f).height(64.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Bold("Saldo Poin Anda", 12, Color.White)
-                Bold("0", 30, Gold)
+                Bold(Rewards.formatPoints(rewardState.points), 30, Gold)
             }
             RedeemButton(onClick = redeem)
         }

@@ -104,10 +104,10 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                 snap.child("profile/whatsapp").getValue(String::class.java)?.let { phone = it }
                 payout = snap.child("payout").toPayoutAccount()
                 numbers = ProfileNumbers(
-                    points = snap.number("points"),
+                    points = if (snap.child("rewards/points").exists()) snap.number("rewards/points") else snap.number("points"),
                     tasks = snap.number("stats/tasksDone"),
                     referrals = snap.child("referrals").childrenCount,
-                    checkins = snap.child("checkins").childrenCount,
+                    checkins = if (snap.child("rewards/checkinCount").exists()) snap.number("rewards/checkinCount") else snap.child("checkins").childrenCount,
                     redeemed = snap.child("redemptions").childrenCount,
                     unread = snap.child("notifications").children.count { it.child("read").value != true }.toLong(),
                 )

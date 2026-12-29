@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -85,6 +86,7 @@ private fun BonusCard(title: String, body: String, art: Int, action: String, onC
                 painterResource(R.drawable.btn_lets_go),
                 contentDescription = action,
                 modifier = Modifier.height(30.dp).aspectRatio(551f / 172f)
+                    .shadow(8.dp, ActionShape, spotColor = Gold.copy(alpha = .7f), ambientColor = Violet.copy(alpha = .35f))
                     .clip(ActionShape).clickable(onClick = onClick),
                 contentScale = ContentScale.Fit,
             )

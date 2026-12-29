@@ -2,6 +2,7 @@ package com.altomedia.pointask
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -30,8 +32,9 @@ private fun Bold(text: String, size: Int = 15, color: Color = Ink) =
 @Composable
 private fun Pill(text: String, color: Color, content: Color = Color.White, onClick: () -> Unit) =
     Box(
-        Modifier.clip(CircleShape).background(color).clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+        Modifier.shadow(8.dp, CircleShape, spotColor = color.copy(alpha = .7f), ambientColor = color.copy(alpha = .35f))
+            .clip(CircleShape).background(color).border(1.dp, Color.White.copy(alpha = .3f), CircleShape)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp),
     ) { Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1) }
 
 @Composable
@@ -62,6 +65,7 @@ private fun latestTasks(): List<Task> {
 fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
     val user = rememberUser()
     val tasks = latestTasks()
+    val rewardState = rememberRewardState(user?.uid)
     var notice by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
@@ -82,7 +86,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Bold("Saldo Poin", 11, Color.White)
-                Bold("0", 26, Color.White)
+                Bold(Rewards.formatPoints(rewardState.points), 26, Color.White)
                 Pill("Lihat Detail ›", Gold, Ink) { go(Menu.POIN) }
             }
         }
