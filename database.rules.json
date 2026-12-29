@@ -42,7 +42,7 @@
         "uid": { ".validate": "newData.val() === auth.uid" },
         "accountKey": { ".validate": "newData.isString() && newData.val() === $key && newData.val().matches(/^[a-z0-9_]+$/)" },
         "method": { ".validate": "newData.isString() && newData.val().matches(/^(bank|ovo|gopay|dana|linkaja)$/)" },
-        "bank": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "bank": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().length > 0 && newData.val().length <= 50) || (newData.parent().child('method').val() !== 'bank' && newData.val() === ''))" },
         "number": { ".validate": "newData.isString() && ((newData.parent().child('method').val() === 'bank' && newData.val().matches(/^[0-9]{6,20}$/)) || (newData.parent().child('method').val() !== 'bank' && newData.val().matches(/^\\+628[0-9]{7,12}$/)))" },
         "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
         "createdAt": { ".validate": "newData.val() === now" },
