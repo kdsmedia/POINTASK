@@ -13,8 +13,19 @@ fun payoutAccountKey(method: String, bank: String, number: String): String {
     val methodPart = method.lowercase(Locale.ROOT).filter { it in 'a'..'z' || it in '0'..'9' }
     val bankSlug = bank.lowercase(Locale.ROOT).filter { it in 'a'..'z' || it in '0'..'9' }
     val bankPart = bankSlug.removePrefix("bank").ifBlank { bankSlug.ifBlank { "bank" } }
-    val numberPart = number.filter(Char::isDigit)
+    val numberPart = canonicalPayoutNumber(method, number).filter(Char::isDigit)
     return "${methodPart}_${bankPart}_$numberPart"
+}
+
+fun canonicalPayoutNumber(method: String, number: String): String {
+    val digits = number.filter(Char::isDigit)
+    if (method.lowercase(Locale.ROOT) == "bank") return digits
+    val local = when {
+        digits.startsWith("62") -> digits.drop(2)
+        digits.startsWith("0") -> digits.drop(1)
+        else -> digits
+    }
+    return "+62$local"
 }
 
 object PayoutStore {
@@ -33,6 +44,7 @@ object PayoutStore {
         onResult: (ClaimResult) -> Unit,
     ) {
         val key = payoutAccountKey(method.key, bank, number)
+        val indexNumber = canonicalPayoutNumber(method.key, number)
         val ref = FirebaseDatabase.getInstance().getReference("payoutAccounts/$key")
         var duplicate = false
         ref.runTransaction(object : Transaction.Handler {
@@ -47,7 +59,7 @@ object PayoutStore {
                     "accountKey" to key,
                     "method" to method.key,
                     "bank" to bank,
-                    "number" to number,
+                    "number" to indexNumber,
                     "name" to name,
                     "createdAt" to ServerValue.TIMESTAMP,
                     "updatedAt" to ServerValue.TIMESTAMP,
