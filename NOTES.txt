@@ -1,5 +1,5 @@
-• Posisi dan ukuran robot popup dirapikan: duduk di atas ledge, tidak terpotong
-• Ledge glossy, bayangan, glow, dan sparkles diselaraskan
-• Judul popup diberi ruang agar tidak tertutup robot
-• Teks "Iklan" pada banner dihapus; pull-to-refresh tetap ada
+• Tombol ⚙️ di header Profil, di samping lonceng
+• Popup Pengaturan: About, Privacy, Disclaimer, Contact, Periksa Pembaruan, Versi Aplikasi
+• Pemeriksaan pembaruan manual menampilkan hasil dan dialog update
+• Robot popup, teks "Iklan" yang dihapus, dan pull-to-refresh tetap
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume

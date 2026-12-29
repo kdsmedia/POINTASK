@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 
 private const val CONTACT = "altomediaindonesia@gmail.com"
 
-private enum class Page(val title: String, val body: String) {
+enum class Page(val title: String, val body: String) {
     ABOUT("About", "PoinTask adalah aplikasi tugas dan poin buatan ALTOMEDIA.\n\nComplete Tasks. Earn Points."),
     PRIVACY("Privacy Policy",
         "Saat Anda login, PoinTask menerima nama, email, dan foto akun Google Anda. Nomor WhatsApp Anda isi sendiri. " +

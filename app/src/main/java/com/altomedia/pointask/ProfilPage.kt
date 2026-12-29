@@ -14,9 +14,14 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -86,6 +91,10 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateMessage by remember { mutableStateOf("") }
+    var release by remember { mutableStateOf<Release?>(null) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     DisposableEffect(userRef) {
@@ -123,7 +132,12 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         Box(Modifier.fillMaxWidth().clip(HeaderShape)) {
             ProfileHeaderBackground(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                ProfilTopBar(back = back, unread = numbers.unread) { info = "Notifikasi" to "Belum ada notifikasi." }
+                ProfilTopBar(
+                    back = back,
+                    unread = numbers.unread,
+                    bell = { info = "Notifikasi" to "Belum ada notifikasi." },
+                    onSettings = { settings = true },
+                )
                 HeroCard(
                     user = user,
                     name = name,
@@ -218,6 +232,43 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
             cancelText = null,
         ) { Text(body) }
     }
+    if (settings) SettingsDialog(
+        checking = checkingUpdate,
+        message = updateMessage,
+        version = "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+        onClose = { settings = false },
+        onAbout = { settings = false; info = Page.ABOUT.title to Page.ABOUT.body },
+        onPrivacy = { settings = false; info = Page.PRIVACY.title to Page.PRIVACY.body },
+        onDisclaimer = { settings = false; info = Page.DISCLAIMER.title to Page.DISCLAIMER.body },
+        onContact = { settings = false; contact(context) },
+        onCheckUpdate = {
+            if (!checkingUpdate) {
+                if (!BuildConfig.OTA) {
+                    settings = false
+                    openStore(context)
+                } else {
+                    checkingUpdate = true
+                    updateMessage = ""
+                    scope.launch {
+                        latestRelease()
+                            .onSuccess {
+                                if (it.code > BuildConfig.VERSION_CODE) {
+                                    settings = false
+                                    release = it
+                                } else {
+                                    updateMessage = "Aplikasi sudah versi terbaru."
+                                }
+                            }
+                            .onFailure {
+                                updateMessage = "Gagal memeriksa pembaruan: ${it.message ?: "tidak diketahui"}"
+                            }
+                        checkingUpdate = false
+                    }
+                }
+            }
+        },
+    )
+    release?.let { UpdateDialog(it) { release = null } }
     if (help) PointaskDialog(
         title = "Bantuan & Dukungan",
         confirmText = "Email",
@@ -235,26 +286,129 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
 }
 
 @Composable
-private fun ProfilTopBar(back: () -> Unit, unread: Long, bell: () -> Unit) {
+private fun ProfilTopBar(back: () -> Unit, unread: Long, bell: () -> Unit, onSettings: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp).height(36.dp),
         contentAlignment = Alignment.Center,
     ) {
         BackButton(back, Modifier.align(Alignment.CenterStart).size(36.dp))
         Text("Profil", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Box(Modifier.align(Alignment.CenterEnd).size(34.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(26.dp))
-            if (unread > 0) Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(15.dp)
-                    .clip(CircleShape).background(Color(0xFFE53935)).border(1.5.dp, Color.White, CircleShape),
+        Row(
+            Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Box(
+                Modifier.size(34.dp).clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    if (unread > 9) "9+" else unread.toString(), color = Color.White,
-                    fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = "Pengaturan",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
                 )
             }
+            Box(Modifier.size(34.dp).clickable(onClick = bell), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(26.dp))
+                if (unread > 0) Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(15.dp)
+                        .clip(CircleShape).background(Color(0xFFE53935)).border(1.5.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (unread > 9) "9+" else unread.toString(), color = Color.White,
+                        fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    checking: Boolean,
+    message: String,
+    version: String,
+    onClose: () -> Unit,
+    onAbout: () -> Unit,
+    onPrivacy: () -> Unit,
+    onDisclaimer: () -> Unit,
+    onContact: () -> Unit,
+    onCheckUpdate: () -> Unit,
+) {
+    PointaskDialog(
+        title = "Pengaturan",
+        confirmText = "Tutup",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = null,
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SettingsRow(Icons.Filled.Info, "About", "Tentang PoinTask", onAbout)
+            SettingsRow(Icons.Filled.Lock, "Privacy", "Kebijakan privasi", onPrivacy)
+            SettingsRow(Icons.Filled.Warning, "Disclaimer", "Ketentuan penggunaan poin", onDisclaimer)
+            SettingsRow(Icons.Filled.Email, "Contact", "Hubungi tim support", onContact)
+            SettingsRow(
+                Icons.Filled.Refresh,
+                if (checking) "Memeriksa pembaruan..." else "Periksa Pembaruan",
+                "Cek versi terbaru aplikasi",
+                onCheckUpdate,
+                enabled = !checking,
+            )
+            if (checking) LinearProgressIndicator(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp),
+                color = PointaskBlue,
+                trackColor = Color(0xFFCBE6FF),
+            )
+            if (message.isNotEmpty()) Text(
+                message,
+                color = if (message.startsWith("Gagal")) Color(0xFFC62828) else Muted,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+            HorizontalDivider(Modifier.padding(horizontal = 2.dp, vertical = 2.dp), color = DividerColor)
+            SettingsRow(Icons.Filled.Info, "Versi Aplikasi", version)
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .then(
+                if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick)
+                else Modifier
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(30.dp).clip(CircleShape).background(PointaskBlue.copy(alpha = .1f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = PointaskBlue.copy(alpha = if (enabled) 1f else .45f), modifier = Modifier.size(17.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Text(
+                title, color = Ink.copy(alpha = if (enabled) 1f else .55f),
+                fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+            )
+            Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onClick != null) Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+            tint = Ink.copy(alpha = if (enabled) .55f else .25f),
+            modifier = Modifier.size(17.dp),
+        )
     }
 }
 
