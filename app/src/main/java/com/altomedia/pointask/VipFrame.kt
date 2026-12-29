@@ -4,7 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -45,6 +45,17 @@ fun vipFrameForLevel(level: Int): Int = when (level) {
     3 -> R.drawable.vip3
     2 -> R.drawable.vip2
     else -> R.drawable.vip1
+}
+
+/** Pusat lubang foto dan jari-jari lingkaran foto, sebagai pecahan dari ukuran bingkai. */
+internal data class VipHole(val cx: Float, val cy: Float, val radius: Float)
+
+internal fun vipHoleForLevel(level: Int): VipHole = when (level) {
+    5 -> VipHole(.5451f, .5479f, .28f)
+    4 -> VipHole(.4988f, .5140f, .28f)
+    3 -> VipHole(.4997f, .5089f, .28f)
+    2 -> VipHole(.5039f, .4885f, .28f)
+    else -> VipHole(.4999f, .5093f, .28f)
 }
 
 /** Mengikuti badge yang sama dengan papan peringkat: peringkat 1 = VIP 5, dst. */
@@ -89,9 +100,13 @@ fun VipPhotoFrame(
     modifier: Modifier = Modifier,
 ) {
     val empty = photo == null || (photo is String && photo.isBlank())
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    val hole = vipHoleForLevel(level)
+    val diameter = size * (hole.radius * 2f)
+    Box(modifier.size(size)) {
         Box(
-            Modifier.fillMaxSize().padding(size * .22f).clip(CircleShape).background(Color(0xFF2438B8)),
+            Modifier
+                .offset(x = size * hole.cx - diameter / 2, y = size * hole.cy - diameter / 2)
+                .size(diameter).clip(CircleShape).background(Color(0xFF2438B8)),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

@@ -39,14 +39,6 @@ private data class RankUser(
     val points: Long,
 )
 
-private fun frameForRank(rank: Int): Int = when (rank) {
-    1 -> R.drawable.vip5
-    2 -> R.drawable.vip4
-    3 -> R.drawable.vip3
-    4 -> R.drawable.vip2
-    else -> R.drawable.vip1
-}
-
 private fun Long.pointText() = "${NumberFormat.getIntegerInstance(Locale("id", "ID")).format(this)} poin"
 
 /**
@@ -190,7 +182,7 @@ private fun RowScope.PodiumSlot(user: RankUser?, rank: Int, modifier: Modifier) 
             fontSize = if (first) 24.sp else 20.sp,
         )
         Spacer(Modifier.height(2.dp))
-        ProfileFrame(user?.photo, frameForRank(rank), if (first) 104.dp else 82.dp)
+        ProfileFrame(user?.photo, vipLevelForRank(rank), if (first) 104.dp else 82.dp)
         Spacer(Modifier.height(3.dp))
         Text(
             user?.name?.takeIf { it.isNotBlank() } ?: "Belum ada",
@@ -217,7 +209,7 @@ private fun RankRow(user: RankUser, rank: Int, isMe: Boolean) {
             "$rank", Modifier.width(26.dp), color = Brand, fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
         )
-        ProfileFrame(user.photo, frameForRank(rank), 48.dp)
+        ProfileFrame(user.photo, vipLevelForRank(rank), 48.dp)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -233,10 +225,14 @@ private fun RankRow(user: RankUser, rank: Int, isMe: Boolean) {
 }
 
 @Composable
-private fun ProfileFrame(photo: String?, frame: Int, size: Dp) {
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+private fun ProfileFrame(photo: String?, level: Int, size: Dp) {
+    val hole = vipHoleForLevel(level)
+    val diameter = size * (hole.radius * 2f)
+    Box(Modifier.size(size)) {
         Box(
-            Modifier.fillMaxSize().padding(size * 0.24f).clip(CircleShape).background(Color.White),
+            Modifier
+                .offset(x = size * hole.cx - diameter / 2, y = size * hole.cy - diameter / 2)
+                .size(diameter).clip(CircleShape).background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
@@ -248,7 +244,7 @@ private fun ProfileFrame(photo: String?, frame: Int, size: Dp) {
             if (photo.isNullOrBlank()) Text("👤", fontSize = (size.value * .22f).sp, color = Brand)
         }
         Image(
-            painterResource(frame), null,
+            painterResource(vipFrameForLevel(level)), null,
             Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
         )
