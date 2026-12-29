@@ -1,4 +1,4 @@
+• Tarik layar dari atas untuk refresh di semua halaman utama dan subhalaman
 • Tombol kembali di semua header memakai gambar tombol 3D dari pengguna
-• ID AdMob produksi terpasang (App ID + Banner ID ALTOMEDIA)
-• Blok kartu di semua halaman dipadatkan; lebar tetap dan fitur tidak berubah
+• ID AdMob produksi terpasang; blok halaman tetap ringkas
 • OTA: manifest segar + multi-server, verifikasi sha256, cek saat resume

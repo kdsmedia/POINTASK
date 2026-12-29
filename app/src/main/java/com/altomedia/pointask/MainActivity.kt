@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,10 +47,14 @@ fun PoinTaskApp() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Main() {
     var tab by rememberSaveable { mutableStateOf(Menu.HOME) }
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     BackHandler(sub != null || tab != Menu.HOME) { if (sub != null) sub = null else tab = Menu.HOME }
 
     Scaffold(
@@ -62,8 +68,23 @@ private fun Main() {
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), Alignment.TopCenter) {
             key(tab, sub) {
-                Column(Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
-                    Screen(tab, sub, open = { sub = it }, go = { tab = it; sub = null }, back = { sub = null })
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        if (!refreshing) {
+                            refreshing = true
+                            refreshKey++
+                            scope.launch { delay(900); refreshing = false }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    key(refreshKey) {
+                        Column(Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Screen(tab, sub, open = { sub = it }, go = { tab = it; sub = null }, back = { sub = null })
+                        }
+                    }
                 }
             }
         }
