@@ -43,6 +43,7 @@ fun ProfileScreen() {
         } else {
             Page.entries.forEach { Item(it.title) { open = it } }
             Item("Contact") { contact(context) }
+            CheckUpdateButton { rate(context) }
             Item("Beri rating di Play Store") { rate(context) }
             Text("Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                 style = MaterialTheme.typography.bodySmall)

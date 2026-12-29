@@ -1,0 +1,3 @@
+• Tombol Periksa Pembaruan di menu Profil
+• Unduhan pembaruan langsung di aplikasi dengan bar progres
+• Catatan pembaruan ditampilkan di popup

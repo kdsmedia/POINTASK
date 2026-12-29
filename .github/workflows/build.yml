@@ -39,7 +39,7 @@ jobs:
           rm -f ALTOMEDIA/*.apk ALTOMEDIA/*.aab
           cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/PoinTask-$V.apk
           cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/PoinTask-$V.aab
-          printf '{"versionCode": %s, "versionName": "%s", "file": "PoinTask-%s.apk"}\n' "$GITHUB_RUN_NUMBER" "$V" "$V" > ALTOMEDIA/version.json
+          V="$V" python3 -c 'import json,os; v=os.environ["V"]; json.dump({"versionCode": int(os.environ["GITHUB_RUN_NUMBER"]), "versionName": v, "file": "PoinTask-"+v+".apk", "notes": open("NOTES.txt", encoding="utf-8").read().strip()}, open("ALTOMEDIA/version.json", "w"), ensure_ascii=False)'
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add ALTOMEDIA

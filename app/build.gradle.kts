@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.12.0"
+        versionName = "0.13.0"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")
@@ -24,6 +24,8 @@ android {
             keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
+    // Izin pasang APK hanya untuk build di luar Play Store.
+    if (System.getenv("OTA") != "false") sourceSets.getByName("release").manifest.srcFile("src/ota/AndroidManifest.xml")
     buildTypes { release { signingConfig = signingConfigs.findByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
