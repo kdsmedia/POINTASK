@@ -31,18 +31,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun PoinTaskApp() {
     var splash by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(1500); splash = false }
+    LaunchedEffect(Unit) { delay(1900); splash = false }
     val user = rememberUser()
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
         if (!splash) UpdatePopup()
         when {
-            splash -> Backdrop {
-                Spacer(Modifier.height(60.dp))
-                Art(R.drawable.art_logo, 240.dp)
-                Art(R.drawable.art_gift, 260.dp)
-                LinearProgressIndicator(Modifier.fillMaxWidth(.6f), color = Gold)
-            }
+            splash -> SplashScreen(1800)
             user == null -> LoginScreen()
             else -> Main()
         }
