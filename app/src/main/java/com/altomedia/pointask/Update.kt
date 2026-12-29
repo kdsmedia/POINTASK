@@ -28,8 +28,8 @@ import java.security.MessageDigest
 private data class ManifestSource(val url: String, val accept: String)
 
 private val MANIFEST_SOURCES = listOf(
-    ManifestSource("https://raw.githubusercontent.com/kdsmedia/POINTASK/main/ALTOMEDIA/version.json", "*/*"),
     ManifestSource("https://api.github.com/repos/kdsmedia/POINTASK/contents/ALTOMEDIA/version.json?ref=main", "application/vnd.github.raw"),
+    ManifestSource("https://raw.githubusercontent.com/kdsmedia/POINTASK/main/ALTOMEDIA/version.json", "*/*"),
     ManifestSource("https://github.com/kdsmedia/POINTASK/raw/main/ALTOMEDIA/version.json", "*/*"),
     ManifestSource("https://cdn.jsdelivr.net/gh/kdsmedia/POINTASK@main/ALTOMEDIA/version.json", "*/*"),
     ManifestSource("https://raw.githack.com/kdsmedia/POINTASK/main/ALTOMEDIA/version.json", "*/*"),

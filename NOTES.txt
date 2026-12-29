@@ -1,4 +1,4 @@
-• OTA: manifest lewat GitHub API (bebas cache) + 4 server cadangan
+• OTA: manifest diambil dari GitHub API (selalu segar), lalu 4 server cadangan
 • OTA: cek saat aplikasi dibuka/di-resume, verifikasi sha256, panduan izin pemasangan
 • Tombol periksa pembaruan di Bantuan & Dukungan
 • Halaman Profil sesuai desain
