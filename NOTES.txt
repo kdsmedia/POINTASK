@@ -1,6 +1,4 @@
 • Lucky Box aktif dengan 9 kotak dan 13 kemungkinan hadiah
 • Hadiah poin dan riwayat Lucky Box tersimpan lokal di perangkat
-• 6 kotak memakai rewarded video dan 3 kotak bisa dibuka langsung
-• Posisi kotak beriklan diacak setiap sesi baru
 • Animasi pembukaan kotak dan dialog hadiah
 • Banner AdMob di atas dan bawah halaman Lucky Box
