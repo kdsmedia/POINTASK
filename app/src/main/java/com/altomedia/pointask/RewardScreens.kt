@@ -1,5 +1,10 @@
 package com.altomedia.pointask
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,11 +17,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.YearMonth
@@ -32,10 +40,14 @@ fun CheckInContent() {
     var message by remember { mutableStateOf("") }
     var claiming by remember { mutableStateOf(false) }
     var today by remember { mutableStateOf(Rewards.today()) }
+    var clockReady by remember { mutableStateOf(false) }
+    var rewardPopup by remember { mutableStateOf<Rewards.ClaimResult.Success?>(null) }
 
     LaunchedEffect(Unit) {
         Rewards.startClock()
-        delay(1_000)
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!Rewards.isClockSynced() && System.currentTimeMillis() < deadline) delay(100)
+        clockReady = Rewards.isClockSynced()
         today = Rewards.today()
         while (true) {
             delay(60_000)
@@ -46,11 +58,15 @@ fun CheckInContent() {
     val checked = state.lastCheckin == today
     val checkedDates = if (state.lastCheckin.isBlank()) history else history + state.lastCheckin
     val totalCheckins = maxOf(state.checkinCount, checkedDates.size)
+    val claimedDays = Rewards.claimedStreakDays(state.lastCheckin, state.streakDay, today)
+    val nextDay = Rewards.claimableStreakDay(state.lastCheckin, state.streakDay, today)
+    val nextPoints = Rewards.checkinPoints(nextDay)
+    val broken = Rewards.streakBroken(state.lastCheckin, today)
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Art(R.drawable.art_calendar, 100.dp)
-        Headline("Check-in Harian", "Dapatkan ${PointRules.DAILY_CHECKIN} poin setiap hari. Reset pukul 00.00 WIB.")
-        CheckInCalendar(checkedDates = checkedDates, today = today)
+        Art(R.drawable.art_calendar, 92.dp)
+        Headline("Check-in 7 Hari", "Bonus makin besar setiap hari: 50 → 500 poin. Reset pukul 00.00 WIB.")
+        StreakBoard(claimedDays = claimedDays, todayDay = nextDay, checked = checked)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Poin Anda", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(Rewards.formatPoints(state.points), color = Brand, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
@@ -60,32 +76,46 @@ fun CheckInContent() {
             Text("${totalCheckins}x", color = Brand, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         }
         Text(
-            if (checked) "✅ Check-in hari ini sudah berhasil." else "Check-in hanya dapat dilakukan sekali setiap hari.",
-            color = if (checked) Color(0xFF178A3A) else PointaskMuted, fontSize = 11.sp,
+            text = when {
+                !clockReady -> "Menyinkronkan waktu server. Tunggu sebentar..."
+                checked -> "✅ Check-in hari ini selesai. Kembali besok untuk melanjutkan streak."
+                broken -> "⚠️ Satu hari terlewat. Streak dimulai lagi dari Hari 1."
+                else -> "Check-in sekali sehari. Jangan lewatkan agar bonus terus naik."
+            },
+            color = when {
+                checked -> Color(0xFF178A3A)
+                broken -> Color(0xFFB45309)
+                else -> PointaskMuted
+            },
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center,
         )
         GlowButton(
             text = when {
+                !clockReady -> "Menyinkronkan waktu..."
                 !state.loaded -> "Memuat data..."
                 claiming -> "Memproses..."
                 checked -> "Sudah Check-in Hari Ini"
-                else -> "Check-in Sekarang +${PointRules.DAILY_CHECKIN}"
+                else -> "Check-in Hari $nextDay • +${Rewards.formatPoints(nextPoints)} poin"
             },
-            enabled = state.loaded && !checked && !claiming,
+            enabled = state.loaded && clockReady && !checked && !claiming,
             loading = claiming,
             onClick = {
                 claiming = true
                 message = ""
                 Rewards.claimCheckIn { result ->
                     claiming = false
+                    today = Rewards.today()
                     message = when (result) {
                         is Rewards.ClaimResult.Success -> buildString {
-                            append("Berhasil! +${PointRules.DAILY_CHECKIN} poin. Total poin: ${Rewards.formatPoints(result.points)}.")
+                            append("Berhasil! +${Rewards.formatPoints(result.awarded)} poin (Hari ${result.day}). Total poin: ${Rewards.formatPoints(result.points)}.")
                             result.warning?.let { append(" ").append(it) }
                         }
-                        Rewards.ClaimResult.AlreadyCheckedIn -> "Anda sudah check-in hari ini. Reset berikutnya pukul 00.00 WIB."
+                        Rewards.ClaimResult.AlreadyCheckedIn -> "Anda sudah check-in hari ini. Streak berlanjut besok pukul 00.00 WIB."
                         Rewards.ClaimResult.WatchLimitReached -> "Batas klaim hari ini sudah tercapai."
                         is Rewards.ClaimResult.Error -> result.message
                     }
+                    if (result is Rewards.ClaimResult.Success) rewardPopup = result
                 }
             },
         )
@@ -99,6 +129,137 @@ fun CheckInContent() {
             },
             fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
         )
+        CheckInCalendar(checkedDates = checkedDates, today = today)
+    }
+
+    rewardPopup?.let { result ->
+        CheckinRewardDialog(result) { rewardPopup = null }
+    }
+}
+
+@Composable
+private fun StreakBoard(claimedDays: Int, todayDay: Int, checked: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFF7F9FF), Color(0xFFFFFBF2))))
+            .border(1.dp, Color(0x14000000), RoundedCornerShape(18.dp))
+            .padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Hadiah 7 Hari", Modifier.weight(1f), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("$claimedDays/${Rewards.CHECKIN_MAX_DAY} selesai", color = Brand, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        LinearProgressIndicator(
+            progress = { claimedDays / Rewards.CHECKIN_MAX_DAY.toFloat() },
+            modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
+            color = Color(0xFFFF9F1C),
+            trackColor = Color(0xFFFFE8C2),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..Rewards.CHECKIN_MAX_DAY).chunked(4).forEach { days ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    days.forEach { day ->
+                        StreakDayCard(
+                            day = day,
+                            claimed = day <= claimedDays,
+                            today = !checked && day == todayDay,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(4 - days.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakDayCard(day: Int, claimed: Boolean, today: Boolean, modifier: Modifier = Modifier) {
+    val points = Rewards.checkinPoints(day)
+    val background = when {
+        claimed -> Brush.linearGradient(listOf(Color(0xFF16A34A), Color(0xFF22C55E)))
+        today -> Brush.linearGradient(listOf(Color(0xFFFFC94A), Color(0xFFFF8A00)))
+        else -> Brush.linearGradient(listOf(Color.White, Color(0xFFF3F5FF)))
+    }
+    val foreground = if (claimed || today) Color.White else Ink
+    val secondary = if (claimed || today) Color.White.copy(alpha = .86f) else PointaskMuted
+    Column(
+        modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(14.dp))
+            .background(background)
+            .border(
+                1.dp,
+                when {
+                    today -> Color.White.copy(alpha = .85f)
+                    claimed -> Color.White.copy(alpha = .25f)
+                    else -> Color(0x12000000)
+                },
+                RoundedCornerShape(14.dp),
+            )
+            .padding(horizontal = 3.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(if (claimed) "✓" else "🎁", color = foreground, fontSize = 17.sp)
+        Text("Hari $day", color = foreground, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("+${Rewards.formatPoints(points)}", color = foreground, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(
+            when {
+                claimed -> "Selesai"
+                today -> "Hari ini"
+                else -> "Terkunci"
+            },
+            color = secondary, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CheckinRewardDialog(result: Rewards.ClaimResult.Success, onDismiss: () -> Unit) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    LaunchedEffect(Unit) {
+        delay(3_200)
+        visible = false
+        delay(220)
+        onDismiss()
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn() + scaleIn(initialScale = .72f),
+                exit = fadeOut() + scaleOut(targetScale = .82f),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth(.84f).clip(RoundedCornerShape(26.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFFF8E5), Color.White)))
+                        .border(1.dp, Color(0x33FFB300), RoundedCornerShape(26.dp))
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Text("🎉", fontSize = 40.sp)
+                    Text("Check-in Berhasil!", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Hari ${result.day} dari ${Rewards.CHECKIN_MAX_DAY}", color = Brand, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("+${Rewards.formatPoints(result.awarded)} poin", color = Color(0xFF178A3A), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Total poin: ${Rewards.formatPoints(result.points)}", color = PointaskMuted, fontSize = 11.sp)
+                    Text(
+                        if (result.day >= Rewards.CHECKIN_MAX_DAY) {
+                            "Siklus baru dimulai besok: +${Rewards.checkinPoints(1)} poin"
+                        } else {
+                            "Besok: +${Rewards.checkinPoints(result.day + 1)} poin"
+                        },
+                        color = Color(0xFF8A5A00), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    GlowButton("Lanjut", onClick = onDismiss)
+                }
+            }
+        }
     }
 }
 
@@ -181,7 +342,7 @@ private fun CheckInCalendar(checkedDates: Set<String>, today: String) {
             }
         }
         Text(
-            "Hijau = sudah check-in • ${PointRules.DAILY_CHECKIN} poin/hari • reset 00.00 WIB",
+            "Hijau = sudah check-in • Bonus harian 50–500 poin • reset 00.00 WIB",
             color = PointaskMuted, fontSize = 9.sp,
         )
     }

@@ -20,7 +20,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.22.25"
+        versionName = "0.22.26"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")
@@ -51,6 +51,7 @@ android {
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))

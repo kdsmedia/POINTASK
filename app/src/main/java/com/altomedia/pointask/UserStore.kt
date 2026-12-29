@@ -31,6 +31,8 @@ object UserStore {
                     "watchCount" to 0L,
                     "lastCheckin" to "",
                     "checkinCount" to 0L,
+                    "streakDay" to 0L,
+                    "lastCheckinPoints" to 0L,
                 )
             }
             if (!snap.child("stats").exists()) {

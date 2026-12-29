@@ -124,7 +124,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
             Image(painterResource(R.drawable.home_gift), null, Modifier.weight(.8f).height(62.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Bold("Check-in Harian!", 16, Color.White)
-                Bold("${PointRules.DAILY_CHECKIN} Poin setiap hari", 12, Gold)
+                Bold("Bonus 50–500 poin", 12, Gold)
                 Pill("Check-in Sekarang ›", Gold, Ink) { open(Sub.CHECKIN) }
             }
             Image(painterResource(R.drawable.home_calendar), null, Modifier.weight(.4f).height(62.dp), contentScale = ContentScale.Fit)

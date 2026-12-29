@@ -43,7 +43,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit) {
         Bold("Bonus", 22, Color.White)
     }
     Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
-        BonusCard("📅 Check-in Harian", "Check-in setiap hari dan dapatkan ${PointRules.DAILY_CHECKIN} poin.",
+        BonusCard("📅 Check-in 7 Hari", "Check-in 7 hari berturut-turut. Bonus 50–500 poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
         BonusCard("👥 Bonus Referral", "Ajak teman bergabung. ${PointRules.REFERRAL_BONUS} poin per teman, maksimal ${PointRules.MAX_REFERRALS} teman.",
             R.drawable.bonus_friends, "Mulai Referral ›", referral)

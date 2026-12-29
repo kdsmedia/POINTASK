@@ -16,6 +16,7 @@ import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
@@ -25,6 +26,7 @@ data class RewardState(
     val watchCount: Int = 0,
     val lastCheckin: String = "",
     val checkinCount: Int = 0,
+    val streakDay: Int = 0,
     val loaded: Boolean = false,
 ) {
     val watchCountToday: Int get() = if (watchDay == Rewards.today()) watchCount else 0
@@ -34,13 +36,22 @@ data class RewardState(
 object Rewards {
     const val DAILY_WATCH_LIMIT = 20
     const val WATCH_POINTS = 50L
+    const val CHECKIN_MAX_DAY = 7
+    val CHECKIN_BONUS = longArrayOf(50, 100, 150, 200, 250, 300, 500)
 
     private val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
     @Volatile private var serverTimeOffsetMs = 0L
     @Volatile private var clockStarted = false
+    @Volatile private var clockSynced = false
 
     sealed interface ClaimResult {
-        data class Success(val points: Long, val count: Int, val warning: String? = null) : ClaimResult
+        data class Success(
+            val points: Long,
+            val count: Int,
+            val day: Int = 0,
+            val awarded: Long = 0,
+            val warning: String? = null,
+        ) : ClaimResult
         data object AlreadyCheckedIn : ClaimResult
         data object WatchLimitReached : ClaimResult
         data class Error(val message: String) : ClaimResult
@@ -55,6 +66,7 @@ object Rewards {
                 .addValueEventListener(object : ValueEventListener {
                     override fun onDataChange(snapshot: DataSnapshot) {
                         serverTimeOffsetMs = (snapshot.value as? Number)?.toLong() ?: 0L
+                        clockSynced = true
                     }
 
                     override fun onCancelled(error: DatabaseError) = Unit
@@ -62,42 +74,91 @@ object Rewards {
         }
     }
 
+    fun isClockSynced(): Boolean = clockSynced
+
     fun wibDate(epochMillis: Long): String =
         Instant.ofEpochMilli(epochMillis).atZone(WIB).toLocalDate().toString()
 
     fun today(): String = wibDate(System.currentTimeMillis() + serverTimeOffsetMs)
+
+    fun checkinPoints(day: Int): Long = CHECKIN_BONUS[(day - 1).coerceIn(0, CHECKIN_MAX_DAY - 1)]
+
+    fun isYesterday(lastCheckin: String, today: String): Boolean =
+        runCatching { LocalDate.parse(lastCheckin).plusDays(1).toString() == today }.getOrDefault(false)
+
+    fun nextStreakDay(lastCheckin: String, streakDay: Int, today: String): Int {
+        if (lastCheckin == today) return 0
+        val yesterday = runCatching { LocalDate.parse(today).minusDays(1).toString() }.getOrNull() ?: return 1
+        return when {
+            lastCheckin == yesterday && streakDay in 1 until CHECKIN_MAX_DAY -> streakDay + 1
+            lastCheckin == yesterday && streakDay == CHECKIN_MAX_DAY -> 1
+            else -> 1
+        }
+    }
+
+    fun claimedStreakDays(lastCheckin: String, streakDay: Int, today: String): Int {
+        if (lastCheckin == today) return if (streakDay in 1..CHECKIN_MAX_DAY) streakDay else 1
+        val yesterday = runCatching { LocalDate.parse(today).minusDays(1).toString() }.getOrNull() ?: return 0
+        if (lastCheckin != yesterday) return 0
+        return if (streakDay == CHECKIN_MAX_DAY) 0 else streakDay.coerceIn(0, CHECKIN_MAX_DAY - 1)
+    }
+
+    fun claimableStreakDay(lastCheckin: String, streakDay: Int, today: String): Int =
+        if (lastCheckin == today) 0 else nextStreakDay(lastCheckin, streakDay, today)
+
+    fun streakBroken(lastCheckin: String, today: String): Boolean {
+        if (lastCheckin.isBlank() || lastCheckin == today) return false
+        return !isYesterday(lastCheckin, today)
+    }
 
     fun formatPoints(value: Long): String =
         NumberFormat.getIntegerInstance(Locale("id", "ID")).format(value)
 
     fun claimCheckIn(onResult: (ClaimResult) -> Unit) {
         var claimedDate = ""
+        var claimedDay = 0
         claim({ result ->
-            if (result is ClaimResult.Success) recordCheckIn(claimedDate, result, onResult)
+            if (result is ClaimResult.Success) recordCheckIn(claimedDate, claimedDay, result, onResult)
             else onResult(result)
         }) { current ->
             val date = today()
             claimedDate = date
-            if (current.text("lastCheckin") == date) {
-                ClaimResult.AlreadyCheckedIn
-            } else {
-                val points = current.long("points") + PointRules.DAILY_CHECKIN
-                val count = current.long("checkinCount").toInt() + 1
-                current.child("points").value = points
-                current.child("lastCheckin").value = date
-                current.child("checkinCount").value = count
-                if (current.text("watchDay").isBlank()) {
-                    current.child("watchDay").value = date
-                    current.child("watchCount").value = 0L
-                } else if (current.child("watchCount").value == null) {
-                    current.child("watchCount").value = 0L
+            val last = current.text("lastCheckin")
+            val future = last.isNotBlank() && runCatching {
+                LocalDate.parse(last).isAfter(LocalDate.parse(date))
+            }.getOrDefault(false)
+            when {
+                last == date -> ClaimResult.AlreadyCheckedIn
+                future -> ClaimResult.Error("Tanggal perangkat tidak valid.")
+                else -> {
+                    val day = nextStreakDay(last, current.long("streakDay").toInt(), date)
+                    val awarded = checkinPoints(day)
+                    val points = current.long("points") + awarded
+                    val count = current.long("checkinCount").toInt() + 1
+                    current.child("points").value = points
+                    current.child("lastCheckin").value = date
+                    current.child("checkinCount").value = count
+                    current.child("streakDay").value = day.toLong()
+                    current.child("lastCheckinPoints").value = awarded
+                    if (current.text("watchDay").isBlank()) {
+                        current.child("watchDay").value = date
+                        current.child("watchCount").value = 0L
+                    } else if (current.child("watchCount").value == null) {
+                        current.child("watchCount").value = 0L
+                    }
+                    claimedDay = day
+                    ClaimResult.Success(points, count, day, awarded)
                 }
-                ClaimResult.Success(points, count)
             }
         }
     }
 
-    private fun recordCheckIn(date: String, result: ClaimResult.Success, onResult: (ClaimResult) -> Unit) {
+    private fun recordCheckIn(
+        date: String,
+        day: Int,
+        result: ClaimResult.Success,
+        onResult: (ClaimResult) -> Unit,
+    ) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null || date.isBlank()) {
             onResult(result.copy(warning = "Riwayat detail belum tersimpan."))
@@ -105,13 +166,14 @@ object Rewards {
         }
         val updates = mapOf<String, Any>(
             "users/$uid/checkins/$date" to mapOf<String, Any>(
-                "points" to PointRules.DAILY_CHECKIN,
+                "points" to result.awarded,
+                "day" to day,
                 "at" to ServerValue.TIMESTAMP,
             ),
             "users/$uid/transactions/checkin-$date" to mapOf<String, Any>(
                 "type" to "checkin",
-                "points" to PointRules.DAILY_CHECKIN,
-                "day" to date,
+                "points" to result.awarded,
+                "day" to day,
                 "at" to ServerValue.TIMESTAMP,
             ),
         )
@@ -191,6 +253,7 @@ fun rememberRewardState(uid: String?): RewardState {
                         watchCount = (rewards.child("watchCount").value as? Number)?.toInt() ?: 0,
                         lastCheckin = rewards.child("lastCheckin").getValue(String::class.java).orEmpty(),
                         checkinCount = (rewards.child("checkinCount").value as? Number)?.toInt() ?: 0,
+                        streakDay = (rewards.child("streakDay").value as? Number)?.toInt() ?: 0,
                         loaded = true,
                     )
                 }

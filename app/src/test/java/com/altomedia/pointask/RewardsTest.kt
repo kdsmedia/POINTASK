@@ -12,4 +12,31 @@ class RewardsTest {
 
     @Test fun bonusCheckInTetapLimaPuluhPoin() =
         assertEquals(50L, PointRules.DAILY_CHECKIN)
+
+    @Test fun bonusTujuhHari() =
+        assertEquals(listOf(50L, 100L, 150L, 200L, 250L, 300L, 500L), Rewards.CHECKIN_BONUS.toList())
+
+    @Test fun streakMulaiDariHariSatu() =
+        assertEquals(1, Rewards.nextStreakDay("", 0, "2026-12-30"))
+
+    @Test fun streakBerlanjutJikaKemarinCheckIn() =
+        assertEquals(4, Rewards.nextStreakDay("2026-12-29", 3, "2026-12-30"))
+
+    @Test fun streakPutusJikaMelewatkanSehari() =
+        assertEquals(1, Rewards.nextStreakDay("2026-12-28", 3, "2026-12-30"))
+
+    @Test fun siklusBaruSetelahHariTujuh() =
+        assertEquals(1, Rewards.nextStreakDay("2026-12-29", 7, "2026-12-30"))
+
+    @Test fun hariYangSudahDiklaim() {
+        assertEquals(3, Rewards.claimedStreakDays("2026-12-29", 3, "2026-12-30"))
+        assertEquals(0, Rewards.claimedStreakDays("2026-12-29", 7, "2026-12-30"))
+        assertEquals(3, Rewards.claimedStreakDays("2026-12-30", 3, "2026-12-30"))
+        assertEquals(0, Rewards.claimedStreakDays("2026-12-28", 3, "2026-12-30"))
+    }
+
+    @Test fun poinSesuaiHari() {
+        assertEquals(50L, Rewards.checkinPoints(1))
+        assertEquals(500L, Rewards.checkinPoints(7))
+    }
 }
