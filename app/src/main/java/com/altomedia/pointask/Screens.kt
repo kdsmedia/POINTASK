@@ -56,16 +56,15 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
             AirdropScreen()
             return
         }
+        if (current == Sub.REFERRAL) {
+            ReferralScreen()
+            return
+        }
         Column(Modifier.padding(10.dp)) {
             WhiteCard {
                 when (current) {
                     Sub.CHECKIN -> CheckInContent()
-                    Sub.REFERRAL -> {
-                        Art(R.drawable.art_gifts, 130.dp)
-                        Headline("Undang Teman\nDapatkan ${PointRules.REFERRAL_BONUS} Poin",
-                            "Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.")
-                        ReferralContent()
-                    }
+                    Sub.REFERRAL -> Unit
                     Sub.REDEEM -> {
                         Art(R.drawable.art_prize, 140.dp)
                         Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")

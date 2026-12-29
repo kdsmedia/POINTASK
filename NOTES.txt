@@ -3,4 +3,5 @@
 • Pemenang mingguan, daftar peserta, dan riwayat undian
 • Tiga kartu Airdrop ditampilkan dalam satu baris
 • Banner AdMob di halaman Weekly Airdrop
+• Tampilan Bonus Referral dibuat lebih modern dan 3D
 • Lucky Box dan hadiah poin tetap aktif
