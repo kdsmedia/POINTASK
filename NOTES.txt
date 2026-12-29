@@ -1,5 +1,4 @@
-• Check-in harian kini memakai iklan reward AdMob dan memberi 50 poin setelah iklan selesai
-• Task harian tonton iklan: maksimal 20x per hari, 50 poin setiap tonton, progres tersimpan
-• Tombol hadiah memakai halo cahaya berlapis dan gradasi agar lebih terlihat
-• Poin tersimpan di users/{uid}/rewards dan tampil di Home, Poin, Profil, serta Ranking
-• database.rules.json diperbarui untuk node rewards dan sinkronisasi leaderboard
+• Pilihan BANK pada Informasi Rekening kini memakai dropdown daftar bank
+• Nama bank tidak lagi diisi manual, cukup pilih dari daftar yang tersedia
+• Bank lama yang sudah tersimpan tetap ditampilkan sebagai pilihan pertama
+• Pilihan bank tetap tersimpan dan dipakai otomatis saat penukaran poin

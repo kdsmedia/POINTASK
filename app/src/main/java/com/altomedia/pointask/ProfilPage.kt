@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -64,6 +65,12 @@ private val RowBlue = Color(0xFF2F6BFF)
 private val GoldBrown = Color(0xFF6B3D00)
 private val Muted = Color(0xFF6F6C8A)
 private val DividerColor = Color(0xFFE9E7F7)
+private val BankOptions = listOf(
+    "BCA", "BRI", "BNI", "Mandiri", "CIMB Niaga", "Permata", "Danamon", "BSI", "BTN", "BJB",
+    "Bank Mega", "OCBC", "Panin", "Maybank", "Bank Sinarmas", "Bank Jago", "SeaBank", "blu",
+    "Allo Bank", "Neo Bank", "Bank DKI", "Bank Jatim", "Bank Sumsel Babel", "Bank Kalsel",
+    "Bank Muamalat", "Bank BTPN", "Bank UOB", "Bank Bukopin", "Bank MNC", "Bank Commonwealth",
+)
 
 private data class ProfileNumbers(
     val points: Long = 0,
@@ -186,7 +193,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                     method != null && holder.isBlank() ->
                         error = "Nama pemilik rekening wajib diisi."
                     method != null && method.bank && bank.isBlank() ->
-                        error = "Nama bank wajib diisi."
+                        error = "Pilih bank terlebih dahulu."
                     method != null && method.bank && number.length !in 6..20 ->
                         error = "Nomor rekening harus 6–20 digit."
                     method != null && !method.bank && number.isEmpty() ->
@@ -256,11 +263,10 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
                 Text("Pilih jenis rekening untuk penukaran poin.", color = PointaskMuted, fontSize = 11.sp)
             } else {
                 if (method.bank) {
-                    OutlinedTextField(
-                        bankName, { bankName = it.take(50) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Nama Bank *") }, singleLine = true,
-                        colors = fieldColors,
-                    )
+                    val bankOptions = remember(bankName) {
+                        if (bankName.isBlank() || bankName in BankOptions) BankOptions else listOf(bankName) + BankOptions
+                    }
+                    BankDropdown(bankName, bankOptions) { bankName = it }
                 }
                 OutlinedTextField(
                     accountNumber,
@@ -612,6 +618,56 @@ private fun PayoutPicker(selected: String, onSelect: (PayoutMethod) -> Unit) {
                 Text(
                     method.label, color = if (on) Brand else Ink, fontSize = 9.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BankDropdown(selected: String, options: List<String>, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(4.dp)
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp)
+                .clip(shape)
+                .border(1.dp, if (expanded) PointaskBlue else Color(0xFF9CC8F0), shape)
+                .clickable { expanded = true }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    "Bank *", color = if (expanded) PointaskBlue else PointaskMuted,
+                    fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    selected.ifBlank { "Pilih bank" },
+                    color = if (selected.isBlank()) PointaskMuted else Ink,
+                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(Icons.Filled.ArrowDropDown, null, tint = PointaskBlue)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.widthIn(min = 220.dp, max = 320.dp),
+        ) {
+            options.forEach { bank ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            bank, fontSize = 13.sp,
+                            fontWeight = if (bank == selected) FontWeight.ExtraBold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = { onSelect(bank); expanded = false },
+                    trailingIcon = if (bank == selected) {
+                        { Icon(Icons.Filled.Check, null, tint = PointaskBlue, modifier = Modifier.size(17.dp)) }
+                    } else null,
                 )
             }
         }
