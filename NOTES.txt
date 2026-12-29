@@ -1,5 +1,5 @@
-• Foto profil memakai bingkai VIP sesuai badge peringkat pengguna
-• Bingkai VIP 1–5 tampil di halaman profil, bukan lagi lingkaran generik
-• Label VIP di profil mengikuti tingkat VIP yang sama dengan papan peringkat
-• Peringkat 1 = VIP 5, peringkat 2 = VIP 4, dan seterusnya
+• Foto profil diperbesar dan bingkai VIP disesuaikan
+• Area foto di dalam bingkai dibuat lebih lega
+• Teks VIP di samping foto dihapus karena level sudah tertera pada bingkai
+• Bingkai tetap mengikuti badge VIP 1–5 sesuai peringkat pengguna
 • Fitur lama tetap dipertahankan

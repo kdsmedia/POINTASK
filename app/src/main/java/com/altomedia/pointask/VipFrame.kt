@@ -91,7 +91,7 @@ fun VipPhotoFrame(
     val empty = photo == null || (photo is String && photo.isBlank())
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.fillMaxSize().padding(size * .24f).clip(CircleShape).background(Color(0xFF2438B8)),
+            Modifier.fillMaxSize().padding(size * .22f).clip(CircleShape).background(Color(0xFF2438B8)),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

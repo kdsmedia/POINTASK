@@ -540,7 +540,6 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
                     user.email.orEmpty(), color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                MemberVipPill(vipLevel)
             }
             Image(painterResource(R.drawable.prof_logo), null, Modifier.size(56.dp).padding(start = 2.dp))
         }
@@ -560,24 +559,7 @@ private fun HeroCard(user: FirebaseUser, name: String, numbers: ProfileNumbers, 
 
 @Composable
 private fun Avatar(photo: android.net.Uri?, vipLevel: Int) {
-    VipPhotoFrame(photo, vipLevel, 96.dp)
-}
-
-@Composable
-private fun MemberVipPill(vipLevel: Int) {
-    Row(
-        Modifier.clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFF6B2FD8), Color(0xFF9A5CFF))))
-            .border(1.dp, Color(0x66FFFFFF), CircleShape)
-            .padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(painterResource(R.drawable.art_crown), null, Modifier.size(16.dp))
-        Text(
-            "VIP $vipLevel", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-    }
+    VipPhotoFrame(photo, vipLevel, 112.dp)
 }
 
 @Composable
