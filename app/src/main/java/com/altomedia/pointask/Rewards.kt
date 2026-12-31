@@ -189,7 +189,11 @@ object Rewards {
     }
 
     fun claimWatch(onResult: (ClaimResult) -> Unit) {
-        claim(onResult) { current ->
+        var watchCount = 0
+        claim({ result ->
+            if (result is ClaimResult.Success) recordWatch(result, watchCount, onResult)
+            else onResult(result)
+        }) { current ->
             val today = today()
             var count = current.long("watchCount").toInt()
             if (current.text("watchDay") != today) count = 0
@@ -198,6 +202,7 @@ object Rewards {
             } else {
                 val points = current.long("points") + WATCH_POINTS
                 count += 1
+                watchCount = count
                 current.child("points").value = points
                 current.child("watchDay").value = today
                 current.child("watchCount").value = count.toLong()
@@ -206,6 +211,33 @@ object Rewards {
                 ClaimResult.Success(points, count)
             }
         }
+    }
+
+    private fun recordWatch(
+        result: ClaimResult.Success,
+        count: Int,
+        onResult: (ClaimResult) -> Unit,
+    ) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
+            onResult(result)
+            return
+        }
+        val today = today()
+        val record = mapOf(
+            "type" to "watch",
+            "points" to WATCH_POINTS,
+            "day" to today,
+            "count" to count,
+            "at" to ServerValue.TIMESTAMP,
+        )
+        FirebaseDatabase.getInstance().reference
+            .child("users/$uid/transactions/watch-$today-$count")
+            .setValue(record)
+            .addOnSuccessListener { onResult(result) }
+            .addOnFailureListener {
+                onResult(result.copy(warning = "Poin sudah masuk. Riwayat belum tersimpan."))
+            }
     }
 
     private fun claim(onResult: (ClaimResult) -> Unit, action: (MutableData) -> ClaimResult?) {

@@ -37,7 +37,13 @@ private fun Bold(text: String, size: Int = 16, color: Color = Ink) =
 
 @Composable
 fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
-    val rewardState = rememberRewardState(rememberUser()?.uid)
+    val user = rememberUser()
+    val rewardState = rememberRewardState(user?.uid)
+    val pointHistory = rememberPointHistory(user?.uid)
+    val totals = remember(pointHistory.rows) {
+        pointHistory.rows.groupBy { pointTransactionType(it.type) }
+            .mapValues { (_, rows) -> rows.sumOf { it.points } }
+    }
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackButton(back, Modifier.size(40.dp))
@@ -62,15 +68,18 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
             Title("📊 Ringkasan Poin")
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    Triple("✅", "Poin dari\nTask", Color(0xFF1677F2)), Triple("📅", "Poin\nCheck-in", Color(0xFF1FB34A)),
-                    Triple("👥", "Poin\nReferral", Color(0xFFFF8A00)), Triple("🎁", "Poin\nEvent", Color(0xFF7B2FF0)),
-                ).forEach { (icon, label, color) ->
+                    Triple("✅", "Poin dari\nTask", Color(0xFF1677F2)) to (totals["task"] ?: 0L),
+                    Triple("📅", "Poin\nCheck-in", Color(0xFF1FB34A)) to (totals["checkin"] ?: 0L),
+                    Triple("👥", "Poin\nReferral", Color(0xFFFF8A00)) to (totals["referral"] ?: 0L),
+                    Triple("🎁", "Poin\nEvent", Color(0xFF7B2FF0)) to (totals["event"] ?: 0L),
+                ).forEach { (item, total) ->
+                    val (icon, label, color) = item
                     Column(Modifier.weight(1f).fillMaxHeight()
                         .background(Brush.verticalGradient(listOf(color.copy(alpha = .75f), color)), RoundedCornerShape(13.dp))
                         .padding(vertical = 6.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(icon, fontSize = 18.sp)
                         Text(label, color = Color.White, fontSize = 9.5.sp, textAlign = TextAlign.Center)
-                        Bold("0", 18, Color.White)
+                        Bold(Rewards.formatPoints(total), 15, Color.White)
                     }
                 }
             }
@@ -78,7 +87,13 @@ fun PoinScreen(back: () -> Unit, redeem: () -> Unit, bonus: () -> Unit) {
         WhiteCard { Title("📈 Grafik Poin 7 Hari Terakhir"); Chart() }
         WhiteCard {
             Title("🕘 Riwayat Poin")
-            Text("Belum ada transaksi.", color = Ink)
+            when {
+                !pointHistory.loaded -> Text("Memuat riwayat...", color = PointaskMuted, fontSize = 11.sp)
+                pointHistory.rows.isEmpty() -> Text("Belum ada transaksi.", color = Ink)
+                else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pointHistory.rows.take(50).forEach { PointHistoryRow(it) }
+                }
+            }
         }
         AdBanner()
         Column(Modifier.fillMaxWidth().background(Hero, Panel).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -114,6 +129,29 @@ private fun RedeemButton(onClick: () -> Unit) {
             fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
         )
         Text("›", color = Color.White.copy(alpha = .9f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PointHistoryRow(row: PointTransaction) {
+    val positive = row.points >= 0
+    Row(
+        Modifier.fillMaxWidth().background(Page_, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(pointTransactionIcon(row.type), fontSize = 20.sp)
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Text(pointTransactionTitle(row.type), color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+            val time = pointTransactionTime(row.at)
+            if (time.isNotBlank()) Text(time, color = PointaskMuted, fontSize = 9.sp)
+            else if (row.day.isNotBlank()) Text(row.day, color = PointaskMuted, fontSize = 9.sp)
+        }
+        Text(
+            (if (positive) "+" else "") + Rewards.formatPoints(row.points),
+            color = if (positive) Color(0xFF1B8F3A) else Color(0xFFC62828),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
     }
 }
 

@@ -1,7 +1,7 @@
-• Kesempatan spin default 5x per hari
-• Setelah kesempatan habis, tombol +1 memberi 1x kesempatan setelah iklan reward selesai
-• Kesempatan tambahan disimpan di Realtime Database dan dihitung ulang tiap hari
+• Riwayat Poin membaca transaksi asli dari Realtime Database
+• Ringkasan poin dihitung dari transaksi check-in, task, referral, dan event
+• Transaksi spin, tonton video, Lucky Box, airdrop, dan referral ikut tercatat
+• Rules transaksi mendukung semua jenis transaksi poin dengan batas aman
+• Kesempatan spin default 5x per hari dan tombol +1 setelah iklan reward
 • Roda spin tetap berputar dan berhenti di ZONK saat Cloud Functions belum aktif
-• Rules spin diperketat: hanya pemilik akun, maksimal 5 kesempatan, dan tidak menyentuh poin
-• Hadiah dari server tetap dipakai jika Cloud Functions aktif
 • Fitur lama tetap dipertahankan

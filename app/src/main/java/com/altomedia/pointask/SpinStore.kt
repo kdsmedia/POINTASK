@@ -151,6 +151,17 @@ object SpinStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (committed) {
+                    FirebaseDatabase.getInstance()
+                        .getReference("users/$uid/transactions/spin-$now")
+                        .setValue(mapOf(
+                            "type" to "spin",
+                            "points" to 0L,
+                            "day" to today,
+                            "at" to now,
+                            "index" to sector,
+                        ))
+                }
                 if (noChance) {
                     onResult(SpinResult.NoChance)
                 } else {

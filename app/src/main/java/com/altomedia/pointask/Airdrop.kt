@@ -257,6 +257,9 @@ object AirdropStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed) {
+                    recordTransaction(uid, "airdrop-join-$period-${category.id}", -category.cost, period)
+                }
                 onResult(
                     if (error != null) JoinResult.Error("Gagal memotong poin: ${error.message}")
                     else outcome ?: JoinResult.Error("Pendaftaran tidak dapat diproses."),
@@ -300,12 +303,26 @@ object AirdropStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed) {
+                    recordTransaction(uid, "airdrop-win-${winner.period}-${category.id}", category.prize, winner.period)
+                }
                 onResult(
                     if (error != null) CreditResult.Error("Hadiah gagal dikirim: ${error.message}")
                     else outcome ?: CreditResult.Error("Hadiah tidak dapat diproses."),
                 )
             }
         })
+    }
+
+    private fun recordTransaction(uid: String, id: String, points: Long, period: String) {
+        FirebaseDatabase.getInstance()
+            .getReference("users/$uid/transactions/$id")
+            .setValue(mapOf(
+                "type" to "airdrop",
+                "points" to points,
+                "day" to period,
+                "at" to ServerValue.TIMESTAMP,
+            ))
     }
 
     private fun prefs(context: Context, uid: String?): SharedPreferences =

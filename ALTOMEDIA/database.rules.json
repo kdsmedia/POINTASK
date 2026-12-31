@@ -338,21 +338,27 @@
         "transactions": {
           "$id": {
             ".write": "auth != null && auth.uid === $uid && !data.exists()",
-            ".validate": "$id.matches(/^checkin-[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['type','points','day','at']) && newData.child('type').val() === 'checkin'",
+            ".validate": "$id.matches(/^(checkin|spin|watch|luckybox|airdrop|task|referral|redeem)-[0-9A-Za-z_-]+$/) && newData.hasChildren(['type','points','at'])",
             "type": {
-              ".validate": "newData.val() === 'checkin'"
+              ".validate": "newData.val() === 'checkin' || newData.val() === 'spin' || newData.val() === 'watch' || newData.val() === 'luckybox' || newData.val() === 'airdrop' || newData.val() === 'task' || newData.val() === 'referral' || newData.val() === 'redeem'"
             },
             "points": {
-              ".validate": "newData.isNumber() && ((newData.parent().child('day').val() === 1 && newData.val() === 50) || (newData.parent().child('day').val() === 2 && newData.val() === 100) || (newData.parent().child('day').val() === 3 && newData.val() === 150) || (newData.parent().child('day').val() === 4 && newData.val() === 200) || (newData.parent().child('day').val() === 5 && newData.val() === 250) || (newData.parent().child('day').val() === 6 && newData.val() === 300) || (newData.parent().child('day').val() === 7 && newData.val() === 500))"
+              ".validate": "newData.isNumber() && newData.val() >= -1000000 && newData.val() <= 1000000"
             },
             "day": {
-              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7 && newData.val() === root.child('users').child(auth.uid).child('rewards').child('streakDay').val()"
+              ".validate": "newData.isString() || newData.isNumber()"
             },
             "at": {
-              ".validate": "newData.val() === now"
+              ".validate": "newData.isNumber() && newData.val() >= 0"
             },
-            "$other": {
-              ".validate": false
+            "index": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "count": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+            },
+            "box": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
             }
           }
         },

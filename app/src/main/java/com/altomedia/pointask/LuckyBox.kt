@@ -185,6 +185,20 @@ object LuckyBoxStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed) {
+                    (outcome as? ClaimResult.Success)?.let { success ->
+                        val result = success.result
+                        FirebaseDatabase.getInstance()
+                            .getReference("users/$uid/transactions/luckybox-${result.date}-${result.box}")
+                            .setValue(mapOf(
+                                "type" to "luckybox",
+                                "points" to result.prize.points,
+                                "day" to result.date,
+                                "at" to ServerValue.TIMESTAMP,
+                                "box" to result.box,
+                            ))
+                    }
+                }
                 onResult(
                     if (error != null) ClaimResult.Denied("Hadiah gagal disimpan: ${error.message}")
                     else outcome ?: ClaimResult.Denied("Hadiah tidak dapat diproses."),

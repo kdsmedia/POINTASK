@@ -89,6 +89,17 @@ class RewardsTest {
         assertEquals(5, SpinStore.nextChance(5))
     }
 
+    @Test fun riwayatPoinMengenaliSemuaJenisTransaksi() {
+        assertEquals("checkin", pointTransactionType("checkin"))
+        assertEquals("referral", pointTransactionType("referral"))
+        assertEquals("event", pointTransactionType("spin"))
+        assertEquals("event", pointTransactionType("watch"))
+        assertEquals("event", pointTransactionType("luckybox"))
+        assertEquals("Spin Bonus", pointTransactionTitle("spin"))
+        assertEquals("Tonton video", pointTransactionTitle("watch"))
+        assertEquals("", pointTransactionTime(0L))
+    }
+
     @Test fun hasilServerLamaDipetakanKeSektorYangBenar() {
         assertEquals(2, SpinStore.wheelIndexFor(1, 20L))
         assertEquals(3, SpinStore.wheelIndexFor(2, 30L))

@@ -194,6 +194,13 @@ object ReferralStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed && outcome is ClaimResult.Success) {
+                    recordTransaction(
+                        uid,
+                        "referral-invitee-$uid-$code",
+                        PointRules.REFERRAL_JOIN_BONUS,
+                    )
+                }
                 when {
                     error != null -> onResult(ClaimResult.Error("Gagal menyimpan bonus: ${error.message}"))
                     outcome is ClaimResult.Success && !committed ->
@@ -231,6 +238,13 @@ object ReferralStore {
 
                 override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
                     val paid = outcome == PayOutcome.Paid && committed
+                    if (error == null && paid) {
+                        recordTransaction(
+                            ownerUid,
+                            "referral-owner-$ownerUid-$inviteeUid",
+                            PointRules.REFERRAL_BONUS,
+                        )
+                    }
                     if (error == null && (paid || outcome == PayOutcome.AlreadyPaid)) {
                         markReferralSuccess(ownerUid, inviteeUid, done)
                     } else {
@@ -264,6 +278,16 @@ object ReferralStore {
             )
             ref.setValue(data).addOnCompleteListener { done() }
         }.addOnFailureListener { done() }
+    }
+
+    private fun recordTransaction(uid: String, id: String, points: Long) {
+        FirebaseDatabase.getInstance()
+            .getReference("users/$uid/transactions/$id")
+            .setValue(mapOf(
+                "type" to "referral",
+                "points" to points,
+                "at" to ServerValue.TIMESTAMP,
+            ))
     }
 
     private fun MutableData.long(key: String) = (child(key).value as? Number)?.toLong() ?: 0L
