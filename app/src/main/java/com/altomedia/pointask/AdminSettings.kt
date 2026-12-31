@@ -56,6 +56,14 @@ fun AdminSettingsScreen(bundle: AdminBundle) {
         }
         item {
             AdminGlassCard {
+                Text("Profil Administrator", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Email: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email.orEmpty()}", color = AdminCyan, fontSize = 9.sp)
+                Text("UID: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()}", color = Color.White.copy(alpha = .65f), fontSize = 8.5.sp)
+                Text("Role: Super Admin · akses penuh ke seluruh modul", color = AdminGold, fontSize = 8.5.sp)
+            }
+        }
+        item {
+            AdminGlassCard {
                 Text("Pengaturan Sistem Poin", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminField("Nilai 1 USD dalam poin", config.pointValue.toString(), { config = config.copy(pointValue = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Minimum penukaran poin", config.minRedeem.toString(), { config = config.copy(minRedeem = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
@@ -67,6 +75,14 @@ fun AdminSettingsScreen(bundle: AdminBundle) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Mode maintenance", Modifier.weight(1f), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
                     AdminChip(if (config.maintenance) "Aktif" else "Nonaktif", config.maintenance) { config = config.copy(maintenance = !config.maintenance) }
+                }
+                Text("Notifikasi admin", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AdminChip("Pengguna baru", config.notifyNewUser) { config = config.copy(notifyNewUser = !config.notifyNewUser) }
+                    AdminChip("Penukaran", config.notifyRedemption) { config = config.copy(notifyRedemption = !config.notifyRedemption) }
+                    AdminChip("Task", config.notifyTask) { config = config.copy(notifyTask = !config.notifyTask) }
+                    AdminChip("Mencurigakan", config.notifySuspicious) { config = config.copy(notifySuspicious = !config.notifySuspicious) }
+                    AdminChip("Sistem", config.notifySystem) { config = config.copy(notifySystem = !config.notifySystem) }
                 }
                 AdminPrimaryButton(if (saving) "Menyimpan..." else "Simpan Pengaturan", enabled = !saving) {
                     saving = true

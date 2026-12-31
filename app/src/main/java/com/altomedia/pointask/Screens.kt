@@ -72,7 +72,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                     }
                     Sub.SPIN, Sub.LUCKY, Sub.AIRDROP, Sub.RANKING -> Unit
                 }
-                if (current != Sub.CHECKIN && current != Sub.REFERRAL) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
+                if (current != Sub.CHECKIN && current != Sub.REFERRAL && current != Sub.REDEEM) Text("Segera hadir", color = Brand, fontWeight = FontWeight.Bold)
             }
         }
         return
@@ -97,7 +97,20 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
 private fun RedeemPayoutCard(onEdit: () -> Unit) {
     val user = rememberUser() ?: return
     val ref = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/payout") }
+    val pointsRef = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}/rewards/points") }
     var payout by remember(user.uid) { mutableStateOf(PayoutAccount()) }
+    var points by remember(user.uid) { mutableStateOf(0L) }
+    var request by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    DisposableEffect(pointsRef) {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snap: DataSnapshot) { points = (snap.value as? Number)?.toLong() ?: 0L }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        pointsRef.addValueEventListener(listener)
+        onDispose { pointsRef.removeEventListener(listener) }
+    }
 
     DisposableEffect(ref) {
         val listener = object : ValueEventListener {
@@ -139,5 +152,27 @@ private fun RedeemPayoutCard(onEdit: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(Brand, Color.White),
             ) { Text("Atur Rekening", fontSize = 11.sp) }
         }
+        if (payout.isConfigured) {
+            Button(
+                onClick = {
+                    if (points < 10_000) message = "Saldo minimal 10.000 poin untuk penukaran."
+                    else request = true
+                },
+                Modifier.fillMaxWidth().height(38.dp),
+                colors = ButtonDefaults.buttonColors(Color(0xFF7B2FF0), Color.White),
+            ) { Text("Ajukan Penukaran", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
+        if (message.isNotBlank()) Text(message, color = Brand, fontSize = 10.sp)
+    }
+    if (request) {
+        RedeemRequestDialog(
+            uid = user.uid,
+            name = user.displayName.orEmpty(),
+            email = user.email.orEmpty(),
+            points = points,
+            payout = payout,
+            onClose = { request = false },
+            onSubmitted = { message = it },
+        )
     }
 }

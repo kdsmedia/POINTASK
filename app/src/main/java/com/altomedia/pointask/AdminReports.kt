@@ -35,16 +35,18 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
     var message by remember { mutableStateOf("") }
     var customStart by remember { mutableStateOf("") }
     var customEnd by remember { mutableStateOf("") }
+    var showAllTop by remember { mutableStateOf(false) }
     val users = bundle.users
     val now = System.currentTimeMillis()
     val startMs = if (period == 0) parseReportDate(customStart) ?: (now - 14 * 86_400_000L) else now - period * 86_400_000L
     val endMs = if (period == 0) (parseReportDate(customEnd) ?: now).coerceAtLeast(startMs) else now
     val dayCount = (((endMs - startMs) / 86_400_000L).toInt() + 1).coerceIn(1, 365)
     val newUsers = users.count { it.createdAt in startMs..endMs }
-    val top = users.sortedByDescending { it.points }.take(10)
+    val top = users.sortedByDescending { it.points }.take(if (showAllTop) 50 else 10)
     val dates = (0 until dayCount).map { offset -> Rewards.wibDate(startMs + offset * 86_400_000L) }
     val growth = dates.map { (bundle.dailyUsers[it] ?: 0L).toFloat() }
     val activity = dates.map { (bundle.dailyTransactions[it] ?: 0L).toFloat() }
+    val taskValues = dates.map { (bundle.dailyTasks[it] ?: 0L).toFloat() }
     val bonusValues = dates.map { (bundle.dailyBonus[it] ?: 0L).toFloat() }
     val distribution = listOf(
         "Check-in" to users.sumOf { it.checkins },
@@ -94,7 +96,10 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         }
         item {
             AdminGlassCard {
-                Text("Grafik Aktivitas Task & Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Grafik Penyelesaian Task", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminBarChart(taskValues, dates.map { it.takeLast(5) }, AdminGreen)
+                Spacer(Modifier.height(4.dp))
+                Text("Grafik Aktivitas Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(activity, dates.map { it.takeLast(5) }, AdminPurple)
             }
         }
@@ -114,7 +119,7 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
             AdminGlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Top Pengguna", Modifier.weight(1f), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    AdminChip("Lihat Semua", false) { }
+                    AdminChip(if (showAllTop) "Ringkas" else "Lihat Semua", false) { showAllTop = !showAllTop }
                 }
                 top.forEachIndexed { index, user ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +137,8 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         item {
             AdminGlassCard {
                 Text("Riwayat Terbaru", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                val recent = (bundle.logs.map { it.action to "${it.detail} · ${adminDate(it.at)}" } +
+                val recent = (bundle.transactions.map { "Transaksi ${it.userName}" to "${Rewards.formatPoints(it.points)} poin · ${it.type} · ${adminDate(it.at)}" } +
+                    bundle.logs.map { it.action to "${it.detail} · ${adminDate(it.at)}" } +
                     bundle.redemptions.map { "Penukaran ${it.name}" to "${Rewards.formatPoints(it.points)} poin · ${it.status}" } +
                     bundle.referrals.map { "Referral ${it.inviteeName}" to "via ${it.ownerName} · ${it.status}" })
                     .take(12)

@@ -16,3 +16,4 @@
 • Panel admin 0.23.6: validasi install aplikasi dan masa tenggang
 • Panel admin 0.23.7: perbaikan ubah saldo dan klaim poin setelah task diubah/dihapus
 • Panel admin 0.23.7: grafik dashboard, pembatalan transaksi, jadwal bonus
+• Panel admin 0.23.8: pengajuan penukaran pengguna, validasi saldo, keamanan klaim task

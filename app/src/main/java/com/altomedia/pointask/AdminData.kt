@@ -144,6 +144,11 @@ data class AdminConfig(
     val bonusEndAt: Long = 0,
     val bonusLimit: Long = 0,
     val bonusTerms: String = "",
+    val notifyNewUser: Boolean = true,
+    val notifyRedemption: Boolean = true,
+    val notifyTask: Boolean = true,
+    val notifySuspicious: Boolean = true,
+    val notifySystem: Boolean = true,
 )
 
 internal fun DataSnapshot.adminText(key: String): String = child(key).getValue(String::class.java).orEmpty()
@@ -242,6 +247,11 @@ internal fun DataSnapshot.toAdminConfig(): AdminConfig = AdminConfig(
     bonusEndAt = adminNumber("bonusEndAt"),
     bonusLimit = adminNumber("bonusLimit"),
     bonusTerms = adminText("bonusTerms"),
+    notifyNewUser = if (child("notifyNewUser").exists()) adminFlag("notifyNewUser") else true,
+    notifyRedemption = if (child("notifyRedemption").exists()) adminFlag("notifyRedemption") else true,
+    notifyTask = if (child("notifyTask").exists()) adminFlag("notifyTask") else true,
+    notifySuspicious = if (child("notifySuspicious").exists()) adminFlag("notifySuspicious") else true,
+    notifySystem = if (child("notifySystem").exists()) adminFlag("notifySystem") else true,
 )
 
 sealed interface AdminResult {
@@ -460,6 +470,11 @@ object AdminStore {
                 "bonusEndAt" to config.bonusEndAt,
                 "bonusLimit" to config.bonusLimit,
                 "bonusTerms" to config.bonusTerms.take(500),
+                "notifyNewUser" to config.notifyNewUser,
+                "notifyRedemption" to config.notifyRedemption,
+                "notifyTask" to config.notifyTask,
+                "notifySuspicious" to config.notifySuspicious,
+                "notifySystem" to config.notifySystem,
                 "updatedAt" to ServerValue.TIMESTAMP,
             ),
         ).addOnSuccessListener {
@@ -478,18 +493,45 @@ object AdminStore {
     }
 
     fun updateRedemption(redemption: AdminRedemption, status: String, onResult: (AdminResult) -> Unit) {
-        if (status == "approved" && redemption.status == "approved") {
-            onResult(AdminResult.Error("Penukaran ini sudah disetujui."))
+        val allowed = setOf("pending", "approved", "processing", "rejected", "done")
+        if (status !in allowed) {
+            onResult(AdminResult.Error("Status penukaran tidak valid."))
             return
         }
-        db.getReference("redemptions/${redemption.id}/status").setValue(status)
-            .addOnSuccessListener {
-                if (status == "approved" && redemption.points > 0) {
-                    changePoints(redemption.uid, -redemption.points, "Penukaran poin #${redemption.id}") { }
+        if (status == redemption.status) {
+            onResult(AdminResult.Error("Status penukaran sudah $status."))
+            return
+        }
+        fun applyStatus() {
+            db.getReference("redemptions/${redemption.id}/status").setValue(status)
+                .addOnSuccessListener {
+                    log("Penukaran poin", "Status ${redemption.id} menjadi $status", redemption.uid)
+                    onResult(AdminResult.Success("Status penukaran diperbarui."))
                 }
-                log("Penukaran poin", "Status ${redemption.id} menjadi $status", redemption.uid)
-                onResult(AdminResult.Success("Status penukaran diperbarui."))
+                .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui penukaran.")) }
+        }
+        val alreadyDeducted = redemption.status == "approved" || redemption.status == "processing" || redemption.status == "done"
+        when {
+            status == "approved" && !alreadyDeducted && redemption.points > 0 -> {
+                db.getReference("users/${redemption.uid}/rewards/points").get()
+                    .addOnSuccessListener { snapshot ->
+                        val balance = (snapshot.value as? Number)?.toLong() ?: 0L
+                        if (balance < redemption.points) {
+                            onResult(AdminResult.Error("Saldo pengguna tidak cukup untuk penukaran ini."))
+                        } else {
+                            changePoints(redemption.uid, -redemption.points, "Penukaran poin #${redemption.id}") { result ->
+                                if (result is AdminResult.Success) applyStatus() else onResult(result)
+                            }
+                        }
+                    }
+                    .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memeriksa saldo.")) }
             }
-            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui penukaran.")) }
+            status == "rejected" && alreadyDeducted && redemption.points > 0 ->
+                changePoints(redemption.uid, redemption.points, "Pengembalian poin penukaran #${redemption.id}") { result ->
+                    if (result is AdminResult.Success) applyStatus() else onResult(result)
+                }
+            status == "approved" && redemption.points <= 0 ->
+                onResult(AdminResult.Error("Nominal penukaran tidak valid."))
+            else -> applyStatus()
+        }
     }
-}
