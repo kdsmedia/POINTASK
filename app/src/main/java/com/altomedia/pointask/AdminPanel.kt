@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
@@ -96,12 +97,21 @@ fun AdminPanel(back: () -> Unit) {
     }
     var section by rememberSaveable { mutableStateOf(AdminSection.DASHBOARD) }
     var period by rememberSaveable { mutableIntStateOf(7) }
+    var notifications by remember { mutableStateOf(false) }
     val bundle = rememberAdminBundle()
+    val pendingRedemptions = bundle?.redemptions?.count { it.status == "pending" } ?: 0
     BackHandler {
         if (section == AdminSection.DASHBOARD) back() else section = AdminSection.DASHBOARD
     }
-    Column(Modifier.fillMaxSize().background(Page_)) {
-        AdminHeader(section, back, home = { section = AdminSection.DASHBOARD })
+    Column(Modifier.fillMaxSize().background(if (section == AdminSection.DASHBOARD) Color(0xFF061B72) else Page_)) {
+        AdminHeader(
+            section = section,
+            back = back,
+            home = { section = AdminSection.DASHBOARD },
+            settings = { section = AdminSection.SETTINGS },
+            notifications = pendingRedemptions,
+            onNotifications = { notifications = true },
+        )
         Box(Modifier.weight(1f)) {
             if (bundle == null) {
                 AdminLoading()
@@ -120,8 +130,12 @@ fun AdminPanel(back: () -> Unit) {
                 }
             }
         }
-        AdminBottomNav(section) { section = it }
+        AdminBottomNav(section, onSelect = { section = it }, onLogout = {
+            FirebaseAuth.getInstance().signOut()
+            back()
+        })
     }
+    if (notifications) AdminNotificationsDialog(bundle, onClose = { notifications = false })
 }
 
 @Composable
@@ -143,7 +157,101 @@ private fun AdminDenied(back: () -> Unit) {
 }
 
 @Composable
-private fun AdminHeader(section: AdminSection, back: () -> Unit, home: () -> Unit) {
+private fun AdminHeader(
+    section: AdminSection,
+    back: () -> Unit,
+    home: () -> Unit,
+    settings: () -> Unit,
+    notifications: Int,
+    onNotifications: () -> Unit,
+) {
+    if (section == AdminSection.DASHBOARD) {
+        Box(
+            Modifier.fillMaxWidth().height(78.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF071D86), Color(0xFF0B2CB8), Color(0xFF4712B8)),
+                    ),
+                ).statusBarsPadding(),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(Color(0xFF35E0FF).copy(alpha = .12f), radius = size.width * .55f, center = Offset(size.width * .12f, size.height * .1f))
+                drawCircle(Color(0xFF8B35F0).copy(alpha = .18f), radius = size.width * .35f, center = Offset(size.width * .98f, size.height * .35f))
+                for (i in 0..5) {
+                    val x = size.width * .62f + i * 18f
+                    val h = 16f + i * 10f
+                    drawRoundRect(
+                        Color(0xFF35E0FF).copy(alpha = .25f + i * .04f),
+                        topLeft = Offset(x, size.height - h - 22f),
+                        size = androidx.compose.ui.geometry.Size(12f, h),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f, 5f),
+                    )
+                }
+            }
+            Image(
+                painterResource(R.drawable.dlg_robot), "Robot PoinTask",
+                Modifier.align(Alignment.BottomStart).padding(start = 1.dp, bottom = 1.dp).height(52.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
+            Column(
+                Modifier.align(Alignment.TopCenter).padding(top = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painterResource(R.drawable.home_logo), "PoinTask",
+                    Modifier.width(126.dp).height(29.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
+                Box(
+                    Modifier.padding(top = 2.dp)
+                        .shadow(6.dp, RoundedCornerShape(50), spotColor = Color(0xFF24005F).copy(alpha = .5f))
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFC25BFF), Color(0xFF6B1DE8))))
+                        .border(1.dp, AdminOnDark.copy(alpha = .35f), RoundedCornerShape(50))
+                        .padding(horizontal = 9.dp, vertical = 2.dp),
+                ) {
+                    Text("Panel Admin", color = AdminOnDark, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(29.dp).shadow(7.dp, CircleShape, spotColor = Color(0xFF00124D).copy(alpha = .55f))
+                        .clip(CircleShape).background(AdminOnDark.copy(alpha = .14f))
+                        .border(1.dp, AdminOnDark.copy(alpha = .32f), CircleShape)
+                        .clickable(onClick = onNotifications),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(16.dp),
+                        colorFilter = ColorFilter.tint(AdminOnDark),
+                    )
+                    if (notifications > 0) Box(
+                        Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape)
+                            .background(Color(0xFFFF3B4E))
+                            .border(1.dp, AdminOnDark, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(notifications.coerceAtMost(9).toString(), color = AdminOnDark, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold) }
+                }
+                Box(
+                    Modifier.size(29.dp).shadow(7.dp, CircleShape, spotColor = Color(0xFF00124D).copy(alpha = .55f))
+                        .clip(CircleShape).background(AdminOnDark.copy(alpha = .14f))
+                        .border(1.dp, AdminOnDark.copy(alpha = .32f), CircleShape)
+                        .clickable(onClick = settings),
+                    contentAlignment = Alignment.Center,
+                ) { Text("⚙️", fontSize = 14.sp) }
+            }
+            Image(
+                painterResource(R.drawable.art_coins), null,
+                Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 4.dp).height(17.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -154,61 +262,60 @@ private fun AdminHeader(section: AdminSection, back: () -> Unit, home: () -> Uni
             Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.height(28.dp))
             Text("PANEL ADMIN · ${section.label.uppercase()}", color = AdminOnDark.copy(alpha = .78f), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Box(
-            Modifier.size(38.dp).shadow(6.dp, CircleShape, spotColor = Color(0xFF001B66).copy(alpha = .35f))
-                .clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
-                .border(1.dp, AdminOnDark.copy(alpha = .38f), CircleShape)
-                .clickable(onClick = home),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(22.dp),
-                colorFilter = ColorFilter.tint(AdminOnDark),
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
+                    .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = home),
+                contentAlignment = Alignment.Center,
+            ) { Image(painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(21.dp), colorFilter = ColorFilter.tint(AdminOnDark)) }
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
+                    .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = settings),
+                contentAlignment = Alignment.Center,
+            ) { Text("⚙️", fontSize = 18.sp) }
         }
     }
 }
 @Composable
-private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit) {
+private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit, onLogout: () -> Unit) {
     val items = listOf(
-        AdminSection.DASHBOARD to R.drawable.nav_home,
-        AdminSection.USERS to R.drawable.nav_profil,
-        AdminSection.TASKS to R.drawable.nav_task,
-        AdminSection.REPORTS to R.drawable.nav_poin,
-        AdminSection.SETTINGS to R.drawable.nav_bonus,
+        Triple(AdminSection.DASHBOARD, "Dashboard", R.drawable.nav_home),
+        Triple(AdminSection.USERS, "Pengguna", R.drawable.nav_profil),
+        Triple(AdminSection.TASKS, "Task", R.drawable.nav_task),
+        Triple(AdminSection.REPORTS, "Laporan", R.drawable.nav_poin),
     )
     val selected = when (section) {
         AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> AdminSection.SETTINGS
         else -> section
     }
-    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+    Box(Modifier.fillMaxWidth().background(Color(0xFF04145C)), Alignment.Center) {
         Row(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .shadow(8.dp, RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp)).background(Color.White).padding(3.dp),
+            Modifier.widthIn(max = 620.dp).fillMaxWidth().navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            items.forEach { (target, icon) ->
+            items.forEach { (target, label, icon) ->
                 val active = target == selected
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                        .background(if (active) AdminActiveBrush else SolidColor(Color.Transparent))
-                        .clickable { onSelect(target) }.padding(vertical = 4.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))) else SolidColor(Color.Transparent))
+                        .clickable { onSelect(target) }.padding(vertical = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        painterResource(icon), target.label, Modifier.size(27.dp),
-                        colorFilter = if (active) ColorFilter.tint(AdminOnDark) else null,
+                        painterResource(icon), label, Modifier.size(21.dp),
+                        colorFilter = ColorFilter.tint(if (active) AdminOnDark else Color(0xFFD9E4FF)),
                     )
-                    Text(
-                        target.label,
-                        color = if (active) AdminOnDark else Ink,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
+                    Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onLogout).padding(vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("🚪", fontSize = 19.sp)
+                Text("Logout", color = Color(0xFFD9E4FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -495,165 +602,374 @@ fun AdminUserRow(user: AdminUser, onClick: () -> Unit) {
 @Composable
 private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit, go: (AdminSection) -> Unit) {
     val users = bundle.users
-    val active = users.count { it.active }
-    val inactive = users.count { !it.active && !it.deleted }
-    val vip = users.count { it.vip != "vip0" }
-    val totalPoints = users.sumOf { it.points }
     val tasks = bundle.tasks
-    val activeTasks = tasks.count { it.active }
-    var customStart by remember { mutableStateOf("") }
-    var customEnd by remember { mutableStateOf("") }
     val now = System.currentTimeMillis()
-    val startMs = if (period == 0) parseAdminDay(customStart) ?: (now - 14 * 86_400_000L) else now - period * 86_400_000L
-    val endMs = if (period == 0) (parseAdminDay(customEnd) ?: now).coerceAtLeast(startMs) else now
-    val dayCount = (((endMs - startMs) / 86_400_000L).toInt() + 1).coerceIn(1, 365)
-    val cutoff = startMs
-    fun dateSeries(map: Map<String, Long>) = (0 until dayCount).map { offset ->
-        val day = Rewards.wibDate(startMs + offset * 86_400_000L)
-        day to (map[day] ?: 0L)
+    val range = if (period == 30 || period == 90) period else 7
+    val startMs = now - range * 86_400_000L
+    val previousStart = startMs - range * 86_400_000L
+    fun sumRange(start: Long, end: Long, pick: (AdminTransaction) -> Long): Long =
+        bundle.transactions.filter { it.at in start..end }.sumOf(pick)
+    fun growth(current: Long, previous: Long): String {
+        if (previous <= 0L) return if (current > 0L) "+100%" else "+0%"
+        val pct = (current - previous) * 100.0 / previous
+        return (if (pct >= 0) "+" else "") + String.format(Locale.US, "%.1f", pct) + "%"
     }
-    val dates = dateSeries(bundle.dailyUsers)
-    val transactionDates = dateSeries(bundle.dailyTransactions)
-    val taskDates = dateSeries(bundle.dailyTasks)
-    val distribution = listOf(
-        "0" to users.count { it.points == 0L }.toFloat(),
-        "1–10rb" to users.count { it.points in 1..10_000 }.toFloat(),
-        "10rb–50rb" to users.count { it.points in 10_001..50_000 }.toFloat(),
-        "50rb–100rb" to users.count { it.points in 50_001..100_000 }.toFloat(),
-        ">100rb" to users.count { it.points > 100_000 }.toFloat(),
+    val newUsers = users.count { it.createdAt in startMs..now }
+    val prevUsers = users.count { it.createdAt in previousStart until startMs }
+    val newTasks = tasks.count { it.createdAt in startMs..now }
+    val prevTasks = tasks.count { it.createdAt in previousStart until startMs }
+    val bonusNow = sumRange(startMs, now) { if (it.points > 0 && it.type != "task" && it.type != "admin") it.points else 0L }
+    val bonusPrev = sumRange(previousStart, startMs - 1) { if (it.points > 0 && it.type != "task" && it.type != "admin") it.points else 0L }
+    val pointsNow = sumRange(startMs, now) { if (it.points > 0) it.points else 0L }
+    val pointsPrev = sumRange(previousStart, startMs - 1) { if (it.points > 0) it.points else 0L }
+    val totalPoints = users.sumOf { it.points }
+    val kpis = listOf(
+        AdminKpi("Total Pengguna", Rewards.formatPoints(users.size.toLong()), growth(newUsers.toLong(), prevUsers.toLong()), Color(0xFF0A5BFF), Color(0xFF062DAA), R.drawable.nav_profil),
+        AdminKpi("Total Task", tasks.size.toString(), growth(newTasks.toLong(), prevTasks.toLong()), Color(0xFF15B94A), Color(0xFF087A35), R.drawable.nav_task),
+        AdminKpi("Total Bonus", Rewards.formatPoints(bundle.totals.bonus), growth(bonusNow, bonusPrev), Color(0xFFFFB21C), Color(0xFFE77800), R.drawable.nav_bonus),
+        AdminKpi("Total Poin Beredar", Rewards.formatPoints(totalPoints), growth(pointsNow, pointsPrev), Color(0xFF8B1FFF), Color(0xFF5B10C9), R.drawable.art_coins),
     )
-    val topUsers = users.sortedByDescending { it.points }.take(5)
-    val popular = tasks.map { it to (bundle.taskCounts[it.id] ?: 0L) }.sortedByDescending { it.second }.take(4)
-    val recentTransactions = bundle.transactions.take(6)
+    val dates = (0 until range).map { offset ->
+        val at = startMs + offset * 86_400_000L
+        at to SimpleDateFormat("EEE", Locale("id", "ID")).format(Date(at)).take(3)
+    }
+    val userMap = users.groupBy { Rewards.wibDate(it.createdAt) }.mapValues { it.value.size.toLong() }
+    val pointMap = bundle.transactions.filter { it.points > 0 }.groupBy { Rewards.wibDate(it.at) }
+        .mapValues { entry -> entry.value.sumOf { it.points } }
+    val userSeries = dates.map { (at, _) -> (userMap[Rewards.wibDate(at)] ?: 0L).toFloat() }
+    val pointSeries = dates.map { (at, _) -> (pointMap[Rewards.wibDate(at)] ?: 0L).toFloat() }
+    val labels = dates.map { it.second }
+    val feed = buildList {
+        users.sortedByDescending { it.createdAt }.take(2).forEach {
+            add(AdminFeed("Pengguna baru mendaftar", it.createdAt, "+0", true, R.drawable.nav_profil))
+        }
+        bundle.transactions.sortedByDescending { it.at }.take(12).forEach { tx ->
+            val title = when (tx.type) {
+                "task" -> "Tugas diselesaikan oleh ${tx.userName.ifBlank { "pengguna" }}"
+                "checkin", "bonus" -> "Bonus harian diklaim oleh ${tx.userName.ifBlank { "pengguna" }}"
+                "referral" -> "Referral baru dari ${tx.userName.ifBlank { "pengguna" }}"
+                "redeem", "payout" -> "Penukaran poin oleh ${tx.userName.ifBlank { "pengguna" }}"
+                else -> "${tx.type.replaceFirstChar { it.uppercase() }} oleh ${tx.userName.ifBlank { "pengguna" }}"
+            }
+            val icon = when (tx.type) {
+                "task" -> R.drawable.task_survey
+                "checkin", "bonus" -> R.drawable.nav_bonus
+                "referral" -> R.drawable.bonus_friends
+                else -> R.drawable.art_coins
+            }
+            add(AdminFeed(title, tx.at, if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points), tx.points >= 0, icon))
+        }
+        bundle.redemptions.take(4).forEach { redemption ->
+            add(AdminFeed("Penukaran poin ke ${redemption.method.ifBlank { "DANA" }}", redemption.at, "-${Rewards.formatPoints(redemption.points)}", false, R.drawable.art_coins))
+        }
+        bundle.referrals.take(4).forEach { referral ->
+            add(AdminFeed("Referral baru dari ${referral.inviteeName.ifBlank { "pengguna" }}", referral.joinedAt, if (referral.bonus > 0) "+${Rewards.formatPoints(referral.bonus)}" else "+0", referral.bonus > 0, R.drawable.bonus_friends))
+        }
+    }.filter { it.at > 0 }.sortedByDescending { it.at }.take(5)
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF071D86), Color(0xFF0B2CB8), Color(0xFF2A0B7A))),
+        ).padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(vertical = 9.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 10.dp),
     ) {
-        item { AdminSectionTitle("Dashboard", "Ringkasan kondisi PoinTask secara real-time") }
+        item { AdminWelcomeBanner() }
+        item { AdminKpiGrid(kpis) }
         item {
-            AdminStatGrid(
-                listOf(
-                    Triple("Total Pengguna", users.size.toString(), AdminBlue),
-                    Triple("Pengguna Aktif", active.toString(), AdminGreen),
-                    Triple("Nonaktif", inactive.toString(), AdminRed),
-                    Triple("Pengguna VIP", vip.toString(), AdminGold),
-                    Triple("Total Task", tasks.size.toString(), AdminPurple),
-                    Triple("Task Aktif", activeTasks.toString(), AdminGreen),
-                    Triple("Task Nonaktif", (tasks.size - activeTasks).toString(), AdminRed),
-                    Triple("Poin Beredar", Rewards.formatPoints(totalPoints), AdminGold),
-                    Triple("Bonus Dibagikan", Rewards.formatPoints(bundle.totals.bonus), AdminCyan),
-                    Triple("Penukaran Poin", Rewards.formatPoints(bundle.totals.redeemed), AdminRed),
-                    Triple("Total Transaksi", bundle.totals.transactions.toString(), AdminPurple),
-                    Triple("Pengguna Baru", users.count { it.createdAt >= cutoff }.toString(), AdminGreen),
-                ),
-            )
-        }
-        item {
-            AdminGlassCard {
+            AdminDashboardCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Grafik Pertumbuhan Pengguna", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    listOf(7, 30, 90, 0).forEach { p ->
-                        AdminChip(if (p == 0) "Custom" else "${p}H", period == p) { onPeriod(p) }
-                        Spacer(Modifier.width(4.dp))
-                    }
+                    Text("📊", fontSize = 12.sp)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Grafik Pengguna & Poin", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    AdminPeriodTabs(range, onPeriod)
                 }
-                AdminLineChart(dates.map { it.second.toFloat() }, dates.map { it.first.takeLast(5) })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    AdminLegend(AdminBlue, "Pengguna")
+                    Spacer(Modifier.width(16.dp))
+                    AdminLegend(AdminPurple, "Poin")
+                }
+                AdminDualLineChart(userSeries, pointSeries, labels, AdminBlue, AdminPurple)
             }
         }
-        if (period == 0) item {
-            AdminGlassCard {
-                Text("Rentang tanggal custom (yyyy-MM-dd)", color = Ink, fontSize = 9.sp)
-                AdminField("Mulai", customStart, { customStart = it })
-                AdminField("Selesai", customEnd, { customEnd = it })
-            }
-        }
+        item { AdminActivityCard(feed) { go(AdminSection.REPORTS) } }
         item {
-            AdminGlassCard {
-                Text("Penyelesaian Task", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                AdminBarChart(taskDates.map { it.second.toFloat() }, taskDates.map { it.first.takeLast(5) }, AdminGreen)
+            AdminDashboardCard {
+                Text("⚡ Pengelolaan Cepat", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AdminQuickAction("Tambah Task", R.drawable.nav_task, Color(0xFF5B8DEF), Color(0xFFE8F0FF)) { go(AdminSection.TASKS) }
+                    AdminQuickAction("Atur Bonus", R.drawable.nav_bonus, Color(0xFF35B96B), Color(0xFFE4FBEC)) { go(AdminSection.BONUSES) }
+                    AdminQuickAction("Buat Event", R.drawable.bonus_event, Color(0xFFF09A45), Color(0xFFFFF0DF)) { go(AdminSection.BONUSES) }
+                    AdminQuickAction("Pengaturan Aplikasi", null, Color(0xFFA34BEA), Color(0xFFF4E5FF)) { go(AdminSection.SETTINGS) }
+                }
             }
         }
-        item {
-            AdminGlassCard {
-                Text("Distribusi Poin Pengguna", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                AdminBarChart(distribution.map { it.second }, distribution.map { it.first }, AdminPurple)
+        item { Spacer(Modifier.height(4.dp)) }
+    }
+}
+
+private data class AdminKpi(
+    val label: String,
+    val value: String,
+    val growth: String,
+    val startColor: Color,
+    val endColor: Color,
+    val icon: Int,
+)
+
+private data class AdminFeed(
+    val title: String,
+    val at: Long,
+    val amount: String,
+    val positive: Boolean,
+    val icon: Int,
+)
+
+@Composable
+private fun AdminWelcomeBanner() {
+    Box(
+        Modifier.fillMaxWidth().height(46.dp)
+            .shadow(9.dp, RoundedCornerShape(20.dp), spotColor = Color(0xFF00124D).copy(alpha = .55f))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0A4FE3), Color(0xFF0735A9), Color(0xFF2910A5))))
+            .border(1.dp, Color(0xFF4BB8FF).copy(alpha = .45f), RoundedCornerShape(20.dp)),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Color(0xFF35E0FF).copy(alpha = .13f), radius = size.width * .3f, center = Offset(size.width * .9f, size.height * .1f))
+        }
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Selamat Datang, Admin!", color = AdminOnDark, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Kelola PoinTask dengan mudah dan profesional.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.5.sp)
+        }
+        Row(
+            Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Image(painterResource(R.drawable.art_coins), null, Modifier.height(29.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            Canvas(Modifier.width(48.dp).height(38.dp)) {
+                for (i in 0..5) {
+                    val h = 10f + i * 5f
+                    drawRoundRect(
+                        Color(0xFF35E0FF).copy(alpha = .62f + i * .05f),
+                        topLeft = Offset(i * 8f, size.height - h - 4f),
+                        size = androidx.compose.ui.geometry.Size(5f, h),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f),
+                    )
+                }
+                drawLine(Color(0xFF5CFFE8), Offset(35f, 10f), Offset(45f, 5f), 2.5f)
+                drawLine(Color(0xFF5CFFE8), Offset(45f, 5f), Offset(42f, 13f), 2.5f)
             }
         }
-        item {
-            AdminGlassCard {
-                Text("Aktivitas Transaksi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                AdminBarChart(transactionDates.map { it.second.toFloat() }, transactionDates.map { it.first.takeLast(5) })
+    }
+}
+
+@Composable
+private fun AdminKpiGrid(items: List<AdminKpi>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { kpi -> AdminKpiCard(kpi, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(
-                    Triple("Kelola Bonus", AdminSection.BONUSES, "🎁"),
-                    Triple("Penukaran", AdminSection.REDEMPTIONS, "💸"),
-                    Triple("Referral", AdminSection.REFERRALS, "👥"),
-                ).forEach { (label, target, icon) ->
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(AdminGlass)
-                            .border(1.dp, AdminCyan.copy(alpha = .22f), RoundedCornerShape(15.dp))
-                            .clickable { go(target) }.padding(9.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+    }
+}
+
+@Composable
+private fun AdminKpiCard(kpi: AdminKpi, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(76.dp)
+            .shadow(8.dp, RoundedCornerShape(14.dp), spotColor = kpi.endColor.copy(alpha = .55f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(kpi.startColor, kpi.endColor)))
+            .border(1.dp, AdminOnDark.copy(alpha = .32f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painterResource(kpi.icon), null,
+            Modifier.width(43.dp).fillMaxHeight().padding(1.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        Column(Modifier.padding(start = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(kpi.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(kpi.value, color = AdminOnDark, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("↑ ${kpi.growth}", color = Color(0xFF8DFFA8), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun AdminPeriodTabs(period: Int, onPeriod: (Int) -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFF2F3F8)).padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf(7, 30, 90).forEach { value ->
+            val active = period == value
+            Box(
+                Modifier.clip(RoundedCornerShape(11.dp))
+                    .background(if (active) AdminBlue else SolidColor(Color.Transparent))
+                    .clickable { onPeriod(value) }.padding(horizontal = 5.dp, vertical = 3.dp),
+            ) { Text("$value Hari", color = if (active) AdminOnDark else Ink, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+@Composable
+private fun AdminLegend(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(4.dp))
+        Text(label, color = Ink, fontSize = 7.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun AdminDualLineChart(users: List<Float>, points: List<Float>, labels: List<String>, userColor: Color, pointColor: Color) {
+    val max = (users + points).maxOrNull()?.coerceAtLeast(1f) ?: 1f
+    val top = if (max <= 10f) 10f else (max * 1.2f)
+    Row(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.width(25.dp).height(78.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.End,
+        ) {
+            (4 downTo 0).forEach { i ->
+                Text(compactAdminNumber(top * i / 4f), color = PointaskMuted, fontSize = 6.sp, modifier = Modifier.padding(end = 4.dp))
+            }
+        }
+        Canvas(Modifier.weight(1f).height(78.dp)) {
+            val grid = size.height - 8f
+            for (i in 0..4) {
+                val y = i * grid / 4f
+                drawLine(Ink.copy(alpha = .10f), Offset(0f, y), Offset(size.width, y), 1f)
+            }
+            fun drawSeries(values: List<Float>, color: Color) {
+                if (values.isEmpty()) return
+                val step = if (values.size > 1) size.width / (values.size - 1) else size.width
+                fun y(value: Float) = grid - (value / top) * grid
+                val line = Path()
+                values.forEachIndexed { index, value ->
+                    val x = index * step
+                    if (index == 0) line.moveTo(x, y(value)) else line.lineTo(x, y(value))
+                }
+                val area = Path().apply {
+                    addPath(line)
+                    lineTo(size.width, grid)
+                    lineTo(0f, grid)
+                    close()
+                }
+                drawPath(area, color.copy(alpha = .14f))
+                drawPath(line, color, style = Stroke(2f))
+                values.forEachIndexed { index, value ->
+                    drawCircle(Color.White, 3.5f, Offset(index * step, y(value)))
+                    drawCircle(color, 2.5f, Offset(index * step, y(value)))
+                }
+            }
+            drawSeries(users, userColor)
+            drawSeries(points, pointColor)
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(start = 25.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        labels.forEach { Text(it, color = PointaskMuted, fontSize = 7.sp) }
+    }
+}
+
+private fun compactAdminNumber(value: Float): String = when {
+    value >= 1_000_000 -> String.format(Locale.US, "%.1fM", value / 1_000_000f)
+    value >= 1_000 -> String.format(Locale.US, "%.0fK", value / 1_000f)
+    else -> value.toInt().toString()
+}
+
+@Composable
+private fun AdminDashboardCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .30f))
+            .clip(RoundedCornerShape(14.dp)).background(Color.White)
+            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun AdminActivityCard(feed: List<AdminFeed>, onAll: () -> Unit) {
+    AdminDashboardCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🕘", fontSize = 11.sp)
+            Spacer(Modifier.width(5.dp))
+            Text("Aktivitas Terbaru", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            Box(Modifier.clip(RoundedCornerShape(9.dp)).clickable(onClick = onAll).padding(horizontal = 5.dp, vertical = 3.dp)) {
+                Text("Lihat Semua →", color = AdminBlue, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (feed.isEmpty()) {
+            Text("Belum ada aktivitas.", color = PointaskMuted, fontSize = 10.sp)
+        } else {
+            feed.forEach { item ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(item.icon), null, Modifier.size(23.dp))
+                    Text(item.title, Modifier.weight(1f).padding(horizontal = 5.dp), color = Ink, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(relativeAdminTime(item.at), color = PointaskMuted, fontSize = 6.5.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier.clip(RoundedCornerShape(9.dp))
+                            .background(if (item.positive) Color(0xFFDDFBE8) else Color(0xFFFFE1E1))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
                     ) {
-                        Text(icon, fontSize = 20.sp)
-                        Text(label, color = Ink, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(item.amount, color = if (item.positive) Color(0xFF0B9B4B) else Color(0xFFD63737), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
         }
-        item { AdminGlassCard { Text("Pengguna Poin Tertinggi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
-        if (topUsers.isEmpty()) item { AdminEmpty("Belum ada data pengguna.") }
-        items(topUsers) { user -> AdminUserRow(user) { go(AdminSection.USERS) } }
-        item { AdminGlassCard { Text("Task Paling Populer", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
-        if (popular.isEmpty()) item { AdminEmpty("Belum ada data task.") }
-        items(popular) { (task, count) ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(AdminGlass).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(task.title, Modifier.weight(1f), color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("$count selesai", color = AdminGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        item {
-            AdminGlassCard {
-                Text("Notifikasi Admin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                val pending = bundle.redemptions.count { it.status == "pending" }
-                val newUsers = users.count { it.createdAt >= cutoff }
-                Text("👤 $newUsers pengguna baru dalam periode ini", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
-                Text("💸 $pending permintaan penukaran menunggu", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
-                Text("🧩 ${tasks.count { it.active }} task aktif saat ini", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
-                Text("⚠️ ${bundle.logs.count { it.action.contains("Hapus", true) }} tindakan hapus tercatat", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
-            }
-        }
-        item { AdminGlassCard { Text("Ringkasan Transaksi Terbaru", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
-        if (recentTransactions.isEmpty()) item { AdminEmpty("Belum ada transaksi.") }
-        items(recentTransactions) { tx ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(AdminGlass).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(tx.userName.ifBlank { tx.uid }, color = Ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${tx.type}${if (tx.reason.isNotBlank()) " · ${tx.reason}" else ""}", color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(
-                    if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points),
-                    color = if (tx.points >= 0) AdminGreen else AdminRed,
-                    fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-        item { AdminGlassCard { Text("Aktivitas Admin Terbaru", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
-        if (bundle.logs.isEmpty()) item { AdminEmpty("Belum ada aktivitas admin.") }
-        items(bundle.logs.take(6)) { log ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(AdminGlass).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(log.action, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(log.detail, color = Ink.copy(alpha = .58f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(adminDate(log.at), color = AdminBlue, fontSize = 8.sp)
-            }
-        }
-        item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+private fun relativeAdminTime(at: Long): String {
+    if (at <= 0L) return "-"
+    val diff = (System.currentTimeMillis() - at).coerceAtLeast(0L)
+    return when {
+        diff < 60_000L -> "${diff / 1000}s lalu"
+        diff < 3_600_000L -> "${diff / 60_000L} menit lalu"
+        diff < 86_400_000L -> "${diff / 3_600_000L} jam lalu"
+        else -> "${diff / 86_400_000L} hari lalu"
+    }
+}
+
+@Composable
+private fun AdminQuickAction(label: String, icon: Int?, color: Color, tint: Color, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).shadow(4.dp, RoundedCornerShape(15.dp), spotColor = color.copy(alpha = .20f))
+            .clip(RoundedCornerShape(10.dp)).background(tint)
+            .border(1.dp, color.copy(alpha = .35f), RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick).padding(vertical = 5.dp, horizontal = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (icon != null) Image(painterResource(icon), null, Modifier.size(25.dp))
+        else Text("⚙️", fontSize = 21.sp)
+        Text(label, color = color, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
+    }
+}
+
+@Composable
+private fun AdminNotificationsDialog(bundle: AdminBundle?, onClose: () -> Unit) {
+    val pending = bundle?.redemptions?.count { it.status == "pending" } ?: 0
+    val newUsers = bundle?.users?.count { it.createdAt >= System.currentTimeMillis() - 86_400_000L } ?: 0
+    PointaskDialog(
+        title = "Notifikasi Admin",
+        confirmText = "Mengerti",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = null,
+    ) {
+        Text("💸 $pending permintaan penukaran menunggu persetujuan.", color = Ink, fontSize = 11.sp)
+        Text("👤 $newUsers pengguna baru dalam 24 jam terakhir.", color = Ink, fontSize = 11.sp)
+        Text("🧩 ${bundle?.tasks?.count { it.active } ?: 0} task aktif saat ini.", color = Ink, fontSize = 11.sp)
+        Text("⚠️ ${bundle?.logs?.count { it.action.contains("Hapus", true) } ?: 0} tindakan hapus tercatat.", color = Ink, fontSize = 11.sp)
     }
 }
 
