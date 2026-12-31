@@ -132,9 +132,22 @@ private fun RedeemButton(onClick: () -> Unit) {
     }
 }
 
+private fun redemptionStatusColor(label: String): Color? {
+    val upper = label.uppercase()
+    return when {
+        upper.contains("PENDING") -> Color.Black
+        upper.contains("PROSES") -> Color(0xFFF59E0B)
+        upper.contains("REJECT") -> Color(0xFFC62828)
+        upper.contains("SELESAI") || upper.contains("SETUJU") -> Color(0xFF178A3A)
+        else -> null
+    }
+}
+
 @Composable
 private fun PointHistoryRow(row: PointTransaction) {
     val positive = row.points >= 0
+    val label = pointHistoryText(row.label.ifBlank { pointTransactionTitle(row.type) })
+    val statusColor = redemptionStatusColor(label)
     Row(
         Modifier.fillMaxWidth().background(Page_, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -142,8 +155,8 @@ private fun PointHistoryRow(row: PointTransaction) {
         Text(pointTransactionIcon(row.type), fontSize = 20.sp)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
-                pointHistoryText(row.label.ifBlank { pointTransactionTitle(row.type) }),
-                color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold,
+                label,
+                color = statusColor ?: Ink, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold,
             )
             val time = pointTransactionTime(row.at)
             if (time.isNotBlank()) Text(time, color = PointaskMuted, fontSize = 9.sp)
@@ -154,10 +167,10 @@ private fun PointHistoryRow(row: PointTransaction) {
         }
         val pending = row.type == "redeem" && row.points == 0L &&
             !row.label.contains("REJECT", true) && !row.label.contains("SELESAI", true) &&
-            !row.label.contains("PROSES", true)
+            !row.label.contains("SETUJU", true) && !row.label.contains("PROSES", true)
         Text(
             if (pending) "Menunggu" else (if (positive) "+" else "") + Rewards.formatPoints(row.points),
-            color = if (pending) Color(0xFFFF8A00) else if (positive) Color(0xFF1B8F3A) else Color(0xFFC62828),
+            color = statusColor ?: if (pending) Color(0xFFFF8A00) else if (positive) Color(0xFF1B8F3A) else Color(0xFFC62828),
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
         )

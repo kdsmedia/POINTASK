@@ -603,14 +603,15 @@ object AdminStore {
         fun applyStatus() {
             val title = when (status) {
                 "pending" -> "PENGAJUAN PENARIKAN: PENDING"
-                "approved", "processing" -> "PENGAJUAN PENARIKAN: PROSES"
+                "approved" -> "PENGAJUAN PENARIKAN: SETUJU"
+                "processing" -> "PENGAJUAN PENARIKAN: PROSES"
                 "rejected" -> "PENGAJUAN PENARIKAN: REJECT"
                 "done" -> "PENGAJUAN PENARIKAN: SELESAI"
                 else -> "PENGAJUAN PENARIKAN: ${status.uppercase()}"
             }
             val reason = when (status) {
                 "pending" -> "Menunggu persetujuan admin"
-                "approved" -> "Poin dipotong, penukaran sedang diproses"
+                "approved" -> "Disetujui, poin dipotong"
                 "processing" -> "Penukaran sedang diproses"
                 "rejected" -> "Penukaran ditolak, poin dikembalikan"
                 "done" -> "Penukaran selesai"
@@ -641,7 +642,7 @@ object AdminStore {
         }
         val alreadyDeducted = redemption.status == "approved" || redemption.status == "processing" || redemption.status == "done"
         when {
-            status == "approved" && !alreadyDeducted && redemption.points > 0 -> {
+            status in setOf("approved", "processing", "done") && !alreadyDeducted && redemption.points > 0 -> {
                 db.getReference("users/${redemption.uid}/rewards/points").get()
                     .addOnSuccessListener { snapshot ->
                         val balance = (snapshot.value as? Number)?.toLong() ?: 0L
@@ -659,7 +660,7 @@ object AdminStore {
                 changePoints(redemption.uid, redemption.points, "Pengembalian poin penukaran #${redemption.id}", false) { result ->
                     if (result is AdminResult.Success) applyStatus() else onResult(result)
                 }
-            status == "approved" && redemption.points <= 0 ->
+            status in setOf("approved", "processing", "done") && redemption.points <= 0 ->
                 onResult(AdminResult.Error("Nominal penukaran tidak valid."))
             else -> applyStatus()
         }
