@@ -36,20 +36,22 @@ import kotlin.math.ceil
 
 private val VideoRound = RoundedCornerShape(18.dp)
 
+private fun formatVideoTime(ms: Long): String {
+    val total = ceil(ms.coerceAtLeast(0) / 1000.0).toInt()
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
 internal fun youtubeVideoId(url: String): String? {
     val patterns = listOf(
-        Regex("""(?:youtube\.com/watch\?[^#]*v=|youtube\.com/embed/|youtube\.com/shorts/|youtu\.be/)([A-Za-z0-9_-]{6,})"""),
+        Regex(
+            """(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/|youtube-nocookie\.com/embed/)([A-Za-z0-9_-]{11})""",
+            RegexOption.IGNORE_CASE,
+        ),
         Regex("""^([A-Za-z0-9_-]{11})$"""),
     )
     return patterns.firstNotNullOfOrNull { pattern ->
-        pattern.find(url)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+        pattern.find(url.trim())?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
     }
-}
-
-internal fun taskVideoThumbnail(task: Task): String? {
-    if (task.thumbnail.isNotBlank()) return task.thumbnail
-    val id = youtubeVideoId(task.url) ?: return null
-    return "https://img.youtube.com/vi/$id/hqdefault.jpg"
 }
 
 private fun videoHtml(videoId: String): String = """
@@ -72,7 +74,7 @@ function onYouTubeIframeAPIReady() {
     height: '100%',
     width: '100%',
     videoId: '$videoId',
-    playerVars: {autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1},
+    playerVars: {autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1, fs: 1, iv_load_policy: 3, origin: 'https://www.youtube.com'},
     events: {
       onReady: function(e) { e.target.playVideo(); },
       onStateChange: function(e) { Android.onState(e.data); }
@@ -98,6 +100,7 @@ fun TaskVideoDialog(
     var elapsedMs by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
+    var endedEarly by remember { mutableStateOf(false) }
     var awarded by remember { mutableStateOf(false) }
     var customView by remember { mutableStateOf<View?>(null) }
     val scope = rememberCoroutineScope()
@@ -158,7 +161,10 @@ fun TaskVideoDialog(
                                                 1 -> playing = true
                                                 0 -> {
                                                     playing = false
-                                                    if (elapsedMs >= durationMs) completeIfReady() else finished = true
+                                                    if (elapsedMs >= durationMs) completeIfReady() else {
+                                                        finished = true
+                                                        endedEarly = true
+                                                    }
                                                 }
                                                 else -> playing = false
                                             }
@@ -208,9 +214,13 @@ fun TaskVideoDialog(
                         ) { Text("Tutup", fontSize = 11.sp) }
                     }
                     Spacer(Modifier.height(5.dp))
-                    val remaining = ceil((durationMs - elapsedMs).coerceAtLeast(0) / 1000.0).toInt()
                     Text(
-                        if (finished) "Video selesai." else "Tonton minimal ${remaining.coerceAtLeast(0)} detik lagi.",
+                        when {
+                            finished && !endedEarly -> "Durasi tonton selesai."
+                            endedEarly -> "Video berakhir sebelum durasi tonton tercapai."
+                            playing -> "Tonton video sampai selesai · sisa ${formatVideoTime(durationMs - elapsedMs)}."
+                            else -> "Tekan putar untuk mulai menonton."
+                        },
                         color = Color.White.copy(alpha = .9f),
                         fontSize = 10.sp,
                     )

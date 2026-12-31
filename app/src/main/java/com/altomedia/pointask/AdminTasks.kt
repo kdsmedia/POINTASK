@@ -445,6 +445,9 @@ private fun AdminTaskFormDialog(
     var thumbnail by remember { mutableStateOf(task.thumbnail) }
     var icon by remember { mutableStateOf(task.icon) }
     var durationSeconds by remember { mutableStateOf(task.durationSeconds.takeIf { it > 0 }?.toString().orEmpty()) }
+    var durationMinutes by remember {
+        mutableStateOf(task.durationSeconds.takeIf { it > 0 }?.let { ((it + 59) / 60).coerceAtLeast(1) } ?: 1)
+    }
     var packageName by remember { mutableStateOf(task.packageName) }
     var durationDays by remember { mutableStateOf(task.durationDays.takeIf { it > 0 }?.toString().orEmpty()) }
     var terms by remember { mutableStateOf(task.terms) }
@@ -456,6 +459,11 @@ private fun AdminTaskFormDialog(
     var active by remember { mutableStateOf(task.active) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val isVideo = category == "video"
+    val videoMinutes = durationMinutes.coerceIn(1, 120)
+    val videoTitle = if (title.isBlank() || title.startsWith("Tonton Video")) {
+        "Tonton Video $videoMinutes Menit"
+    } else title
 
     AdminFormDialog(
         title = if (isNew) "Tambah Task Baru" else "Edit Task",
@@ -463,62 +471,86 @@ private fun AdminTaskFormDialog(
         saving = saving,
         error = error,
         onSave = {
-            if (title.isBlank() || points.toLongOrNull() == null) {
-                error = "Nama task dan hadiah poin wajib diisi."
-            } else if (category == "app" && (packageName.isBlank() || (durationDays.toIntOrNull() ?: 0) <= 0)) {
-                error = "Task aplikasi wajib memiliki package name dan durasi install."
-            } else {
-                saving = true
-                val item = task.copy(
-                    title = title,
-                    desc = desc,
-                    category = category,
-                    points = points.toLongOrNull() ?: 0L,
-                    url = url,
-                    thumbnail = thumbnail,
-                    icon = icon,
-                    durationSeconds = durationSeconds.toIntOrNull()?.coerceIn(0, 7200) ?: 0,
-                    packageName = packageName,
-                    durationDays = durationDays.toIntOrNull()?.coerceIn(1, 365) ?: 0,
-                    terms = terms,
-                    verification = verification,
-                    startAt = parseAdminDate(startAt),
-                    endAt = parseAdminDate(endAt),
-                    limit = limit.toLongOrNull() ?: 0,
-                    order = order.toLongOrNull() ?: 0,
-                    active = active,
-                )
-                AdminStore.saveTask(item) { result ->
-                    saving = false
-                    when (result) {
-                        is AdminResult.Success -> onDone(result.message)
-                        is AdminResult.Error -> error = result.message
+            val reward = points.toLongOrNull() ?: 0L
+            when {
+                isVideo && youtubeVideoId(url) == null -> error = "URL video YouTube tidak valid."
+                isVideo && reward <= 0 -> error = "Poin / reward wajib diisi."
+                isVideo && desc.isBlank() -> error = "Keterangan wajib diisi."
+                !isVideo && title.isBlank() -> error = "Nama task wajib diisi."
+                !isVideo && reward <= 0 -> error = "Hadiah poin wajib diisi."
+                !isVideo && category == "app" && (packageName.isBlank() || (durationDays.toIntOrNull() ?: 0) <= 0) ->
+                    error = "Task aplikasi wajib memiliki package name dan durasi install."
+                else -> {
+                    saving = true
+                    val item = task.copy(
+                        title = if (isVideo) videoTitle else title,
+                        desc = desc,
+                        category = category,
+                        points = reward,
+                        url = if (isVideo) url.trim() else url,
+                        thumbnail = if (isVideo) "" else thumbnail,
+                        icon = if (isVideo) "" else icon,
+                        durationSeconds = if (isVideo) videoMinutes * 60
+                        else durationSeconds.toIntOrNull()?.coerceIn(0, 7200) ?: 0,
+                        packageName = if (isVideo) "" else packageName,
+                        durationDays = if (isVideo) 0 else durationDays.toIntOrNull()?.coerceIn(1, 365) ?: 0,
+                        terms = if (isVideo) "" else terms,
+                        verification = if (isVideo) "" else verification,
+                        startAt = if (isVideo) 0L else parseAdminDate(startAt),
+                        endAt = if (isVideo) 0L else parseAdminDate(endAt),
+                        limit = if (isVideo) 0 else limit.toLongOrNull() ?: 0,
+                        order = order.toLongOrNull() ?: 0,
+                        active = active,
+                    )
+                    AdminStore.saveTask(item) { result ->
+                        saving = false
+                        when (result) {
+                            is AdminResult.Success -> onDone(result.message)
+                            is AdminResult.Error -> error = result.message
+                        }
                     }
                 }
             }
         },
     ) {
-        AdminField("Nama task", title, { title = it })
-        AdminField("Deskripsi", desc, { desc = it }, singleLine = false)
         Text("Kategori", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             categories.forEach { name -> AdminChip(name, category == name) { category = name } }
         }
-        AdminField("Hadiah poin", points, { points = it.filter(Char::isDigit) })
-        AdminField("Link tujuan / URL", url, { url = it })
-        AdminField("URL thumbnail / gambar", thumbnail, { thumbnail = it })
-        AdminField("URL ikon (opsional)", icon, { icon = it })
-        AdminField("Durasi pengerjaan (detik)", durationSeconds, { durationSeconds = it.filter(Char::isDigit) })
-        if (category == "app") {
-            AdminField("Package name aplikasi", packageName, { packageName = it })
-            AdminField("Durasi install (hari)", durationDays, { durationDays = it.filter(Char::isDigit) })
+        if (isVideo) {
+            AdminField("URL video / YouTube", url, { url = it })
+            Text("Durasi tonton (menit)", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                val options = (listOf(1, 2, 3, 5, 10, 15, 30, 45, 60, 90, 120) + durationMinutes).distinct().sorted()
+                options.forEach { minutes ->
+                    AdminChip("$minutes Menit", durationMinutes == minutes) { durationMinutes = minutes }
+                }
+            }
+            Text(
+                "Video harus ditonton sampai durasi selesai. Reward otomatis muncul setelahnya.",
+                color = PointaskMuted, fontSize = 9.sp,
+            )
+            AdminField("Poin / reward", points, { points = it.filter(Char::isDigit) })
+            AdminField("Keterangan", desc, { desc = it }, singleLine = false)
+        } else {
+            AdminField("Nama task", title, { title = it })
+            AdminField("Deskripsi", desc, { desc = it }, singleLine = false)
+            AdminField("Hadiah poin", points, { points = it.filter(Char::isDigit) })
+            AdminField("Link tujuan / URL", url, { url = it })
+            AdminField("URL thumbnail / gambar", thumbnail, { thumbnail = it })
+            AdminField("URL ikon (opsional)", icon, { icon = it })
+            AdminField("Durasi pengerjaan (detik)", durationSeconds, { durationSeconds = it.filter(Char::isDigit) })
+            if (category == "app") {
+                AdminField("Package name aplikasi", packageName, { packageName = it })
+                AdminField("Durasi install (hari)", durationDays, { durationDays = it.filter(Char::isDigit) })
+            }
+            AdminField("Ketentuan pengerjaan", terms, { terms = it }, singleLine = false)
+            AdminField("Metode verifikasi", verification, { verification = it })
+            AdminField("Jadwal mulai (dd MMM HH:mm, opsional)", startAt, { startAt = it })
+            AdminField("Jadwal berakhir (dd MMM HH:mm, opsional)", endAt, { endAt = it })
+            AdminField("Batas penyelesaian / kuota", limit, { limit = it.filter(Char::isDigit) })
+            AdminField("Urutan tampil", order, { order = it.filter(Char::isDigit) })
         }
-        AdminField("Ketentuan pengerjaan", terms, { terms = it }, singleLine = false)
-        AdminField("Metode verifikasi", verification, { verification = it })
-        AdminField("Jadwal mulai (dd MMM HH:mm, opsional)", startAt, { startAt = it })
-        AdminField("Jadwal berakhir (dd MMM HH:mm, opsional)", endAt, { endAt = it })
-        AdminField("Batas penyelesaian / kuota", limit, { limit = it.filter(Char::isDigit) })
-        AdminField("Urutan tampil", order, { order = it.filter(Char::isDigit) })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Status aktif", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)
             AdminChip(if (active) "Aktif" else "Nonaktif", active) { active = !active }

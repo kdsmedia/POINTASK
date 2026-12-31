@@ -103,7 +103,7 @@ private fun seed(
     )
 
 private val samples = mapOf(
-    "video" to seed("Tonton Video YouTube", "Tonton video minimal 2 menit.", "video", 50, 120, "https://www.youtube.com/watch?v=aqz-KE-bpKQ"),
+    "video" to seed("Tonton Video 2 Menit", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),
     "survey" to seed("Isi Survey Kepuasan", "Isi survey untuk meningkatkan layanan kami.", "survey", 100),
     "game" to seed("Main Game Seru", "Main game dan selesaikan levelnya.", "game", 75),
     "share" to seed("Bagikan Aplikasi", "Bagikan PoinTask ke teman Anda.", "share", 150),
@@ -450,11 +450,18 @@ private fun TaskCard(task: Task, onClick: () -> Unit) {
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TaskMeta(R.drawable.admin_ic_clock, "Maks. 1x/hari")
-                    TaskMeta(
-                        R.drawable.admin_ic_chart,
-                        if (task.limit > 0) "Tersisa: ${Rewards.formatPoints(task.limit)}" else "Tersedia",
-                    )
+                    if (task.category == "video") {
+                        TaskMeta(
+                            R.drawable.admin_ic_clock,
+                            "Durasi ${(task.durationSeconds / 60).coerceAtLeast(1)} Menit",
+                        )
+                    } else {
+                        TaskMeta(R.drawable.admin_ic_clock, "Maks. 1x/hari")
+                        TaskMeta(
+                            R.drawable.admin_ic_chart,
+                            if (task.limit > 0) "Tersisa: ${Rewards.formatPoints(task.limit)}" else "Tersedia",
+                        )
+                    }
                 }
             }
             Row(
@@ -485,8 +492,7 @@ private fun TaskThumb(task: Task, size: androidx.compose.ui.unit.Dp) {
         else -> listOf(Color(0xFFFFB86B), Color(0xFFD91F8A))
     }
     val shape = RoundedCornerShape(14.dp)
-    val thumbnail = task.thumbnail.takeIf { it.isNotBlank() }
-        ?: if (task.category == "video") taskVideoThumbnail(task) else null
+    val thumbnail = if (task.category == "video") null else task.thumbnail.takeIf { it.isNotBlank() }
     Box(
         Modifier.size(size)
             .shadow(5.dp, shape, spotColor = colors.last().copy(alpha = .45f))
@@ -654,8 +660,8 @@ private fun TaskHistoryDialog(rows: List<PointTransaction>, onClose: () -> Unit)
 @Composable
 private fun TaskRewardDialog(result: TaskClaimResult.Success, onDismiss: () -> Unit) {
     PointaskDialog(
-        title = "Hadiah Task",
-        confirmText = "Ambil",
+        title = "Klaim Reward",
+        confirmText = "Klaim",
         onConfirm = onDismiss,
         onDismiss = onDismiss,
         cancelText = null,
