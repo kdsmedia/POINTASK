@@ -60,7 +60,7 @@ object AppInstallStore {
             .setValue(record)
             .addOnSuccessListener {
                 onResult(AppInstallCheck.Pending(task.durationDays * DAY_MS))
-                openDownload(context, task.url)
+                openDownload(context, task.url.ifBlank { playStoreUrl(packageName) })
             }
             .addOnFailureListener { onResult(AppInstallCheck.Error("Gagal menyimpan syarat install: ${it.message}")) }
     }
@@ -106,9 +106,12 @@ object AppInstallStore {
         if (launch != null) {
             runCatching { context.startActivity(launch) }
         } else {
-            openDownload(context, fallbackUrl)
+            openDownload(context, fallbackUrl.ifBlank { playStoreUrl(packageName) })
         }
     }
+
+    private fun playStoreUrl(packageName: String): String =
+        "https://play.google.com/store/apps/details?id=$packageName"
 
     fun openDownload(context: Context, url: String) {
         if (url.isBlank()) return

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 
 @Composable
 fun AppInstallDialog(
@@ -30,18 +31,38 @@ fun AppInstallDialog(
 ) {
     val context = LocalContext.current
     var state by remember { mutableStateOf<AppInstallCheck?>(null) }
+    var stateAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var busy by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
     fun refresh() {
+        if (refreshing) return
+        refreshing = true
         if (uid == null) {
             state = AppInstallCheck.Error("Silakan login terlebih dahulu.")
+            stateAt = System.currentTimeMillis()
+            refreshing = false
             return
         }
-        AppInstallStore.refresh(context, uid, task) { state = it }
+        AppInstallStore.refresh(context, uid, task) {
+            state = it
+            stateAt = System.currentTimeMillis()
+            refreshing = false
+        }
     }
 
     LaunchedEffect(uid, task.id) { refresh() }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            nowMs = System.currentTimeMillis()
+            val pending = state as? AppInstallCheck.Pending
+            if (pending != null && !refreshing && nowMs - stateAt >= pending.remainingMs) refresh()
+        }
+    }
 
     Dialog(
         onDismissRequest = onClose,
@@ -89,15 +110,18 @@ fun AppInstallDialog(
                                 AppInstallStore.start(context, uid, task) { result ->
                                     busy = false
                                     if (result is AppInstallCheck.Error) error = result.message
-                                    else state = result
+                                    else {
+                                        state = result
+                                        stateAt = System.currentTimeMillis()
+                                    }
                                 }
                             }
                         },
                         enabled = !busy,
                     ) { Text(if (busy) "Membuka..." else "Download") }
                     is AppInstallCheck.Pending -> {
-                        val remainingDays = (current.remainingMs / (24L * 60L * 60L * 1000L)).coerceAtLeast(1L)
-                        Text("Sisa waktu install: $remainingDays hari", color = PointaskMuted, fontSize = 11.sp)
+                        val remaining = (current.remainingMs - (nowMs - stateAt)).coerceAtLeast(0L)
+                        Text("Sisa waktu install: ${formatInstallRemaining(remaining)}", color = PointaskMuted, fontSize = 11.sp)
                         Button(
                             onClick = {
                                 AppInstallStore.openApp(context, task.packageName, task.url)
@@ -121,4 +145,18 @@ fun AppInstallDialog(
             }
         }
     }
+}
+
+private fun formatInstallRemaining(ms: Long): String {
+    val totalSeconds = ((ms.coerceAtLeast(0L) + 999L) / 1000L)
+    val days = totalSeconds / 86_400L
+    val hours = (totalSeconds % 86_400L) / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    val parts = mutableListOf<String>()
+    if (days > 0) parts += "$days hari"
+    if (days > 0 || hours > 0) parts += "$hours jam"
+    parts += "$minutes menit"
+    parts += "$seconds detik"
+    return parts.joinToString(" ")
 }

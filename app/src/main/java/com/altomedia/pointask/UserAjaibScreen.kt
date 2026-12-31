@@ -153,6 +153,10 @@ fun UserAjaibScreen() {
     val paused = data.bots.count { it.activityStatus == "paused" }
     val vipCounts = (1..5).map { level -> data.bots.count { it.vipLevel == level } }
 
+    LaunchedEffect(data.loaded, data.bots.size) {
+        if (data.loaded) ensureBotUserProfiles(data.bots)
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -1140,6 +1144,7 @@ private fun deleteBotAccount(id: String, onResult: (Result<Unit>) -> Unit) {
         "botUsers/$id" to null,
         "botActivityPermissions/$id" to null,
         "botUsage/$id" to null,
+        "users/$id" to null,
     )
     db.reference.updateChildren(updates)
         .addOnSuccessListener { onResult(Result.success(Unit)) }

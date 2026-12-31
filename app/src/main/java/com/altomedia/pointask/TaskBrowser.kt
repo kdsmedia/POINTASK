@@ -36,12 +36,10 @@ fun TaskBrowserDialog(
     }
     val durationMs = remember(durationSeconds) { durationSeconds * 1000L }
     var elapsedMs by remember { mutableLongStateOf(0L) }
-    var started by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(started) {
-        if (!started) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         var last = SystemClock.elapsedRealtime()
         while (!finished) {
             delay(200)
@@ -112,7 +110,6 @@ fun TaskBrowserDialog(
 
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         progress = 100
-                                        if (!started) started = true
                                     }
                                 }
                                 loadUrl(task.url)

@@ -483,6 +483,9 @@ private fun taskImage(category: String): Int = when (category.lowercase()) {
     else -> R.drawable.nav_task
 }
 
+private fun isHttpUrl(value: String): Boolean =
+    value.startsWith("https://", ignoreCase = true) || value.startsWith("http://", ignoreCase = true)
+
 private fun taskDurationLabel(task: AdminTask): String = when {
     task.durationSeconds > 0 -> "${(task.durationSeconds / 60).coerceAtLeast(1)} Menit"
     task.durationDays > 0 -> "${task.durationDays} Hari"
@@ -532,6 +535,8 @@ private fun AdminTaskFormDialog(
                 !isVideo && reward <= 0 -> error = "Hadiah poin wajib diisi."
                 !isVideo && category == "app" && (packageName.isBlank() || (durationDays.toIntOrNull() ?: 0) <= 0) ->
                     error = "Task aplikasi wajib memiliki package name dan durasi install."
+                !isVideo && category == "app" && url.isNotBlank() && !isHttpUrl(url.trim()) ->
+                    error = "URL aplikasi harus diawali http:// atau https://."
                 else -> {
                     saving = true
                     val item = task.copy(
@@ -539,7 +544,7 @@ private fun AdminTaskFormDialog(
                         desc = desc,
                         category = category,
                         points = reward,
-                        url = if (category == "share" || category == "app") task.url else url.trim(),
+                        url = if (category == "share") task.url else url.trim(),
                         thumbnail = "",
                         icon = "",
                         durationSeconds = when {
@@ -596,8 +601,13 @@ private fun AdminTaskFormDialog(
                 AdminField("Durasi pengerjaan (detik)", durationSeconds, { durationSeconds = it.filter(Char::isDigit) })
             }
             if (category == "app") {
+                AdminField("URL download / halaman aplikasi", url, { url = it })
                 AdminField("Package name aplikasi", packageName, { packageName = it })
                 AdminField("Durasi install (hari)", durationDays, { durationDays = it.filter(Char::isDigit) })
+                Text(
+                    "URL dipakai saat tombol Download/Buka Aplikasi ditekan. Jika kosong, aplikasi memakai tautan Play Store dari package name.",
+                    color = PointaskMuted, fontSize = 9.sp,
+                )
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

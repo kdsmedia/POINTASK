@@ -2,6 +2,7 @@ package com.altomedia.pointask
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
 import java.util.Locale
 import kotlin.random.Random
 
@@ -184,6 +185,7 @@ internal fun generateBotUsersDirect(
                     "referral" to global.referral,
                     "updatedAt" to now,
                 )
+                updates["users/$botId"] = botUserRecord(botId, identity.name, identity.email, vipLevel)
             }
             db.getReference("adminLogs").push().key?.let { logId ->
                 updates["adminLogs/$logId"] = mapOf<String, Any>(
@@ -217,3 +219,42 @@ internal fun generateBotUsersDirect(
         }
     }
 }
+
+internal fun ensureBotUserProfiles(bots: List<BotUser>) {
+    if (bots.isEmpty()) return
+    val db = FirebaseDatabase.getInstance()
+    db.getReference("users").get().addOnSuccessListener { snapshot ->
+        val updates = mutableMapOf<String, Any>()
+        bots.forEach { bot ->
+            if (bot.id.isNotBlank() && !snapshot.hasChild(bot.id)) {
+                updates["users/${bot.id}"] = botUserRecord(bot.id, bot.name, bot.email, bot.vipLevel)
+            }
+        }
+        if (updates.isNotEmpty()) db.getReference().updateChildren(updates)
+    }
+}
+
+private fun botUserRecord(botId: String, name: String, email: String, vipLevel: Int): Map<String, Any> =
+    mapOf(
+        "profile" to mapOf(
+            "name" to name,
+            "email" to email,
+            "whatsapp" to "",
+            "photo" to "",
+            "updatedAt" to ServerValue.TIMESTAMP,
+        ),
+        "rewards" to mapOf(
+            "points" to 0L,
+            "watchDay" to "",
+            "watchCount" to 0L,
+            "lastCheckin" to "",
+            "checkinCount" to 0L,
+            "streakDay" to 0L,
+            "lastCheckinPoints" to 0L,
+        ),
+        "adminStatus" to "active",
+        "vip" to "vip${vipLevel.coerceIn(1, 5)}",
+        "isBot" to true,
+        "botId" to botId,
+        "createdAt" to ServerValue.TIMESTAMP,
+    )
