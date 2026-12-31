@@ -41,3 +41,4 @@
 • PoinTask 0.23.28: task video yang sudah diklaim disembunyikan selama 24 jam lalu muncul kembali, task video tetap tampil sampai reward didapat, dan admin dapat menyalin ID pengguna lewat ikon copy di detail/edit pengguna.
 • PoinTask 0.23.29: tombol Riwayat Tugas didesain ulang lebih bersih dan presisi, tombol aksi Mulai task memakai aset Let's Go seperti halaman Bonus.
 • PoinTask 0.23.30: menambahkan blok running text simulasi penarikan saldo di bawah header Beranda (100 data, warna nama/hijau/merah, loop mulus), serta menyederhanakan form task non-video dengan ikon/thumbnail default sesuai kategori.
+• PoinTask 0.23.31: teks running penarikan dipusatkan vertikal di dalam blok dan ukuran font dinaikkan agar lebih mudah dibaca.

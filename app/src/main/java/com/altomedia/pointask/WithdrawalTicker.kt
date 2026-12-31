@@ -183,7 +183,7 @@ fun WithdrawalTicker(modifier: Modifier = Modifier) {
 
     val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.fillMaxWidth().height(34.dp)
+        modifier.fillMaxWidth().height(36.dp)
             .shadow(
                 3.dp, shape,
                 spotColor = Color(0xFF0F172A).copy(alpha = .10f),
@@ -193,6 +193,7 @@ fun WithdrawalTicker(modifier: Modifier = Modifier) {
             .background(Color.White)
             .border(1.dp, Color(0xFFE7EAF0), shape)
             .clipToBounds(),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(scrollState, enabled = false),
@@ -211,8 +212,8 @@ private fun WithdrawalTrack(modifier: Modifier = Modifier) {
         Text(
             text = withdrawalTickerText,
             color = Color.Black,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
