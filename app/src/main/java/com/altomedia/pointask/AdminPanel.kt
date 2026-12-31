@@ -809,7 +809,7 @@ private fun AdminPeriodTabs(period: Int, onPeriod: (Int) -> Unit) {
             val active = period == value
             Box(
                 Modifier.clip(RoundedCornerShape(11.dp))
-                    .background(if (active) AdminBlue else SolidColor(Color.Transparent))
+                    .background(if (active) SolidColor(AdminBlue) else SolidColor(Color.Transparent))
                     .clickable { onPeriod(value) }.padding(horizontal = 5.dp, vertical = 3.dp),
             ) { Text("$value Hari", color = if (active) AdminOnDark else Ink, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
         }
@@ -940,7 +940,7 @@ private fun relativeAdminTime(at: Long): String {
 }
 
 @Composable
-private fun AdminQuickAction(label: String, icon: Int?, color: Color, tint: Color, onClick: () -> Unit) {
+private fun RowScope.AdminQuickAction(label: String, icon: Int?, color: Color, tint: Color, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f).shadow(4.dp, RoundedCornerShape(15.dp), spotColor = color.copy(alpha = .20f))
             .clip(RoundedCornerShape(10.dp)).background(tint)
