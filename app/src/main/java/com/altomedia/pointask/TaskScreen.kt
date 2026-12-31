@@ -140,7 +140,7 @@ fun TaskScreen(back: () -> Unit) {
 
     LaunchedEffect(Unit) {
         while (true) {
-            delay(60_000)
+            delay(1_000)
             nowMs = System.currentTimeMillis()
         }
     }
@@ -262,7 +262,9 @@ fun TaskScreen(back: () -> Unit) {
             val claimedAt = videoClaims[task.id] ?: 0L
             val coolingDown = task.category == "video" && claimedAt > 0L &&
                 nowMs - claimedAt < VIDEO_TASK_COOLDOWN_MS
-            if (coolingDown) false else when (filter) {
+            val scheduled = (task.startAt <= 0L || nowMs >= task.startAt) &&
+                (task.endAt <= 0L || nowMs <= task.endAt)
+            if (coolingDown || !scheduled) false else when (filter) {
                 "" -> true
                 "other" -> task.category !in listOf("video", "survey", "game")
                 else -> task.category == filter
@@ -290,7 +292,7 @@ fun TaskScreen(back: () -> Unit) {
             ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
         }, Modifier.fillMaxWidth()) { Text("Admin: isi 5 contoh tugas") }
 
-        shown.forEach { task -> TaskCard(task) { openTask(task) } }
+        shown.forEach { task -> TaskCard(task, nowMs) { openTask(task) } }
 
         if (filtered.size > shown.size) {
             TextButton(
@@ -499,8 +501,33 @@ private fun TaskFilterIcon(key: String, active: Boolean) {
     }
 }
 
+
+
+private fun taskRemainingLabel(ms: Long): String {
+    val totalSeconds = ((ms.coerceAtLeast(0L) + 999L) / 1000L)
+    val days = totalSeconds / 86_400L
+    val hours = (totalSeconds % 86_400L) / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    return when {
+        days > 0L -> "$days hari"
+        hours > 0L -> "$hours jam $minutes menit"
+        minutes > 0L -> "$minutes menit $seconds detik"
+        else -> "$seconds detik"
+    }
+}
+
+private fun taskDurationLabel(seconds: Int): String {
+    val value = seconds.coerceAtLeast(1)
+    return when {
+        value < 60 -> "$value detik"
+        value % 60 == 0 -> "${value / 60} menit"
+        else -> "${value / 60} menit ${value % 60} detik"
+    }
+}
+
 @Composable
-private fun TaskCard(task: Task, onClick: () -> Unit) {
+private fun TaskCard(task: Task, nowMs: Long, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier.fillMaxWidth()
@@ -528,17 +555,30 @@ private fun TaskCard(task: Task, onClick: () -> Unit) {
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (task.category == "video") {
-                        TaskMeta(
-                            R.drawable.admin_ic_clock,
-                            "Durasi ${(task.durationSeconds / 60).coerceAtLeast(1)} Menit",
-                        )
-                    } else {
-                        TaskMeta(R.drawable.admin_ic_clock, "Maks. 1x/hari")
+                    if (task.endAt > 0L) {
+                        TaskMeta(R.drawable.admin_ic_clock, "Waktu terbatas")
                         TaskMeta(
                             R.drawable.admin_ic_chart,
-                            if (task.limit > 0) "Tersisa: ${Rewards.formatPoints(task.limit)}" else "Tersedia",
+                            "Tersisa ${taskRemainingLabel(task.endAt - nowMs)}",
                         )
+                    } else {
+                        when {
+                            task.category == "app" && task.durationDays > 0 -> TaskMeta(
+                                R.drawable.admin_ic_clock,
+                                "Install ${task.durationDays} hari",
+                            )
+                            task.durationSeconds > 0 -> TaskMeta(
+                                R.drawable.admin_ic_clock,
+                                "Durasi ${taskDurationLabel(task.durationSeconds)}",
+                            )
+                            else -> {
+                                TaskMeta(R.drawable.admin_ic_clock, "Maks. 1x/hari")
+                                TaskMeta(
+                                    R.drawable.admin_ic_chart,
+                                    if (task.limit > 0) "Tersisa: ${Rewards.formatPoints(task.limit)}" else "Tersedia",
+                                )
+                            }
+                        }
                     }
                 }
             }

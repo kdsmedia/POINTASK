@@ -73,25 +73,32 @@ fun TaskVideoDialog(
     var endedEarly by remember { mutableStateOf(false) }
     var awarded by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf("") }
+    var currentSecond by remember { mutableFloatStateOf(0f) }
+    var videoDurationSeconds by remember { mutableFloatStateOf(0f) }
 
-    fun completeIfReady() {
-        if (!awarded && elapsedMs >= durationMs) {
-            awarded = true
-            finished = true
-            playing = false
-            onCompleted(task)
-        }
+    fun finishWatch() {
+        if (awarded) return
+        awarded = true
+        finished = true
+        playing = false
+        onCompleted(task)
     }
 
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
+    val playingNow by rememberUpdatedState(playing)
+    LaunchedEffect(Unit) {
         var last = SystemClock.elapsedRealtime()
-        while (playing && !finished) {
-            delay(200)
+        while (true) {
+            delay(100)
+            if (finished) break
             val now = SystemClock.elapsedRealtime()
-            elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
+            if (playingNow) {
+                elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
+                if (elapsedMs >= durationMs) {
+                    finishWatch()
+                    break
+                }
+            }
             last = now
-            completeIfReady()
         }
     }
 
@@ -153,17 +160,39 @@ fun TaskVideoDialog(
                                                     watchStarted = true
                                                     playing = true
                                                 }
-                                                PlayerConstants.PlayerState.PAUSED -> playing = false
+                                                PlayerConstants.PlayerState.PAUSED,
+                                                PlayerConstants.PlayerState.BUFFERING,
+                                                PlayerConstants.PlayerState.UNSTARTED,
+                                                PlayerConstants.PlayerState.UNKNOWN,
+                                                PlayerConstants.PlayerState.VIDEO_CUED -> playing = false
                                                 PlayerConstants.PlayerState.ENDED -> {
                                                     playing = false
-                                                    if (elapsedMs >= durationMs) {
-                                                        completeIfReady()
+                                                    val actualVideoMs = (videoDurationSeconds * 1000f).toLong()
+                                                    val watchedMs = maxOf(elapsedMs, (currentSecond * 1000f).toLong())
+                                                    if (actualVideoMs > 0L && actualVideoMs < durationMs - 500L) {
+                                                        endedEarly = true
+                                                    } else if (watchedMs >= durationMs - 500L) {
+                                                        finishWatch()
                                                     } else {
                                                         endedEarly = true
                                                     }
                                                 }
                                                 else -> Unit
                                             }
+                                        }
+
+                                        override fun onCurrentSecond(
+                                            youTubePlayer: YouTubePlayer,
+                                            second: Float,
+                                        ) {
+                                            currentSecond = second.coerceAtLeast(0f)
+                                        }
+
+                                        override fun onVideoDuration(
+                                            youTubePlayer: YouTubePlayer,
+                                            duration: Float,
+                                        ) {
+                                            videoDurationSeconds = duration.coerceAtLeast(0f)
                                         }
 
                                         override fun onError(
@@ -230,7 +259,6 @@ fun TaskVideoDialog(
                                 onClick = {
                                     if (!watchStarted) {
                                         watchStarted = true
-                                        playing = true
                                         endedEarly = false
                                         player?.loadVideo(videoId, 0f)
                                     }
