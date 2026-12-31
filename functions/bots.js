@@ -7,7 +7,7 @@ const { SecretManagerServiceClient } = require("@google-cloud/secret-manager");
 const secretManager = new SecretManagerServiceClient();
 
 const ADMIN_EMAIL = "appsidhanie@gmail.com";
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 const BOT_EMAIL_DOMAIN = "bot.internal";
 const BOT_SECRET_ID = "pointask-gemini-api-key";
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -119,27 +119,26 @@ function normalizeModel(value) {
 
 async function geminiCall({ apiKey, model, prompt, systemInstruction, maxOutputTokens = 256 }) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), 90000);
   try {
     const payload = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
+      model,
+      input: prompt,
+      generation_config: {
         temperature: 0.85,
-        maxOutputTokens: Math.max(8, Math.min(Number(maxOutputTokens) || 256, 4096)),
+        max_output_tokens: Math.max(8, Math.min(Number(maxOutputTokens) || 256, 4096)),
       },
     };
-    if (systemInstruction) {
-      payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-    }
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
+    if (systemInstruction) payload.system_instruction = systemInstruction;
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
       },
-    );
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       const message = data && data.error && data.error.message
@@ -149,12 +148,22 @@ async function geminiCall({ apiKey, model, prompt, systemInstruction, maxOutputT
       error.status = response.status;
       throw error;
     }
-    const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content
-      ? data.candidates[0].content.parts || []
-      : [];
+    if (data && data.status && data.status !== "completed") {
+      const error = new Error(`Gemini interaction ${data.status}`);
+      error.status = 400;
+      throw error;
+    }
+    const steps = data && Array.isArray(data.steps) ? data.steps : [];
+    const text = steps
+      .filter((step) => step.type === "model_output")
+      .flatMap((step) => (Array.isArray(step.content) ? step.content : []))
+      .filter((part) => part.type === "text")
+      .map((part) => part.text || "")
+      .join("")
+      .trim();
     return {
-      text: parts.map((part) => part.text || "").join("").trim(),
-      tokens: Number(data && data.usageMetadata && data.usageMetadata.totalTokenCount) || 0,
+      text,
+      tokens: Number(data && data.usage && data.usage.total_tokens) || 0,
     };
   } finally {
     clearTimeout(timer);
@@ -276,7 +285,7 @@ async function validateGeminiKey(apiKey, model) {
       apiKey,
       model,
       prompt: "Balas hanya dengan kata: OK",
-      maxOutputTokens: 8,
+      maxOutputTokens: 512,
     });
   } catch (error) {
     const status = geminiStatus(error);
@@ -291,7 +300,7 @@ async function validateGeminiKey(apiKey, model) {
   }
 }
 
-exports.saveGeminiKey = onCall({ timeoutSeconds: 60 }, async (request) => {
+exports.saveGeminiKey = onCall({ timeoutSeconds: 120 }, async (request) => {
   await requireAdmin(request);
   const apiKey = String((request.data && request.data.apiKey) || "").trim();
   const model = normalizeModel(request.data && request.data.model);
@@ -331,7 +340,7 @@ exports.saveGeminiKey = onCall({ timeoutSeconds: 60 }, async (request) => {
   return { configured: true, masked, model, status: "connected" };
 });
 
-exports.testGeminiConnection = onCall({ timeoutSeconds: 60 }, async (request) => {
+exports.testGeminiConnection = onCall({ timeoutSeconds: 120 }, async (request) => {
   await requireAdmin(request);
   const snap = await admin.database().ref("geminiSettings/current").get();
   const current = snap.val() || {};
@@ -352,7 +361,7 @@ exports.testGeminiConnection = onCall({ timeoutSeconds: 60 }, async (request) =>
       apiKey,
       model,
       prompt: "Balas hanya dengan kata: OK",
-      maxOutputTokens: 8,
+      maxOutputTokens: 512,
     });
     const now = Date.now();
     await admin.database().ref("botConfig/gemini").update({
@@ -463,7 +472,7 @@ function activityPrompt(activity, bot) {
   return `${common}\n\n${prompts[activity]}\nJawab dalam Bahasa Indonesia, maksimal 3 kalimat.`;
 }
 
-exports.runBotActivity = onCall({ timeoutSeconds: 60, memory: "256MiB" }, async (request) => {
+exports.runBotActivity = onCall({ timeoutSeconds: 120, memory: "256MiB" }, async (request) => {
   await requireAdmin(request);
   const botId = String((request.data && request.data.botId) || "").trim();
   const activity = String((request.data && request.data.activity) || "").trim();

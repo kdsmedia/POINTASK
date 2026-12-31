@@ -14,7 +14,7 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.functions.FirebaseFunctions
 
 internal const val BOT_EMAIL_DOMAIN = "bot.internal"
-internal const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+internal const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 
 internal val botActivityKeys = listOf(
     "checkin" to "CHECK-IN",
