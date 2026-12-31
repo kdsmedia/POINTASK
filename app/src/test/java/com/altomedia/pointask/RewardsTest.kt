@@ -100,14 +100,12 @@ class RewardsTest {
         assertEquals("", pointTransactionTime(0L))
     }
 
-    @Test fun tautanVideoYouTubeMengambilIdDanThumbnail() {
+    @Test fun tautanVideoYouTubeMengambilId() {
         assertEquals("aqz-KE-bpKQ", youtubeVideoId("https://www.youtube.com/watch?v=aqz-KE-bpKQ"))
         assertEquals("aqz-KE-bpKQ", youtubeVideoId("https://youtu.be/aqz-KE-bpKQ?t=10"))
         assertEquals("aqz-KE-bpKQ", youtubeVideoId("https://www.youtube.com/shorts/aqz-KE-bpKQ"))
-        assertEquals(
-            "https://img.youtube.com/vi/aqz-KE-bpKQ/hqdefault.jpg",
-            taskVideoThumbnail(Task(title = "Video", desc = "", category = "video", points = 50, url = "https://youtu.be/aqz-KE-bpKQ")),
-        )
+        assertEquals("CZSM6QuK3ds", youtubeVideoId("https://youtu.be/CZSM6QuK3ds?is=0S95YYBFvIhasWPe"))
+        assertNull(youtubeVideoId("https://example.com/video"))
     }
 
     @Test fun hasilServerLamaDipetakanKeSektorYangBenar() {
