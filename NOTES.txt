@@ -27,3 +27,4 @@
 • Sinkronisasi konfigurasi admin ke aplikasi: bonus check-in, referral, minimum penukaran, nilai poin, maintenance, pengumuman, dan sakelar bonus.
 • Filter kategori task mengikuti kategori buatan admin dan reward task VIP memakai multiplier dari admin.
 • Panel admin 0.23.16: aksi cepat dashboard dibuat timbul dengan lapisan glossy dan bayangan berlapis.
+• Panel admin 0.23.17: konfigurasi admin dimuat setelah login agar bonus, maintenance, dan pengumuman selalu sinkron.

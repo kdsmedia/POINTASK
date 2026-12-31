@@ -37,7 +37,6 @@ class MainActivity : ComponentActivity() {
         Thread { com.google.android.gms.ads.MobileAds.initialize(applicationContext) }.start()
         AppInstallStore.schedule(applicationContext)
         Rewards.startClock()
-        AppConfig.start()
         setContent { Responsive { PoinTaskApp() } }
     }
 }
