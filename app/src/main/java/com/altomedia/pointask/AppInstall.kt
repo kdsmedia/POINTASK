@@ -85,7 +85,7 @@ object AppInstallStore {
                 "pending" -> {
                     val installed = isInstalledAfter(context, packageName, startedAt)
                     when {
-                        !installed -> {
+                        !installed && now - startedAt > INSTALL_GRACE_MS -> {
                             ref.child("status").setValue("failed")
                             onResult(AppInstallCheck.Failed)
                         }

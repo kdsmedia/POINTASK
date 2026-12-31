@@ -108,6 +108,10 @@ fun SpinBonusBlock() {
 
     fun watchVideo() {
         if (granting || spinning) return
+        if (chances >= SpinStore.DAILY_CHANCES) {
+            message = "Kesempatan spin sudah maksimal."
+            return
+        }
         message = ""
         ad.show(
             onReward = {
@@ -242,7 +246,7 @@ fun SpinBonusBlock() {
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = ::watchVideo,
-                enabled = user != null && !granting && !spinning,
+                enabled = user != null && !granting && !spinning && chances < SpinStore.DAILY_CHANCES,
                 modifier = Modifier.height(30.dp).semantics {
                     contentDescription = "Tonton video untuk menambah kesempatan"
                 },

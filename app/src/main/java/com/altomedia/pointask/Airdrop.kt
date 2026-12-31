@@ -261,8 +261,11 @@ object AirdropStore {
                     recordTransaction(uid, "airdrop-join-$period-${category.id}", -category.cost, period)
                 }
                 onResult(
-                    if (error != null) JoinResult.Error("Gagal memotong poin: ${error.message}")
-                    else outcome ?: JoinResult.Error("Pendaftaran tidak dapat diproses."),
+                    when {
+                        error != null -> JoinResult.Error("Gagal memotong poin: ${error.message}")
+                        !committed && outcome is JoinResult.Success -> JoinResult.Error("Poin tidak tersimpan. Coba lagi.")
+                        else -> outcome ?: JoinResult.Error("Pendaftaran tidak dapat diproses.")
+                    },
                 )
             }
         })
@@ -307,8 +310,11 @@ object AirdropStore {
                     recordTransaction(uid, "airdrop-win-${winner.period}-${category.id}", category.prize, winner.period)
                 }
                 onResult(
-                    if (error != null) CreditResult.Error("Hadiah gagal dikirim: ${error.message}")
-                    else outcome ?: CreditResult.Error("Hadiah tidak dapat diproses."),
+                    when {
+                        error != null -> CreditResult.Error("Hadiah gagal dikirim: ${error.message}")
+                        !committed && outcome is CreditResult.Success -> CreditResult.Error("Hadiah tidak tersimpan. Coba lagi.")
+                        else -> outcome ?: CreditResult.Error("Hadiah tidak dapat diproses.")
+                    },
                 )
             }
         })

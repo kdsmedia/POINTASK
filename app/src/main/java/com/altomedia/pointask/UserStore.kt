@@ -25,8 +25,9 @@ object UserStore {
                 )
             }
             if (!snap.child("rewards").exists()) {
+                val legacyPoints = (snap.child("points").value as? Number)?.toLong()?.coerceIn(0L, 1_000_000_000L) ?: 0L
                 updates["rewards"] = mapOf(
-                    "points" to 0L,
+                    "points" to legacyPoints,
                     "watchDay" to "",
                     "watchCount" to 0L,
                     "lastCheckin" to "",

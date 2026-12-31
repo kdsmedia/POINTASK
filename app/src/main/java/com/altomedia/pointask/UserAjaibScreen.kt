@@ -274,8 +274,9 @@ fun UserAjaibScreen() {
             selectMode = selectMode,
             selected = selected,
             onToggleSelectMode = {
-                selectMode = !selectMode
-                if (!selectMode) selected = emptySet()
+                val next = !selectMode
+                selectMode = next
+                if (!next) selected = emptySet()
             },
             onToggleSelected = { id ->
                 selected = if (id in selected) selected - id else selected + id

@@ -206,8 +206,11 @@ object LuckyBoxStore {
                     }
                 }
                 onResult(
-                    if (error != null) ClaimResult.Denied("Hadiah gagal disimpan: ${error.message}")
-                    else outcome ?: ClaimResult.Denied("Hadiah tidak dapat diproses."),
+                    when {
+                        error != null -> ClaimResult.Denied("Hadiah gagal disimpan: ${error.message}")
+                        !committed && outcome is ClaimResult.Success -> ClaimResult.Denied("Hadiah tidak tersimpan. Coba lagi.")
+                        else -> outcome ?: ClaimResult.Denied("Hadiah tidak dapat diproses.")
+                    },
                 )
             }
         })

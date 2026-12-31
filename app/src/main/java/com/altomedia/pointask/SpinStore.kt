@@ -247,6 +247,7 @@ object SpinStore {
         val now = System.currentTimeMillis()
         val today = Rewards.wibDate(now)
         var nextChances = nextChance(currentChances)
+        var maxReached = false
         val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
         ref.runTransaction(object : Transaction.Handler {
             override fun doTransaction(currentData: MutableData): Transaction.Result {
@@ -254,6 +255,10 @@ object SpinStore {
                 val count = (currentData.child("count").value as? Number)?.toInt() ?: 0
                 val stored = (currentData.child("chances").value as? Number)?.toInt() ?: DAILY_CHANCES
                 val currentChances = dailyChances(day, today, stored, count)
+                if (currentChances >= DAILY_CHANCES) {
+                    maxReached = true
+                    return Transaction.abort()
+                }
                 nextChances = nextChance(currentChances)
                 val rewardedCount = if (day == today) {
                     (currentData.child("rewardedCount").value as? Number)?.toInt() ?: 0
@@ -270,7 +275,12 @@ object SpinStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
-                onResult(GrantResult.Success(nextChances))
+                when {
+                    maxReached -> onResult(GrantResult.Error("Kesempatan spin sudah maksimal."))
+                    error != null -> onResult(GrantResult.Error("Gagal menambah kesempatan: ${error.message}"))
+                    !committed -> onResult(GrantResult.Error("Kesempatan spin tidak tersimpan. Coba lagi."))
+                    else -> onResult(GrantResult.Success(nextChances))
+                }
             }
         })
     }

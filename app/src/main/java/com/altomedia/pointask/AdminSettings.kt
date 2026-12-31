@@ -35,6 +35,10 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var adminUid by remember { mutableStateOf("") }
+    LaunchedEffect(bundle.config.vipMultiplier) {
+        val parsed = bundle.config.vipMultiplier.toDoubleOrNull()?.coerceIn(1.0, 10.0) ?: 1.0
+        if (config.vipMultiplierValue != parsed) config = config.copy(vipMultiplierValue = parsed)
+    }
     var admins by remember { mutableStateOf<List<Pair<String, Boolean>>>(emptyList()) }
     var notifTitle by remember { mutableStateOf("") }
     var notifBody by remember { mutableStateOf("") }
@@ -120,7 +124,12 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
                 AdminField("Bonus check-in harian", config.checkinBonus.toString(), { config = config.copy(checkinBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Bonus referral", config.referralBonus.toString(), { config = config.copy(referralBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Maksimal referral", config.maxReferral.toString(), { config = config.copy(maxReferral = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
-                AdminField("Multiplier VIP", config.vipMultiplier, { config = config.copy(vipMultiplier = it) })
+                AdminField("Multiplier VIP", config.vipMultiplier, {
+                    config = config.copy(
+                        vipMultiplier = it,
+                        vipMultiplierValue = it.toDoubleOrNull()?.coerceIn(1.0, 10.0) ?: 1.0,
+                    )
+                })
                 AdminField("Pengumuman aplikasi", config.announcement, { config = config.copy(announcement = it) }, singleLine = false)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Mode maintenance", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)

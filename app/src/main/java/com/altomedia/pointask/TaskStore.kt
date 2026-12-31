@@ -26,7 +26,7 @@ object TaskStore {
             .addOnSuccessListener { snapshot ->
                 val vip = snapshot.getValue(String::class.java).orEmpty()
                 val multiplier = if (vip.isNotBlank() && vip != "vip0") {
-                    AppConfig.current.vipMultiplier.toDoubleOrNull()?.coerceIn(1.0, 10.0) ?: 1.0
+                    AppConfig.current.vipMultiplierValue.coerceIn(1.0, 10.0)
                 } else 1.0
                 val awarded = (base * multiplier).toLong().coerceAtLeast(base)
                 claimAward(uid, task, awarded, onResult)

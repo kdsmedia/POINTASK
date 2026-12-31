@@ -275,6 +275,13 @@ object Rewards {
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
                 when {
                     error != null -> onResult(ClaimResult.Error("Gagal menyimpan poin: ${error.message}"))
+                    !committed -> onResult(
+                        when (val value = outcome) {
+                            is ClaimResult.Success -> ClaimResult.Error("Klaim tidak tersimpan. Coba lagi.")
+                            null -> ClaimResult.Error("Klaim tidak dapat diproses.")
+                            else -> value
+                        }
+                    )
                     else -> onResult(outcome ?: ClaimResult.Error("Klaim tidak dapat diproses."))
                 }
             }
