@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "54752635642",
+    "firebase_url": "https://pointask-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "pointask",
+    "storage_bucket": "pointask.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:54752635642:android:3e8d1f3f06a8d92f133743",
+        "android_client_info": {
+          "package_name": "com.altomedia.pointask"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "54752635642-6ql3a94shl7na687et2p923ll8h4k8q5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.altomedia.pointask",
+            "certificate_hash": "1d122731afd8231c4e75d03a447441f5bc7b17fb"
+          }
+        },
+        {
+          "client_id": "54752635642-mu73dm2853mo6s31jcbjjjr81c4pltme.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA46BDQsjCULi_u6-I7kqGBZvdWGbOZyls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "54752635642-mu73dm2853mo6s31jcbjjjr81c4pltme.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
