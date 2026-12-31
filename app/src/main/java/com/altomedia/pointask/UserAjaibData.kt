@@ -290,7 +290,7 @@ internal fun callBotFunction(
                 return@addOnCompleteListener
             }
             @Suppress("UNCHECKED_CAST")
-            val payload = task.result?.data as? Map<String, Any?> ?: emptyMap()
+            val payload = task.result?.getData() as? Map<String, Any?> ?: emptyMap()
             onResult(Result.success(payload))
         }
 }
