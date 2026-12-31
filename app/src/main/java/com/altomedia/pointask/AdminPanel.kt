@@ -480,12 +480,13 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
     val totalPoints = users.sumOf { it.points }
     val tasks = bundle.tasks
     val activeTasks = tasks.count { it.active }
-    val cutoff = System.currentTimeMillis() - period * 86_400_000L
-    val dates = (period - 1 downTo 0).map { offset ->
+    val days = if (period <= 0) 30 else period
+    val cutoff = System.currentTimeMillis() - days * 86_400_000L
+    val dates = (days - 1 downTo 0).map { offset ->
         val day = Rewards.wibDate(System.currentTimeMillis() - offset * 86_400_000L)
         day to (bundle.dailyUsers[day] ?: 0L)
     }
-    val transactionDates = (period - 1 downTo 0).map { offset ->
+    val transactionDates = (days - 1 downTo 0).map { offset ->
         val day = Rewards.wibDate(System.currentTimeMillis() - offset * 86_400_000L)
         day to (bundle.dailyTransactions[day] ?: 0L)
     }

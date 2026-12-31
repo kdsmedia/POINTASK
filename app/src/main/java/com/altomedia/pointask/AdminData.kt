@@ -426,6 +426,10 @@ object AdminStore {
     }
 
     fun updateRedemption(redemption: AdminRedemption, status: String, onResult: (AdminResult) -> Unit) {
+        if (status == "approved" && redemption.status == "approved") {
+            onResult(AdminResult.Error("Penukaran ini sudah disetujui."))
+            return
+        }
         db.getReference("redemptions/${redemption.id}/status").setValue(status)
             .addOnSuccessListener {
                 if (status == "approved" && redemption.points > 0) {
