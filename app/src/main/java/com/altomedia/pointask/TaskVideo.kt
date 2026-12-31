@@ -6,6 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -96,6 +100,8 @@ fun TaskVideoDialog(
     var endedEarly by remember { mutableStateOf(false) }
     var awarded by remember { mutableStateOf(false) }
     var customView by remember { mutableStateOf<View?>(null) }
+    var pageLoaded by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     fun completeIfReady() {
@@ -155,7 +161,30 @@ fun TaskVideoDialog(
                                 webViewClient = object : WebViewClient() {
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         super.onPageFinished(view, url)
+                                        pageLoaded = true
                                         view?.evaluateJavascript(VIDEO_STATE_JS, null)
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        error: WebResourceError?,
+                                    ) {
+                                        if (request?.isForMainFrame == true) {
+                                            pageLoaded = true
+                                            loadError = "Gagal memuat video: ${error?.description ?: "koneksi bermasalah"}"
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: WebResourceResponse?,
+                                    ) {
+                                        if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400) {
+                                            pageLoaded = true
+                                            loadError = "Video gagal dimuat (HTTP ${errorResponse?.statusCode})."
+                                        }
                                     }
                                 }
                                 addJavascriptInterface(object {
@@ -190,6 +219,32 @@ fun TaskVideoDialog(
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
+                }
+
+                if (!pageLoaded) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = Color(0xFFFFC928))
+                            Spacer(Modifier.height(10.dp))
+                            Text("Memuat video...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                if (loadError.isNotBlank()) {
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .82f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(loadError, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Button(onClick = onClose) { Text("Tutup") }
+                        }
+                    }
                 }
 
                 Column(
