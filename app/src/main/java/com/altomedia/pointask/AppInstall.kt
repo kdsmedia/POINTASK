@@ -82,7 +82,7 @@ object AppInstallStore {
                 "failed" -> onResult(AppInstallCheck.Failed)
                 "eligible" -> onResult(AppInstallCheck.Eligible)
                 "pending" -> {
-                    val installed = isInstalled(context, packageName)
+                    val installed = isInstalledAfter(context, packageName, startedAt)
                     when {
                         !installed -> {
                             ref.child("status").setValue("failed")
@@ -118,6 +118,12 @@ object AppInstallStore {
         if (packageName.isBlank()) return false
         return runCatching { context.packageManager.getPackageInfo(packageName, 0) }.isSuccess
     }
+
+    internal fun isInstalledAfter(context: Context, packageName: String, since: Long): Boolean {
+        if (packageName.isBlank()) return false
+        val info = runCatching { context.packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return false
+        return info.firstInstallTime >= since
+    }
 }
 
 class AppInstallCheckWorker(
@@ -138,7 +144,7 @@ class AppInstallCheckWorker(
             val startedAt = (child.child("startedAt").value as? Number)?.toLong() ?: continue
             val days = (child.child("durationDays").value as? Number)?.toInt() ?: continue
             val due = startedAt + days * DAY_MS
-            val installed = AppInstallStore.isInstalled(applicationContext, packageName)
+            val installed = AppInstallStore.isInstalledAfter(applicationContext, packageName, startedAt)
             val status = when {
                 !installed -> "failed"
                 System.currentTimeMillis() >= due -> "eligible"
