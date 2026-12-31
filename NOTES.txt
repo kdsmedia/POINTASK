@@ -12,3 +12,4 @@
 • Panel admin 0.23.2: blokir akun langsung tercermin di aplikasi pengguna
 • Panel admin 0.23.3: perbaikan build gerbang akun
 • Panel admin 0.23.4: validasi penukaran dan periode dashboard
+• Panel admin 0.23.5: notifikasi admin dan grafik bonus

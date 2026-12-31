@@ -108,6 +108,7 @@ data class AdminBundle(
     val taskCounts: Map<String, Long> = emptyMap(),
     val dailyUsers: Map<String, Long> = emptyMap(),
     val dailyTransactions: Map<String, Long> = emptyMap(),
+    val dailyBonus: Map<String, Long> = emptyMap(),
 )
 
 data class AdminConfig(

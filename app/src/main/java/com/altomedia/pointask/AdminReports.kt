@@ -45,6 +45,7 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
     val dates = (0 until dayCount).map { offset -> Rewards.wibDate(startMs + offset * 86_400_000L) }
     val growth = dates.map { (bundle.dailyUsers[it] ?: 0L).toFloat() }
     val activity = dates.map { (bundle.dailyTransactions[it] ?: 0L).toFloat() }
+    val bonusValues = dates.map { (bundle.dailyBonus[it] ?: 0L).toFloat() }
     val distribution = listOf(
         "Check-in" to users.sumOf { it.checkins },
         "Task" to users.sumOf { it.tasksDone },
@@ -95,6 +96,12 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
             AdminGlassCard {
                 Text("Grafik Aktivitas Task & Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(activity, dates.map { it.takeLast(5) }, AdminPurple)
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Grafik Bonus Pengguna", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminBarChart(bonusValues, dates.map { it.takeLast(5) }, AdminGold)
             }
         }
         item {

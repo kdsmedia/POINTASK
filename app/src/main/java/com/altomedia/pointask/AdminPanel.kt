@@ -564,6 +564,17 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
                 Text("$count selesai", color = AdminGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
+        item {
+            AdminGlassCard {
+                Text("Notifikasi Admin", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                val pending = bundle.redemptions.count { it.status == "pending" }
+                val newUsers = users.count { it.createdAt >= cutoff }
+                Text("👤 $newUsers pengguna baru dalam periode ini", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+                Text("💸 $pending permintaan penukaran menunggu", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+                Text("🧩 ${tasks.count { it.active }} task aktif saat ini", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+                Text("⚠️ ${bundle.logs.count { it.action.contains("Hapus", true) }} tindakan hapus tercatat", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+            }
+        }
         item { AdminGlassCard { Text("Aktivitas Admin Terbaru", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
         if (bundle.logs.isEmpty()) item { AdminEmpty("Belum ada aktivitas admin.") }
         items(bundle.logs.take(6)) { log ->
@@ -658,6 +669,7 @@ private fun buildAdminBundle(
     val taskCounts = mutableMapOf<String, Long>()
     val dailyUsers = mutableMapOf<String, Long>()
     val dailyTransactions = mutableMapOf<String, Long>()
+    val dailyBonus = mutableMapOf<String, Long>()
     usersSnap.children.forEach { user ->
         val created = user.adminNumber("createdAt")
         if (created > 0) dailyUsers[Rewards.wibDate(created)] = (dailyUsers[Rewards.wibDate(created)] ?: 0L) + 1L
@@ -672,7 +684,10 @@ private fun buildAdminBundle(
             if (at > 0) dailyTransactions[Rewards.wibDate(at)] = (dailyTransactions[Rewards.wibDate(at)] ?: 0L) + 1L
             if (points >= 0) {
                 earned += points
-                if (tx.adminText("type") != "task" && tx.adminText("type") != "admin") bonus += points
+                if (tx.adminText("type") != "task" && tx.adminText("type") != "admin") {
+                    bonus += points
+                    if (at > 0) dailyBonus[Rewards.wibDate(at)] = (dailyBonus[Rewards.wibDate(at)] ?: 0L) + points
+                }
             } else redeemed += -points
         }
     }
@@ -688,5 +703,6 @@ private fun buildAdminBundle(
         taskCounts = taskCounts,
         dailyUsers = dailyUsers,
         dailyTransactions = dailyTransactions,
+        dailyBonus = dailyBonus,
     )
 }
