@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,6 +156,33 @@ fun UserAjaibScreen() {
 
     LaunchedEffect(data.loaded, data.bots.size) {
         if (data.loaded) ensureBotUserProfiles(data.bots)
+    }
+
+    val latestData = rememberUpdatedState(data)
+    LaunchedEffect(
+        data.loaded,
+        data.settings.autoRun,
+        data.settings.stopped,
+        data.settings.activityDelaySeconds,
+        data.settings.maxActiveBots,
+    ) {
+        if (!data.loaded || !data.settings.autoRun || data.settings.stopped) return@LaunchedEffect
+        while (true) {
+            delay(data.settings.activityDelaySeconds * 1000L)
+            val snapshot = latestData.value
+            if (!snapshot.settings.autoRun || snapshot.settings.stopped || !snapshot.gemini.configured) continue
+            val global = snapshot.globalPermissions
+            val candidates = snapshot.bots.filter { bot ->
+                val permissions = effectivePermissions(global, snapshot.permissions[bot.id])
+                bot.active && bot.activityStatus != "paused" && bot.activityStatus != "active" &&
+                    botActivityKeys.any { (key, _) -> permissions.allowed(key) }
+            }.shuffled().take(snapshot.settings.maxActiveBots)
+            candidates.forEach { bot ->
+                val permissions = effectivePermissions(global, snapshot.permissions[bot.id])
+                val activity = botActivityKeys.filter { (key, _) -> permissions.allowed(key) }.random().first
+                runBotActivityWithFallback(bot, activity, permissions, snapshot.settings, snapshot.gemini) { }
+            }
+        }
     }
 
     Column(
@@ -954,6 +982,7 @@ private fun BotSettingsCard(
     var delay by remember { mutableStateOf(settings.activityDelaySeconds.toString()) }
     var maxBots by remember { mutableStateOf(settings.maxActiveBots.toString()) }
     var maxTokens by remember { mutableStateOf(settings.maxTokensPerRequest.toString()) }
+    var autoRun by remember { mutableStateOf(settings.autoRun) }
     var stopped by remember { mutableStateOf(settings.stopped) }
     LaunchedEffect(settings) {
         perMinute = settings.requestsPerMinute.toString()
@@ -961,6 +990,7 @@ private fun BotSettingsCard(
         delay = settings.activityDelaySeconds.toString()
         maxBots = settings.maxActiveBots.toString()
         maxTokens = settings.maxTokensPerRequest.toString()
+        autoRun = settings.autoRun
         stopped = settings.stopped
     }
 
@@ -972,6 +1002,12 @@ private fun BotSettingsCard(
         AdminField("Jeda aktivitas bot (detik)", delay, { delay = it.filter(Char::isDigit) })
         AdminField("Maksimal bot aktif bersamaan", maxBots, { maxBots = it.filter(Char::isDigit) })
         AdminField("Batas token per permintaan", maxTokens, { maxTokens = it.filter(Char::isDigit) })
+        BotPermissionCheck(
+            label = "Jalankan USER AJAIB otomatis",
+            description = "Bot aktif memilih dan menjalankan aktivitas sendiri setiap jeda di atas.",
+            checked = autoRun,
+            enabled = true,
+        ) { autoRun = it }
         BotPermissionCheck(
             label = "Hentikan seluruh aktivitas AI",
             description = "Jika aktif, backend menolak semua permintaan aktivitas bot.",
@@ -985,6 +1021,7 @@ private fun BotSettingsCard(
                 activityDelaySeconds = delay.toIntOrNull()?.coerceIn(5, 3600) ?: 60,
                 maxActiveBots = maxBots.toIntOrNull()?.coerceIn(1, 100) ?: 5,
                 maxTokensPerRequest = maxTokens.toIntOrNull()?.coerceIn(64, 4096) ?: 512,
+                autoRun = autoRun,
                 stopped = stopped,
             )
             FirebaseDatabase.getInstance().getReference("botSettings").setValue(next.toMap())

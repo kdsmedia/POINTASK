@@ -52,3 +52,5 @@
 • PoinTask 0.25.2: generator USER AJAIB punya jalur mode gratis tanpa Cloud Functions — identitas bot, profil AI, izin aktivitas, dan log admin ditulis langsung ke database dari aplikasi admin; tetap memakai Cloud Function jika tersedia.
 • PoinTask 0.25.3: aktivitas USER AJAIB berjalan penuh di mode gratis — eksekusi aktivitas langsung dari aplikasi admin, izin efektif, rate limit, pemakaian token, status aktif/idle/error, dan log aktivitas ditulis ke database; Cloud Function tetap dipakai jika tersedia.
 • PoinTask 0.25.4: USER AJAIB kini tercermin di daftar pengguna (profil user otomatis untuk bot baru dan bot lama), task aplikasi mendukung URL download/halaman aplikasi selain package name, serta hitung mundur task browser dan durasi install aplikasi berjalan langsung dan akurat.
+• PoinTask 0.25.5: sinkronisasi USER AJAIB ke daftar pengguna berjalan otomatis saat halaman Pengguna dibuka, termasuk bot yang dibuat sebelum pembaruan ini.
+• PoinTask 0.25.5: USER AJAIB berjalan otomatis tanpa klik admin — loop aktivitas saat panel admin aktif, worker latar belakang periodik, pilihan aktivitas sesuai izin, dan sakelar otomatis di pengaturan bot.

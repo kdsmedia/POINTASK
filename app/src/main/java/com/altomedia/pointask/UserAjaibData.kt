@@ -131,6 +131,7 @@ data class BotSettings(
     val activityDelaySeconds: Int = 60,
     val maxActiveBots: Int = 5,
     val maxTokensPerRequest: Int = 512,
+    val autoRun: Boolean = true,
     val stopped: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
@@ -139,6 +140,7 @@ data class BotSettings(
         "activityDelaySeconds" to activityDelaySeconds,
         "maxActiveBots" to maxActiveBots,
         "maxTokensPerRequest" to maxTokensPerRequest,
+        "autoRun" to autoRun,
         "stopped" to stopped,
         "updatedAt" to System.currentTimeMillis(),
     )
@@ -262,6 +264,7 @@ fun rememberBotAdminData(): BotAdminData {
                 activityDelaySeconds = ((snapshot.child("activityDelaySeconds").value as? Number)?.toInt() ?: 60).coerceIn(5, 3600),
                 maxActiveBots = ((snapshot.child("maxActiveBots").value as? Number)?.toInt() ?: 5).coerceIn(1, 100),
                 maxTokensPerRequest = ((snapshot.child("maxTokensPerRequest").value as? Number)?.toInt() ?: 512).coerceIn(64, 4096),
+                autoRun = snapshot.child("autoRun").value != false,
                 stopped = snapshot.child("stopped").value == true,
             )
         }

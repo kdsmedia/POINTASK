@@ -220,6 +220,15 @@ internal fun generateBotUsersDirect(
     }
 }
 
+internal fun syncBotUsersToUserProfiles() {
+    FirebaseDatabase.getInstance().getReference("botUsers").get().addOnSuccessListener { snapshot ->
+        val bots = snapshot.children.mapNotNull { child ->
+            child.toBotUser().takeIf { it.id.isNotBlank() }
+        }
+        ensureBotUserProfiles(bots)
+    }
+}
+
 internal fun ensureBotUserProfiles(bots: List<BotUser>) {
     if (bots.isEmpty()) return
     val db = FirebaseDatabase.getInstance()

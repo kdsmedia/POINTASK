@@ -43,6 +43,7 @@ import com.google.firebase.database.ValueEventListener
 
 @Composable
 fun AdminUsersScreen(users: List<AdminUser>) {
+    LaunchedEffect(Unit) { syncBotUsersToUserProfiles() }
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("semua") }
     var vip by remember { mutableStateOf("semua") }

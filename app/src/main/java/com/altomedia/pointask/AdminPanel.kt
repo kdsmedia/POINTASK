@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,6 +103,8 @@ fun AdminPanel(back: () -> Unit) {
         }
         return
     }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { BotAutoScheduler.schedule(context) }
     var section by rememberSaveable { mutableStateOf(AdminSection.DASHBOARD) }
     var period by rememberSaveable { mutableIntStateOf(7) }
     var notifications by remember { mutableStateOf(false) }
