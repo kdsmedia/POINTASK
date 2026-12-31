@@ -272,14 +272,14 @@ object AdminStore {
             onResult(AdminResult.Error("Nominal perubahan tidak boleh 0."))
             return
         }
-        val ref = db.getReference("users/$uid/rewards")
+        val ref = db.getReference("users/$uid/rewards/points")
         var before = 0L
         var after = 0L
         ref.runTransaction(object : Transaction.Handler {
             override fun doTransaction(current: MutableData): Transaction.Result {
-                before = (current.child("points").value as? Number)?.toLong() ?: 0L
+                before = (current.value as? Number)?.toLong() ?: 0L
                 after = (before + delta).coerceIn(0L, 1_000_000_000L)
-                current.child("points").value = after
+                current.value = after
                 return Transaction.success(current)
             }
 

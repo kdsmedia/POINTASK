@@ -14,3 +14,4 @@
 • Panel admin 0.23.4: validasi penukaran dan periode dashboard
 • Panel admin 0.23.5: notifikasi admin dan grafik bonus
 • Panel admin 0.23.6: validasi install aplikasi dan masa tenggang
+• Panel admin 0.23.7: perbaikan ubah saldo dan klaim poin setelah task diubah/dihapus

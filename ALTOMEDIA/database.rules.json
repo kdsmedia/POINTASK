@@ -266,10 +266,10 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() === data.val() || newData.val() === data.val() + 1)"
           },
           "lastTaskId": {
-            ".validate": "newData.isString() && newData.val().length > 0 && root.child('tasks').child(newData.val()).exists()"
+            ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isString() && newData.val().length > 0 && root.child('tasks').child(newData.val()).exists())"
           },
           "lastTaskPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && root.child('tasks').child(newData.parent().child('lastTaskId').val()).child('points').val() === newData.val()"
+            ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && root.child('tasks').child(newData.parent().child('lastTaskId').val()).child('points').val() === newData.val())"
           },
           "taskClaims": {
             "$taskId": {
@@ -278,7 +278,7 @@
                 ".validate": "newData.val() === $taskId"
               },
               "points": {
-                ".validate": "newData.isNumber() && newData.val() >= 0 && root.child('tasks').child($taskId).child('points').val() === newData.val()"
+                ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isNumber() && newData.val() >= 0 && root.child('tasks').child($taskId).child('points').val() === newData.val())"
               },
               "at": {
                 ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -331,15 +331,15 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
           },
           "referralClaimed": {
-            ".validate": "newData.isBoolean() && (newData.val() === false || root.child('referralClaims').child(auth.uid).exists()) && (!data.exists() || data.val() !== true || newData.val() === true)",
+            ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isBoolean() && (newData.val() === false || root.child('referralClaims').child(auth.uid).exists()) && (!data.exists() || data.val() !== true || newData.val() === true))",
             ".write": "newData.exists()"
           },
           "referralOwner": {
-            ".validate": "newData.isString() && ((newData.val() === '' && newData.parent().child('referralClaimed').val() !== true) || (newData.parent().child('referralClaimed').val() === true && newData.val() === root.child('referralClaims').child(auth.uid).child('ownerUid').val()))",
+            ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isString() && ((newData.val() === '' && newData.parent().child('referralClaimed').val() !== true) || (newData.parent().child('referralClaimed').val() === true && newData.val() === root.child('referralClaims').child(auth.uid).child('ownerUid').val())))",
             ".write": "newData.exists()"
           },
           "referralCode": {
-            ".validate": "newData.isString() && ((newData.val() === '' && newData.parent().child('referralClaimed').val() !== true) || (newData.parent().child('referralClaimed').val() === true && newData.val().matches(/^[0-9]{6}$/) && newData.val() === root.child('referralClaims').child(auth.uid).child('code').val()))",
+            ".validate": "(data.exists() && data.val() === newData.val()) || (newData.isString() && ((newData.val() === '' && newData.parent().child('referralClaimed').val() !== true) || (newData.parent().child('referralClaimed').val() === true && newData.val().matches(/^[0-9]{6}$/) && newData.val() === root.child('referralClaims').child(auth.uid).child('code').val())))",
             ".write": "newData.exists()"
           },
           "referralBonusFor": {
