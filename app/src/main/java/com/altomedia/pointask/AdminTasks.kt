@@ -178,8 +178,8 @@ private fun AdminTasksHero() {
 private fun AdminTasksStats(tasks: List<AdminTask>) {
     val stats = listOf(
         AdminSmallStat(tasks.size.toString(), "Total Task", R.drawable.nav_task, Color(0xFF0A5BFF), Color(0xFF062DAA)),
-        AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.task_video, Color(0xFF15B94A), Color(0xFF087A35)),
-        AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.prof_bell, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.admin_play_green, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(Rewards.formatPoints(tasks.sumOf { it.points }), "Total Hadiah", R.drawable.nav_bonus, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

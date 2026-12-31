@@ -227,8 +227,8 @@ private fun AdminUsersHero() {
 private fun AdminUsersStats(users: List<AdminUser>) {
     val stats = listOf(
         AdminSmallStat(users.size.toString(), "Total Pengguna", R.drawable.nav_profil, Color(0xFF0A5BFF), Color(0xFF062DAA)),
-        AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.task_survey, Color(0xFF15B94A), Color(0xFF087A35)),
-        AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.prof_bell, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.admin_check_green, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(users.count { it.vip != "vip0" }.toString(), "User VIP", R.drawable.art_crown, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

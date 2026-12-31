@@ -327,7 +327,7 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onLogout).padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("🚪", fontSize = 22.sp)
+                Image(painterResource(R.drawable.admin_logout_door), "Logout", Modifier.size(24.dp))
                 Text("Logout", color = Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -712,7 +712,7 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
                     AdminQuickAction("Tambah Task", R.drawable.nav_task, Color(0xFF5B8DEF), Color(0xFFE8F0FF)) { go(AdminSection.TASKS) }
                     AdminQuickAction("Atur Bonus", R.drawable.nav_bonus, Color(0xFF35B96B), Color(0xFFE4FBEC)) { go(AdminSection.BONUSES) }
                     AdminQuickAction("Buat Event", R.drawable.bonus_event, Color(0xFFF09A45), Color(0xFFFFF0DF)) { go(AdminSection.BONUSES) }
-                    AdminQuickAction("Pengaturan Aplikasi", null, Color(0xFFA34BEA), Color(0xFFF4E5FF)) { go(AdminSection.SETTINGS) }
+                    AdminQuickAction("Pengaturan Aplikasi", R.drawable.admin_gear_purple, Color(0xFFA34BEA), Color(0xFFF4E5FF)) { go(AdminSection.SETTINGS) }
                 }
             }
         }

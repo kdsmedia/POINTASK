@@ -22,3 +22,4 @@
 • Panel admin 0.23.11: halaman Kelola Pengguna dan Kelola Task dibuat sesuai desain referensi (hero, statistik, kartu, filter, aksi, export).
 • Panel admin 0.23.12: perbaikan kompilasi dan penyempurnaan aksi cepat serta navigasi bawah.
 • Panel admin 0.23.13: navigasi kembali, akses modul bonus/penukaran/referral, dan sinkronisasi seluruh aksi admin.
+• Panel admin 0.23.14: ikon statistik dan ikon aksi bawah diselaraskan dengan desain.
