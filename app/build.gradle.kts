@@ -26,7 +26,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.25.12"
+        versionName = "0.25.13"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")

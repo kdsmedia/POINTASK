@@ -39,7 +39,7 @@ fun TaskBrowserDialog(
     var webError by remember { mutableStateOf("") }
     val controller = remember { BrowserController() }
 
-    val counting by rememberUpdatedState(pageReady && webError.isBlank() && !finished)
+    val counting by rememberUpdatedState(!finished && webError.isBlank())
     LaunchedEffect(Unit) {
         var last = SystemClock.elapsedRealtime()
         while (true) {
