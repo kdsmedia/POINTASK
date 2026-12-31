@@ -205,6 +205,8 @@ private fun AdminUserDetailDialog(
     onStatus: (String) -> Unit,
     onDelete: () -> Unit,
 ) {
+    var feedback by remember { mutableStateOf("") }
+    var cancelTx by remember { mutableStateOf<AdminTransaction?>(null) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
             Column(
@@ -241,11 +243,30 @@ private fun AdminUserDetailDialog(
                     AdminChip("Blokir", user.status == "blocked") { onStatus("blocked") }
                     AdminChip("Hapus", false, onDelete)
                 }
+                if (feedback.isNotBlank()) Text(feedback, color = if (feedback.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
                 Text("Riwayat Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                AdminTransactionHistory(user.uid)
+                AdminTransactionHistory(user.uid) { cancelTx = it }
                 Text("Daftar Terdaftar: ${adminDate(user.createdAt)} · Login terakhir: ${adminDate(user.lastLoginAt)}", color = Color.White.copy(alpha = .55f), fontSize = 8.5.sp)
             }
         }
+    }
+    cancelTx?.let { tx ->
+        AdminConfirmDialog(
+            title = "Batalkan transaksi?",
+            message = "Transaksi ${tx.type} senilai ${Rewards.formatPoints(tx.points)} poin akan dibalik dan dicatat sebagai transaksi koreksi admin.",
+            confirmText = "Batalkan",
+            danger = true,
+            onConfirm = {
+                AdminStore.reverseTransaction(user.uid, tx, "Koreksi dari detail pengguna") { result ->
+                    feedback = when (result) {
+                        is AdminResult.Success -> result.message
+                        is AdminResult.Error -> "Gagal: ${result.message}"
+                    }
+                }
+                cancelTx = null
+            },
+            onDismiss = { cancelTx = null },
+        )
     }
 }
 
@@ -261,8 +282,8 @@ private fun InfoPill(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun AdminTransactionHistory(uid: String) {
-    var entries by remember(uid) { mutableStateOf<List<Pair<String, Long>>>(emptyList()) }
+private fun AdminTransactionHistory(uid: String, onReverse: (AdminTransaction) -> Unit) {
+    var entries by remember(uid) { mutableStateOf<List<AdminTransaction>>(emptyList()) }
     DisposableEffect(uid) {
         val ref = FirebaseDatabase.getInstance().getReference("users/$uid/transactions")
         val listener = object : ValueEventListener {
@@ -271,8 +292,12 @@ private fun AdminTransactionHistory(uid: String) {
                     val at = (child.child("at").value as? Number)?.toLong() ?: 0L
                     val type = child.child("type").getValue(String::class.java).orEmpty()
                     val points = (child.child("points").value as? Number)?.toLong() ?: 0L
-                    if (at == 0L) null else "${adminDate(at)} · ${type.ifBlank { "transaksi" }}" to points
-                }.sortedByDescending { it.first }
+                    val reason = child.child("reason").getValue(String::class.java).orEmpty()
+                    if (at == 0L) null else AdminTransaction(
+                        id = child.key.orEmpty(), uid = uid, type = type.ifBlank { "transaksi" },
+                        points = points, reason = reason, at = at,
+                    )
+                }.sortedByDescending { it.at }
             }
             override fun onCancelled(error: DatabaseError) = Unit
         }
@@ -283,15 +308,19 @@ private fun AdminTransactionHistory(uid: String) {
         Text("Belum ada transaksi.", color = Color.White.copy(alpha = .55f), fontSize = 9.sp)
     } else {
         Column(Modifier.fillMaxWidth()) {
-            entries.take(12).forEach { (label, points) ->
+            entries.take(40).forEach { tx ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.weight(1f), color = Color.White.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f)) {
+                        Text("${adminDate(tx.at)} · ${tx.type}", color = Color.White.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (tx.reason.isNotBlank()) Text(tx.reason, color = Color.White.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Text(
-                        if (points >= 0) "+${Rewards.formatPoints(points)}" else Rewards.formatPoints(points),
-                        color = if (points >= 0) AdminGreen else AdminRed,
+                        if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points),
+                        color = if (tx.points >= 0) AdminGreen else AdminRed,
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
+                    if (tx.points != 0L) AdminChip("Batalkan", false) { onReverse(tx) }
                 }
             }
         }

@@ -74,6 +74,16 @@ data class AdminRedemption(
     val at: Long = 0,
 )
 
+data class AdminTransaction(
+    val id: String = "",
+    val uid: String = "",
+    val userName: String = "",
+    val type: String = "",
+    val points: Long = 0,
+    val reason: String = "",
+    val at: Long = 0,
+)
+
 data class AdminCategory(val id: String = "", val name: String = "", val active: Boolean = true, val order: Long = 0)
 
 data class AdminReferral(
@@ -109,6 +119,8 @@ data class AdminBundle(
     val dailyUsers: Map<String, Long> = emptyMap(),
     val dailyTransactions: Map<String, Long> = emptyMap(),
     val dailyBonus: Map<String, Long> = emptyMap(),
+    val dailyTasks: Map<String, Long> = emptyMap(),
+    val transactions: List<AdminTransaction> = emptyList(),
 )
 
 data class AdminConfig(
@@ -123,6 +135,15 @@ data class AdminConfig(
     val eventBonus: Long = 1000,
     val vipBonus: Long = 500,
     val promoBonus: Long = 250,
+    val checkinActive: Boolean = true,
+    val referralActive: Boolean = true,
+    val eventActive: Boolean = true,
+    val vipActive: Boolean = true,
+    val promoActive: Boolean = true,
+    val bonusStartAt: Long = 0,
+    val bonusEndAt: Long = 0,
+    val bonusLimit: Long = 0,
+    val bonusTerms: String = "",
 )
 
 internal fun DataSnapshot.adminText(key: String): String = child(key).getValue(String::class.java).orEmpty()
@@ -212,6 +233,15 @@ internal fun DataSnapshot.toAdminConfig(): AdminConfig = AdminConfig(
     eventBonus = adminNumber("eventBonus").takeIf { it > 0 } ?: 1000,
     vipBonus = adminNumber("vipBonus").takeIf { it > 0 } ?: 500,
     promoBonus = adminNumber("promoBonus").takeIf { it > 0 } ?: 250,
+    checkinActive = if (child("checkinActive").exists()) adminFlag("checkinActive") else true,
+    referralActive = if (child("referralActive").exists()) adminFlag("referralActive") else true,
+    eventActive = if (child("eventActive").exists()) adminFlag("eventActive") else true,
+    vipActive = if (child("vipActive").exists()) adminFlag("vipActive") else true,
+    promoActive = if (child("promoActive").exists()) adminFlag("promoActive") else true,
+    bonusStartAt = adminNumber("bonusStartAt"),
+    bonusEndAt = adminNumber("bonusEndAt"),
+    bonusLimit = adminNumber("bonusLimit"),
+    bonusTerms = adminText("bonusTerms"),
 )
 
 sealed interface AdminResult {
@@ -251,6 +281,18 @@ object AdminStore {
                 onResult(AdminResult.Success("Level member diperbarui."))
             }
             .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui level.")) }
+    }
+
+    fun reverseTransaction(uid: String, transaction: AdminTransaction, reason: String, onResult: (AdminResult) -> Unit) {
+        if (transaction.points == 0L) {
+            onResult(AdminResult.Error("Transaksi bernilai nol tidak dapat dibatalkan."))
+            return
+        }
+        if (transaction.reason.startsWith("Pembatalan transaksi")) {
+            onResult(AdminResult.Error("Transaksi pembatalan tidak dapat dibatalkan lagi."))
+            return
+        }
+        changePoints(uid, -transaction.points, "Pembatalan transaksi ${transaction.id}: ${reason.ifBlank { "koreksi admin" }}", onResult)
     }
 
     fun updateProfile(uid: String, name: String, email: String, photo: String, onResult: (AdminResult) -> Unit) {
@@ -409,6 +451,15 @@ object AdminStore {
                 "eventBonus" to config.eventBonus,
                 "vipBonus" to config.vipBonus,
                 "promoBonus" to config.promoBonus,
+                "checkinActive" to config.checkinActive,
+                "referralActive" to config.referralActive,
+                "eventActive" to config.eventActive,
+                "vipActive" to config.vipActive,
+                "promoActive" to config.promoActive,
+                "bonusStartAt" to config.bonusStartAt,
+                "bonusEndAt" to config.bonusEndAt,
+                "bonusLimit" to config.bonusLimit,
+                "bonusTerms" to config.bonusTerms.take(500),
                 "updatedAt" to ServerValue.TIMESTAMP,
             ),
         ).addOnSuccessListener {

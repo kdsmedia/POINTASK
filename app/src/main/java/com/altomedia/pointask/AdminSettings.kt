@@ -22,6 +22,8 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
 fun AdminSettingsScreen(bundle: AdminBundle) {
@@ -142,6 +144,8 @@ fun AdminBonusesScreen(bundle: AdminBundle) {
     var config by remember(bundle.config) { mutableStateOf(bundle.config) }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    var startText by remember { mutableStateOf(if (config.bonusStartAt > 0) adminDate(config.bonusStartAt) else "") }
+    var endText by remember { mutableStateOf(if (config.bonusEndAt > 0) adminDate(config.bonusEndAt) else "") }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -166,7 +170,19 @@ fun AdminBonusesScreen(bundle: AdminBundle) {
                 AdminField("Bonus VIP", config.vipBonus.toString(), { config = config.copy(vipBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Bonus promosi", config.promoBonus.toString(), { config = config.copy(promoBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Batas klaim referral", config.maxReferral.toString(), { config = config.copy(maxReferral = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AdminChip("Check-in", config.checkinActive) { config = config.copy(checkinActive = !config.checkinActive) }
+                    AdminChip("Referral", config.referralActive) { config = config.copy(referralActive = !config.referralActive) }
+                    AdminChip("Event", config.eventActive) { config = config.copy(eventActive = !config.eventActive) }
+                    AdminChip("VIP", config.vipActive) { config = config.copy(vipActive = !config.vipActive) }
+                    AdminChip("Promosi", config.promoActive) { config = config.copy(promoActive = !config.promoActive) }
+                }
+                AdminField("Bonus mulai (dd MMM HH:mm)", startText, { startText = it })
+                AdminField("Bonus berakhir (dd MMM HH:mm)", endText, { endText = it })
+                AdminField("Batas klaim bonus", config.bonusLimit.toString(), { config = config.copy(bonusLimit = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Syarat bonus", config.bonusTerms, { config = config.copy(bonusTerms = it) }, singleLine = false)
                 AdminPrimaryButton(if (saving) "Menyimpan..." else "Simpan Bonus", enabled = !saving) {
+                    config = config.copy(bonusStartAt = parseBonusDate(startText), bonusEndAt = parseBonusDate(endText))
                     saving = true
                     AdminStore.saveConfig(config) { result ->
                         saving = false
@@ -190,6 +206,9 @@ fun AdminBonusesScreen(bundle: AdminBundle) {
     }
 }
 
+private fun parseBonusDate(value: String): Long = runCatching {
+    SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).apply { isLenient = true }.parse(value)?.time ?: 0L
+}.getOrDefault(0L)
 @Composable
 fun AdminRedemptionsScreen(bundle: AdminBundle) {
     var confirm by remember { mutableStateOf<Pair<AdminRedemption, String>?>(null) }

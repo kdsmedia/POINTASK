@@ -1,6 +1,8 @@
 package com.altomedia.pointask
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,17 +94,20 @@ fun AdminPanel(back: () -> Unit) {
     Column(Modifier.fillMaxSize().background(AdminNavy)) {
         AdminHeader(section, back, home = { section = AdminSection.DASHBOARD })
         Box(Modifier.weight(1f)) {
-            when {
-                bundle == null -> AdminLoading()
-                else -> when (section) {
-                    AdminSection.DASHBOARD -> AdminDashboard(bundle, period, { period = it }) { section = it }
-                    AdminSection.USERS -> AdminUsersScreen(bundle.users)
-                    AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories)
-                    AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
-                    AdminSection.SETTINGS -> AdminSettingsScreen(bundle)
-                    AdminSection.BONUSES -> AdminBonusesScreen(bundle)
-                    AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
-                    AdminSection.REFERRALS -> AdminReferralsScreen(bundle)
+            if (bundle == null) {
+                AdminLoading()
+            } else {
+                Crossfade(targetState = section, animationSpec = tween(220), label = "admin-section") { current ->
+                    when (current) {
+                        AdminSection.DASHBOARD -> AdminDashboard(bundle, period, { period = it }) { section = it }
+                        AdminSection.USERS -> AdminUsersScreen(bundle.users)
+                        AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories)
+                        AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
+                        AdminSection.SETTINGS -> AdminSettingsScreen(bundle)
+                        AdminSection.BONUSES -> AdminBonusesScreen(bundle)
+                        AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
+                        AdminSection.REFERRALS -> AdminReferralsScreen(bundle)
+                    }
                 }
             }
         }
@@ -480,18 +485,30 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
     val totalPoints = users.sumOf { it.points }
     val tasks = bundle.tasks
     val activeTasks = tasks.count { it.active }
-    val days = if (period <= 0) 30 else period
-    val cutoff = System.currentTimeMillis() - days * 86_400_000L
-    val dates = (days - 1 downTo 0).map { offset ->
-        val day = Rewards.wibDate(System.currentTimeMillis() - offset * 86_400_000L)
-        day to (bundle.dailyUsers[day] ?: 0L)
+    var customStart by remember { mutableStateOf("") }
+    var customEnd by remember { mutableStateOf("") }
+    val now = System.currentTimeMillis()
+    val startMs = if (period == 0) parseAdminDay(customStart) ?: (now - 14 * 86_400_000L) else now - period * 86_400_000L
+    val endMs = if (period == 0) (parseAdminDay(customEnd) ?: now).coerceAtLeast(startMs) else now
+    val dayCount = (((endMs - startMs) / 86_400_000L).toInt() + 1).coerceIn(1, 365)
+    val cutoff = startMs
+    fun dateSeries(map: Map<String, Long>) = (0 until dayCount).map { offset ->
+        val day = Rewards.wibDate(startMs + offset * 86_400_000L)
+        day to (map[day] ?: 0L)
     }
-    val transactionDates = (days - 1 downTo 0).map { offset ->
-        val day = Rewards.wibDate(System.currentTimeMillis() - offset * 86_400_000L)
-        day to (bundle.dailyTransactions[day] ?: 0L)
-    }
+    val dates = dateSeries(bundle.dailyUsers)
+    val transactionDates = dateSeries(bundle.dailyTransactions)
+    val taskDates = dateSeries(bundle.dailyTasks)
+    val distribution = listOf(
+        "0" to users.count { it.points == 0L }.toFloat(),
+        "1–10rb" to users.count { it.points in 1..10_000 }.toFloat(),
+        "10rb–50rb" to users.count { it.points in 10_001..50_000 }.toFloat(),
+        "50rb–100rb" to users.count { it.points in 50_001..100_000 }.toFloat(),
+        ">100rb" to users.count { it.points > 100_000 }.toFloat(),
+    )
     val topUsers = users.sortedByDescending { it.points }.take(5)
     val popular = tasks.map { it to (bundle.taskCounts[it.id] ?: 0L) }.sortedByDescending { it.second }.take(4)
+    val recentTransactions = bundle.transactions.take(6)
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -520,12 +537,31 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
             AdminGlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Grafik Pertumbuhan Pengguna", Modifier.weight(1f), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    listOf(7, 30, 90).forEach { p ->
-                        AdminChip("${p}H", period == p) { onPeriod(p) }
+                    listOf(7, 30, 90, 0).forEach { p ->
+                        AdminChip(if (p == 0) "Custom" else "${p}H", period == p) { onPeriod(p) }
                         Spacer(Modifier.width(4.dp))
                     }
                 }
                 AdminLineChart(dates.map { it.second.toFloat() }, dates.map { it.first.takeLast(5) })
+            }
+        }
+        if (period == 0) item {
+            AdminGlassCard {
+                Text("Rentang tanggal custom (yyyy-MM-dd)", color = Color.White, fontSize = 9.sp)
+                AdminField("Mulai", customStart, { customStart = it })
+                AdminField("Selesai", customEnd, { customEnd = it })
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Penyelesaian Task", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminBarChart(taskDates.map { it.second.toFloat() }, taskDates.map { it.first.takeLast(5) }, AdminGreen)
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Distribusi Poin Pengguna", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminBarChart(distribution.map { it.second }, distribution.map { it.first }, AdminPurple)
             }
         }
         item {
@@ -575,6 +611,21 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
                 Text("⚠️ ${bundle.logs.count { it.action.contains("Hapus", true) }} tindakan hapus tercatat", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
             }
         }
+        item { AdminGlassCard { Text("Ringkasan Transaksi Terbaru", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
+        if (recentTransactions.isEmpty()) item { AdminEmpty("Belum ada transaksi.") }
+        items(recentTransactions) { tx ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(AdminGlass).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tx.userName.ifBlank { tx.uid }, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${tx.type}${if (tx.reason.isNotBlank()) " · ${tx.reason}" else ""}", color = Color.White.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
+                    if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points),
+                    color = if (tx.points >= 0) AdminGreen else AdminRed,
+                    fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
         item { AdminGlassCard { Text("Aktivitas Admin Terbaru", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) } }
         if (bundle.logs.isEmpty()) item { AdminEmpty("Belum ada aktivitas admin.") }
         items(bundle.logs.take(6)) { log ->
@@ -590,6 +641,9 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
     }
 }
 
+private fun parseAdminDay(value: String): Long? = runCatching {
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(value)?.time
+}.getOrNull()
 fun adminDate(value: Long): String {
     if (value <= 0L) return "-"
     return SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).format(Date(value))
@@ -664,23 +718,37 @@ private fun buildAdminBundle(
     var earned = 0L
     var redeemed = 0L
     var bonus = 0L
-    var transactions = 0L
+    var transactionCount = 0L
     var taskClaims = 0L
     val taskCounts = mutableMapOf<String, Long>()
     val dailyUsers = mutableMapOf<String, Long>()
     val dailyTransactions = mutableMapOf<String, Long>()
     val dailyBonus = mutableMapOf<String, Long>()
+    val dailyTasks = mutableMapOf<String, Long>()
+    val transactions = mutableListOf<AdminTransaction>()
     usersSnap.children.forEach { user ->
         val created = user.adminNumber("createdAt")
         if (created > 0) dailyUsers[Rewards.wibDate(created)] = (dailyUsers[Rewards.wibDate(created)] ?: 0L) + 1L
         taskClaims += user.child("rewards/taskClaims").childrenCount
         user.child("rewards/taskClaims").children.forEach { claim ->
             taskCounts[claim.key.orEmpty()] = (taskCounts[claim.key.orEmpty()] ?: 0L) + 1L
+            val at = claim.adminNumber("at")
+            if (at > 0) dailyTasks[Rewards.wibDate(at)] = (dailyTasks[Rewards.wibDate(at)] ?: 0L) + 1L
         }
         user.child("transactions").children.forEach { tx ->
-            transactions++
+            transactionCount++
             val points = tx.adminNumber("points")
             val at = tx.adminNumber("at")
+            val type = tx.adminText("type").ifBlank { "transaksi" }
+            transactions += AdminTransaction(
+                id = tx.key.orEmpty(),
+                uid = user.key.orEmpty(),
+                userName = names[user.key] ?: user.key.orEmpty(),
+                type = type,
+                points = points,
+                reason = tx.adminText("reason"),
+                at = at,
+            )
             if (at > 0) dailyTransactions[Rewards.wibDate(at)] = (dailyTransactions[Rewards.wibDate(at)] ?: 0L) + 1L
             if (points >= 0) {
                 earned += points
@@ -699,10 +767,12 @@ private fun buildAdminBundle(
         referrals = referrals,
         categories = categories,
         config = configSnap?.toAdminConfig() ?: AdminConfig(),
-        totals = AdminTotals(earned, redeemed, bonus, transactions, taskClaims, users.count { it.createdAt > 0 }.toLong()),
+        totals = AdminTotals(earned, redeemed, bonus, transactionCount, taskClaims, users.count { it.createdAt > 0 }.toLong()),
         taskCounts = taskCounts,
         dailyUsers = dailyUsers,
         dailyTransactions = dailyTransactions,
         dailyBonus = dailyBonus,
+        dailyTasks = dailyTasks,
+        transactions = transactions.sortedByDescending { it.at },
     )
 }
