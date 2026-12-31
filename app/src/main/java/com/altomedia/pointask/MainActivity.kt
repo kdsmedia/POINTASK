@@ -20,6 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -41,6 +46,7 @@ fun PoinTaskApp() {
     // Splash tetap tampil, tetapi tidak menahan aplikasi lebih lama dari yang dibutuhkan.
     LaunchedEffect(Unit) { delay(1200); splash = false }
     val user = rememberUser()
+    val accountStatus = rememberAccountStatus(user?.uid)
     if (user != null) {
         LeaderboardSync(user)
         ReferralSync(user)
@@ -52,7 +58,43 @@ fun PoinTaskApp() {
         when {
             splash -> SplashScreen(1100)
             user == null -> LoginScreen()
+            accountStatus == "blocked" || accountStatus == "deleted" || accountStatus == "inactive" -> AccountBlockedScreen(accountStatus)
             else -> Main()
+        }
+    }
+}
+
+@Composable
+private fun rememberAccountStatus(uid: String?): String {
+    var status by remember(uid) { mutableStateOf("active") }
+    DisposableEffect(uid) {
+        if (uid == null) return@DisposableEffect onDispose { }
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/adminStatus")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                status = snapshot.getValue(String::class.java).orEmpty().ifBlank { "active" }
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
+    return status
+}
+
+@Composable
+private fun AccountBlockedScreen(status: String) {
+    Box(Modifier.fillMaxSize().background(Page_).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("🔒", fontSize = 52.sp)
+            Text("Akun tidak aktif", color = Ink, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+            Text(
+                if (status == "blocked") "Akun Anda diblokir oleh administrator. Hubungi support untuk informasi lebih lanjut."
+                else "Akun Anda sedang dinonaktifkan atau telah dihapus. Hubungi administrator PoinTask.",
+                color = PointaskMuted, fontSize = 12.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Button(onClick = { FirebaseAuth.getInstance().signOut() }) { Text("Keluar") }
         }
     }
 }

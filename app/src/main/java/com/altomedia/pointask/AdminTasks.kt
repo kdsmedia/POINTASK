@@ -285,7 +285,7 @@ private fun AdminTaskFormDialog(
 private fun parseAdminDate(value: String): Long {
     if (value.isBlank()) return 0L
     return runCatching {
-        val parsed = SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).apply { isLenient = true }.parse(value) ?: return 0L
+        val parsed = SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).apply { isLenient = true }.parse(value) ?: return@runCatching 0L
         val calendar = Calendar.getInstance().apply {
             time = parsed
             set(Calendar.YEAR, Calendar.getInstance().get(Calendar.YEAR))

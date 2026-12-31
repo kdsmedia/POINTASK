@@ -9,3 +9,4 @@
 • Firebase Rules membatasi panel admin hanya untuk administrator terverifikasi
 • Task video/browser, spin lokal, riwayat poin, dan fitur lama tetap dipertahankan
 • Panel admin 0.23.1: akses berbasis role admins, filter saldo, jadwal task, laporan custom
+• Panel admin 0.23.2: blokir akun langsung tercermin di aplikasi pengguna
