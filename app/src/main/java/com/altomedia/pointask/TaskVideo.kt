@@ -1,17 +1,6 @@
 package com.altomedia.pointask
 
-import android.annotation.SuppressLint
 import android.os.SystemClock
-import android.view.View
-import android.view.ViewGroup
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -28,14 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 private val VideoRound = RoundedCornerShape(18.dp)
@@ -58,32 +52,6 @@ internal fun youtubeVideoId(url: String): String? {
     }
 }
 
-private fun videoEmbedUrl(videoId: String): String =
-    "https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
-
-private const val VIDEO_STATE_JS = """
-(function() {
-  if (window.__pointaskVideoHooked) return;
-  window.__pointaskVideoHooked = true;
-  var tries = 0;
-  function hook() {
-    var video = document.querySelector('video');
-    if (!video) {
-      if (tries++ < 60) setTimeout(hook, 250);
-      return;
-    }
-    if (video.__pointaskHooked) return;
-    video.__pointaskHooked = true;
-    video.addEventListener('playing', function() { Android.onState(1); });
-    video.addEventListener('pause', function() { Android.onState(2); });
-    video.addEventListener('ended', function() { Android.onState(0); });
-    if (!video.paused) Android.onState(1);
-  }
-  hook();
-})();
-"""
-
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun TaskVideoDialog(
     task: Task,
@@ -94,15 +62,17 @@ fun TaskVideoDialog(
     val durationMs = remember(task.durationSeconds) {
         (task.durationSeconds.takeIf { it > 0 } ?: 60).coerceAtLeast(1) * 1000L
     }
-    var elapsedMs by remember { mutableLongStateOf(0L) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var playerView by remember { mutableStateOf<YouTubePlayerView?>(null) }
+    var player by remember { mutableStateOf<YouTubePlayer?>(null) }
+    var playerReady by remember { mutableStateOf(false) }
+    var watchStarted by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
+    var elapsedMs by remember { mutableLongStateOf(0L) }
     var finished by remember { mutableStateOf(false) }
     var endedEarly by remember { mutableStateOf(false) }
     var awarded by remember { mutableStateOf(false) }
-    var customView by remember { mutableStateOf<View?>(null) }
-    var pageLoaded by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
 
     fun completeIfReady() {
         if (!awarded && elapsedMs >= durationMs) {
@@ -122,6 +92,17 @@ fun TaskVideoDialog(
             elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
             last = now
             completeIfReady()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        onDispose {
+            playerView?.let {
+                lifecycleOwner.lifecycle.removeObserver(it)
+                it.release()
+            }
+            playerView = null
+            player = null
         }
     }
 
@@ -146,94 +127,75 @@ fun TaskVideoDialog(
                 } else {
                     AndroidView(
                         factory = { context ->
-                            WebView(context).apply {
-                                setBackgroundColor(android.graphics.Color.BLACK)
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                settings.mediaPlaybackRequiresUserGesture = false
-                                settings.javaScriptCanOpenWindowsAutomatically = true
-                                settings.loadWithOverviewMode = true
-                                settings.useWideViewPort = true
-                                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                                settings.userAgentString = settings.userAgentString.replace("; wv", "")
-                                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                                overScrollMode = View.OVER_SCROLL_NEVER
-                                webViewClient = object : WebViewClient() {
-                                    override fun onPageFinished(view: WebView?, url: String?) {
-                                        super.onPageFinished(view, url)
-                                        pageLoaded = true
-                                        view?.evaluateJavascript(VIDEO_STATE_JS, null)
-                                    }
-
-                                    override fun onReceivedError(
-                                        view: WebView?,
-                                        request: WebResourceRequest?,
-                                        error: WebResourceError?,
-                                    ) {
-                                        if (request?.isForMainFrame == true) {
-                                            pageLoaded = true
-                                            loadError = "Gagal memuat video: ${error?.description ?: "koneksi bermasalah"}"
+                            YouTubePlayerView(context).apply {
+                                enableAutomaticInitialization = false
+                                lifecycleOwner.lifecycle.addObserver(this)
+                                val options = IFramePlayerOptions.Builder(context)
+                                    .controls(1)
+                                    .autoplay(0)
+                                    .fullscreen(0)
+                                    .ivLoadPolicy(3)
+                                    .build()
+                                initialize(
+                                    object : AbstractYouTubePlayerListener() {
+                                        override fun onReady(youTubePlayer: YouTubePlayer) {
+                                            player = youTubePlayer
+                                            playerReady = true
+                                            youTubePlayer.cueVideo(videoId, 0f)
                                         }
-                                    }
 
-                                    override fun onReceivedHttpError(
-                                        view: WebView?,
-                                        request: WebResourceRequest?,
-                                        errorResponse: WebResourceResponse?,
-                                    ) {
-                                        if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400) {
-                                            pageLoaded = true
-                                            loadError = "Video gagal dimuat (HTTP ${errorResponse?.statusCode})."
-                                        }
-                                    }
-                                }
-                                addJavascriptInterface(object {
-                                    @JavascriptInterface
-                                    fun onState(state: Int) {
-                                        scope.launch(Dispatchers.Main) {
+                                        override fun onStateChange(
+                                            youTubePlayer: YouTubePlayer,
+                                            state: PlayerConstants.PlayerState,
+                                        ) {
                                             when (state) {
-                                                1 -> playing = true
-                                                0 -> {
+                                                PlayerConstants.PlayerState.PLAYING -> {
+                                                    watchStarted = true
+                                                    playing = true
+                                                }
+                                                PlayerConstants.PlayerState.PAUSED -> playing = false
+                                                PlayerConstants.PlayerState.ENDED -> {
                                                     playing = false
-                                                    if (elapsedMs >= durationMs) completeIfReady() else {
-                                                        finished = true
+                                                    if (elapsedMs >= durationMs) {
+                                                        completeIfReady()
+                                                    } else {
                                                         endedEarly = true
                                                     }
                                                 }
-                                                else -> playing = false
+                                                else -> Unit
                                             }
                                         }
-                                    }
-                                }, "Android")
-                                webChromeClient = object : WebChromeClient() {
-                                    override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                                        customView = view
-                                    }
 
-                                    override fun onHideCustomView() {
-                                        customView = null
-                                    }
-                                }
-                                loadUrl(videoEmbedUrl(videoId))
+                                        override fun onError(
+                                            youTubePlayer: YouTubePlayer,
+                                            error: PlayerConstants.PlayerError,
+                                        ) {
+                                            playing = false
+                                            loadError = "Video gagal diputar (${error.name})."
+                                        }
+                                    },
+                                    options,
+                                )
+                                playerView = this
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
-                if (!pageLoaded) {
+                if (!playerReady && loadError.isBlank()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color = Color(0xFFFFC928))
                             Spacer(Modifier.height(10.dp))
-                            Text("Memuat video...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Menyiapkan video...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
                 if (loadError.isNotBlank()) {
                     Box(
-                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .82f)),
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .86f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
@@ -241,8 +203,50 @@ fun TaskVideoDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(loadError, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(loadError, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(
+                                "Periksa koneksi internet atau pastikan video mengizinkan embed.",
+                                color = Color.White.copy(alpha = .75f),
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                            )
                             Button(onClick = onClose) { Text("Tutup") }
+                        }
+                    }
+                }
+
+                if (videoId != null && playerReady && !watchStarted && loadError.isBlank() && !finished) {
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .48f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text("VIDEO SIAP DITONTON", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                            Button(
+                                onClick = {
+                                    if (!watchStarted) {
+                                        watchStarted = true
+                                        playing = true
+                                        endedEarly = false
+                                        player?.loadVideo(videoId, 0f)
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(Color(0xFFFFC928), Color(0xFF191A2E)),
+                                contentPadding = PaddingValues(horizontal = 42.dp, vertical = 0.dp),
+                                modifier = Modifier.height(54.dp),
+                            ) {
+                                Text("TONTON", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text(
+                                "Tekan TONTON untuk memutar video dan memulai durasi.",
+                                color = Color.White.copy(alpha = .85f),
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -272,8 +276,9 @@ fun TaskVideoDialog(
                         when {
                             finished && !endedEarly -> "Durasi tonton selesai."
                             endedEarly -> "Video berakhir sebelum durasi tonton tercapai."
+                            !watchStarted -> "Tekan TONTON untuk mulai menonton."
                             playing -> "Tonton video sampai selesai · sisa ${formatVideoTime(durationMs - elapsedMs)}."
-                            else -> "Tekan putar untuk mulai menonton."
+                            else -> "Video dijeda. Lanjutkan dari pemutar video."
                         },
                         color = Color.White.copy(alpha = .9f),
                         fontSize = 10.sp,
@@ -284,16 +289,6 @@ fun TaskVideoDialog(
                         modifier = Modifier.fillMaxWidth().height(5.dp).clip(VideoRound),
                         color = Color(0xFFFFC928),
                         trackColor = Color.White.copy(alpha = .25f),
-                    )
-                }
-
-                customView?.let { view ->
-                    AndroidView(
-                        factory = { FrameLayout(it).apply {
-                            (view.parent as? ViewGroup)?.removeView(view)
-                            addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        } },
-                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
