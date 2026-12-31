@@ -177,7 +177,7 @@ private fun AdminTasksHero() {
         )
         Column(Modifier.align(Alignment.CenterStart).padding(start = 66.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Kelola Task", color = AdminOnDark, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Atur tugas, hadiah dan kategori task.", color = AdminOnDark.copy(alpha = .85f), fontSize = 8.5.sp)
+            Text("Atur tugas, hadiah dan kategori task.", color = AdminOnDark.copy(alpha = .92f), fontSize = 8.5.sp)
         }
     }
 }
@@ -186,8 +186,8 @@ private fun AdminTasksHero() {
 private fun AdminTasksStats(tasks: List<AdminTask>) {
     val stats = listOf(
         AdminSmallStat(tasks.size.toString(), "Total Task", R.drawable.task_survey, Color(0xFF0A5BFF), Color(0xFF062DAA)),
-        AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.admin_play_green, Color(0xFF15B94A), Color(0xFF087A35)),
-        AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.admin_ic_play, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.admin_ic_alert, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(Rewards.formatPoints(tasks.sumOf { it.points }), "Total Hadiah", R.drawable.nav_bonus, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -198,7 +198,7 @@ private fun AdminTasksStats(tasks: List<AdminTask>) {
 @Composable
 private fun AdminTaskAddButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.height(38.dp).shadow(6.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .38f))
+        modifier.height(36.dp).shadow(6.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .38f))
             .clip(RoundedCornerShape(13.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))))
             .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
@@ -206,25 +206,25 @@ private fun AdminTaskAddButton(modifier: Modifier = Modifier, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text("＋", color = AdminOnDark, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Image(painterResource(R.drawable.admin_ic_plus), null, Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
-        Text("Tambah Task Baru", color = AdminOnDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Tambah Task Baru", color = AdminOnDark, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
 @Composable
 private fun AdminTaskCategoryButton(label: String, onClick: () -> Unit) {
     Row(
-        Modifier.height(38.dp).shadow(4.dp, RoundedCornerShape(13.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .20f))
+        Modifier.height(36.dp).shadow(4.dp, RoundedCornerShape(13.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .20f))
             .clip(RoundedCornerShape(13.dp)).background(Color.White)
             .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp))
             .clickable(onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text("▦", color = Color(0xFF2B5BC7), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = Ink, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text("⌄", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        Image(painterResource(R.drawable.admin_ic_category), null, Modifier.size(15.dp))
+        Text(label, color = Ink, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Image(painterResource(R.drawable.admin_ic_chevron), null, Modifier.size(12.dp))
     }
 }
 
@@ -276,8 +276,8 @@ private fun AdminTaskCard(
             Text(task.title.ifBlank { "Task tanpa nama" }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = PointaskMuted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AdminTaskTag("▶ ${task.category.replaceFirstChar { it.uppercase() }}", Color(0xFFE7F0FF), Color(0xFF2B5BC7))
-                AdminTaskTag("◷ ${taskDurationLabel(task)}", Color(0xFFE7F0FF), Color(0xFF2B5BC7))
+                AdminTaskTag(task.category.replaceFirstChar { it.uppercase() }, R.drawable.admin_ic_play, Color(0xFFE7F0FF), Color(0xFF2B5BC7))
+                AdminTaskTag(taskDurationLabel(task), R.drawable.admin_ic_clock, Color(0xFFE7F0FF), Color(0xFF2B5BC7))
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp), modifier = Modifier.width(52.dp)) {
@@ -291,20 +291,26 @@ private fun AdminTaskCard(
                     .background(if (task.active) Color(0xFFDDFBE8) else Color(0xFFFFE1E1))
                     .clickable(onClick = onToggle).padding(horizontal = 5.dp, vertical = 2.dp),
             ) {
-                Text(
-                    if (task.active) "✓ Aktif" else "! Nonaktif",
-                    color = if (task.active) Color(0xFF0B9B4B) else Color(0xFFD63737),
-                    fontSize = 6.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Image(
+                        painterResource(if (task.active) R.drawable.admin_ic_check else R.drawable.admin_ic_cross),
+                        null, Modifier.size(10.dp),
+                    )
+                    Text(
+                        if (task.active) "Aktif" else "Nonaktif",
+                        color = if (task.active) Color(0xFF0B9B4B) else Color(0xFFD63737),
+                        fontSize = 6.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                    )
+                }
             }
         }
-        Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(66.dp).background(Color(0xFFE8EAF5)))
-        Column(Modifier.width(78.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AdminTaskAction("Edit", "✏️", Color(0xFF0B7BFF), Color.White, onEdit)
-            AdminTaskAction("Duplikat", "📋", Color(0xFFB58BFF), Color(0xFF6A35D8), onDuplicate)
-            AdminTaskAction("Hapus", "🗑", Color(0xFFFFD7DB), Color(0xFFD63737), onDelete)
+        Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(62.dp).background(Color(0xFFE8EAF5)))
+        Column(Modifier.width(74.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            AdminTaskAction("Edit", R.drawable.admin_ic_edit, Color(0xFF0B7BFF), Color.White, onEdit)
+            AdminTaskAction("Duplikat", R.drawable.admin_ic_copy, Color(0xFFB58BFF), Color(0xFF4B1BA8), onDuplicate)
+            AdminTaskAction("Hapus", R.drawable.admin_ic_trash, Color(0xFFFFD7DB), Color(0xFFD63737), onDelete)
         }
         }
         Box(
@@ -316,16 +322,19 @@ private fun AdminTaskCard(
 }
 
 @Composable
-private fun AdminTaskTag(text: String, background: Color, content: Color) {
+private fun AdminTaskTag(text: String, icon: Int, background: Color, content: Color) {
     Box(Modifier.clip(RoundedCornerShape(7.dp)).background(background).padding(horizontal = 5.dp, vertical = 2.dp)) {
-        Text(text, color = content, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Image(painterResource(icon), null, Modifier.size(11.dp))
+            Text(text, color = content, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
 
 @Composable
-private fun AdminTaskAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
+private fun AdminTaskAction(label: String, icon: Int, background: Color, content: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(22.dp)
+        Modifier.fillMaxWidth().height(21.dp)
             .shadow(4.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .40f))
             .clip(RoundedCornerShape(7.dp)).background(Brush.verticalGradient(listOf(background.copy(alpha = .82f), background)))
             .border(1.dp, Color.White.copy(alpha = .80f), RoundedCornerShape(7.dp))
@@ -333,9 +342,9 @@ private fun AdminTaskAction(label: String, icon: String, background: Color, cont
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(icon, fontSize = 8.sp)
-        Spacer(Modifier.width(2.dp))
-        Text(label, color = content, fontSize = 6.8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Image(painterResource(icon), null, Modifier.size(12.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(label, color = content, fontSize = 6.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
@@ -374,7 +383,7 @@ private fun AdminTaskCategoryPicker(
 @Composable
 private fun AdminTasksSummary(onStats: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp)
+        Modifier.fillMaxWidth().height(48.dp)
             .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .35f))
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF0B4FE8), Color(0xFF3A10B8), Color(0xFF7A18D0))))
@@ -382,22 +391,22 @@ private fun AdminTasksSummary(onStats: () -> Unit) {
             .padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.art_trophy), null, Modifier.size(40.dp))
+        Image(painterResource(R.drawable.art_trophy), null, Modifier.size(36.dp))
         Column(Modifier.weight(1f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text("Kelola Task dengan Mudah!", color = AdminOnDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("Tambah, edit atau nonaktifkan task sesuai kebutuhan Anda.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.2.sp, maxLines = 2)
+            Text("Kelola Task dengan Mudah!", color = AdminOnDark, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("Tambah, edit atau nonaktifkan task sesuai kebutuhan Anda.", color = AdminOnDark.copy(alpha = .86f), fontSize = 7.sp, maxLines = 2)
         }
         Row(
             Modifier.shadow(8.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .55f))
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFFFFE58A), Color(0xFFFFC533), Color(0xFFFF9D00))))
                 .border(1.dp, Color.White.copy(alpha = .70f), RoundedCornerShape(11.dp))
-                .clickable(onClick = onStats).padding(horizontal = 6.dp, vertical = 5.dp),
+                .clickable(onClick = onStats).padding(horizontal = 5.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Text("▥", color = AdminOnDark, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Lihat Statistik", color = AdminOnDark, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+            Image(painterResource(R.drawable.admin_ic_chart), null, Modifier.size(14.dp))
+            Text("Lihat Statistik", color = AdminNavy, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -489,7 +498,7 @@ private fun AdminTaskFormDialog(
     ) {
         AdminField("Nama task", title, { title = it })
         AdminField("Deskripsi", desc, { desc = it }, singleLine = false)
-        Text("Kategori", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
+        Text("Kategori", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             categories.forEach { name -> AdminChip(name, category == name) { category = name } }
         }
@@ -509,7 +518,7 @@ private fun AdminTaskFormDialog(
         AdminField("Batas penyelesaian / kuota", limit, { limit = it.filter(Char::isDigit) })
         AdminField("Urutan tampil", order, { order = it.filter(Char::isDigit) })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Status aktif", Modifier.weight(1f), color = Ink.copy(alpha = .7f), fontSize = 9.sp)
+            Text("Status aktif", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)
             AdminChip(if (active) "Aktif" else "Nonaktif", active) { active = !active }
         }
     }
@@ -554,7 +563,7 @@ private fun AdminCategoryDialog(categories: List<AdminCategory>, onClose: () -> 
     ) {
         AdminField("Nama kategori baru / edit", name, { name = it })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Aktif", Modifier.weight(1f), color = Ink.copy(alpha = .7f), fontSize = 9.sp)
+            Text("Aktif", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)
             AdminChip(if (active) "Ya" else "Tidak", active) { active = !active }
         }
         categories.forEach { category ->

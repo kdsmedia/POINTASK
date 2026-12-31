@@ -226,7 +226,7 @@ private fun AdminUsersHero() {
         )
         Column(Modifier.align(Alignment.CenterStart).padding(start = 65.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Kelola Pengguna", color = AdminOnDark, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Lihat, cari, dan kelola akun pengguna.", color = AdminOnDark.copy(alpha = .85f), fontSize = 8.5.sp)
+            Text("Lihat, cari, dan kelola akun pengguna.", color = AdminOnDark.copy(alpha = .92f), fontSize = 8.5.sp)
         }
     }
 }
@@ -235,8 +235,8 @@ private fun AdminUsersHero() {
 private fun AdminUsersStats(users: List<AdminUser>) {
     val stats = listOf(
         AdminSmallStat(users.size.toString(), "Total Pengguna", R.drawable.bonus_friends, Color(0xFF0A5BFF), Color(0xFF062DAA)),
-        AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.admin_check_green, Color(0xFF15B94A), Color(0xFF087A35)),
-        AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.admin_ic_check, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.admin_ic_alert, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(users.count { it.vip != "vip0" }.toString(), "User VIP", R.drawable.art_crown, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -250,7 +250,7 @@ data class AdminSmallStat(val value: String, val label: String, val icon: Int, v
 fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(13.dp)
     Box(
-        modifier.height(70.dp)
+        modifier.height(64.dp)
             .shadow(8.dp, shape, spotColor = stat.end.copy(alpha = .55f), ambientColor = stat.start.copy(alpha = .25f))
             .clip(shape)
             .background(Brush.verticalGradient(listOf(stat.end, Color(0xFF04113D))))
@@ -272,9 +272,9 @@ fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Image(painterResource(stat.icon), null, Modifier.size(22.dp))
-            Text(stat.value, color = AdminOnDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text(stat.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Image(painterResource(stat.icon), null, Modifier.size(20.dp))
+            Text(stat.value, color = AdminOnDark, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(stat.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Box(
             Modifier.align(Alignment.TopCenter).fillMaxWidth().height(13.dp)
@@ -287,16 +287,16 @@ fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
 @Composable
 private fun AdminSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
+        modifier.height(38.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
             .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp)).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("🔍", fontSize = 16.sp)
+        Image(painterResource(R.drawable.admin_ic_search), null, Modifier.size(17.dp))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Medium),
+            textStyle = TextStyle(color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Medium, fontFamily = LilitaOne),
             cursorBrush = SolidColor(AdminBlue),
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
             decorationBox = { inner ->
@@ -312,7 +312,7 @@ private fun AdminSearchField(value: String, onValueChange: (String) -> Unit, mod
 @Composable
 private fun AdminFilterButton(onClick: () -> Unit) {
     Row(
-        Modifier.height(40.dp).shadow(5.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .35f))
+        Modifier.height(38.dp).shadow(5.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .35f))
             .clip(RoundedCornerShape(13.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))))
             .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
@@ -320,7 +320,7 @@ private fun AdminFilterButton(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("▼", color = AdminOnDark, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        Image(painterResource(R.drawable.admin_ic_filter), null, Modifier.size(14.dp))
         Text("Filter", color = AdminOnDark, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
@@ -415,7 +415,10 @@ private fun AdminUserCard(
                     contentAlignment = Alignment.Center,
                 ) { Text(user.name.take(1).uppercase(), color = AdminOnDark, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
             }
-            if (user.vip != "vip0") Text("👑", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd))
+            if (user.vip != "vip0") Image(
+                painterResource(R.drawable.art_crown), "VIP",
+                Modifier.align(Alignment.TopEnd).size(17.dp),
+            )
         }
         Column(Modifier.weight(1f).padding(horizontal = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -433,12 +436,12 @@ private fun AdminUserCard(
             Text("Poin", color = PointaskMuted, fontSize = 7.5.sp)
             AdminVipPill(user)
         }
-        Box(Modifier.padding(horizontal = 5.dp).width(1.dp).height(66.dp).background(Color(0xFFE8EAF5)))
-        Column(Modifier.width(84.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AdminUserAction("Edit", "✏️", Color(0xFF0B7BFF), Color.White, onEdit)
-            AdminUserAction("Detail", "📋", Color(0xFFB58BFF), Color(0xFF6A35D8), onDetail)
-            if (user.active) AdminUserAction("Nonaktifkan", "🚫", Color(0xFFFFD7DB), Color(0xFFD63737), onToggle)
-            else AdminUserAction("Aktifkan", "✅", Color(0xFFBFF5D2), Color(0xFF0B9B4B), onToggle)
+        Box(Modifier.padding(horizontal = 5.dp).width(1.dp).height(62.dp).background(Color(0xFFE8EAF5)))
+        Column(Modifier.width(78.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            AdminUserAction("Edit", R.drawable.admin_ic_edit, Color(0xFF0B7BFF), Color.White, onEdit)
+            AdminUserAction("Detail", R.drawable.admin_ic_info, Color(0xFFB58BFF), Color(0xFF4B1BA8), onDetail)
+            if (user.active) AdminUserAction("Nonaktifkan", R.drawable.admin_ic_cross, Color(0xFFFFD7DB), Color(0xFFD63737), onToggle)
+            else AdminUserAction("Aktifkan", R.drawable.admin_ic_check, Color(0xFFBFF5D2), Color(0xFF0B9B4B), onToggle)
         }
         }
         Box(
@@ -457,13 +460,19 @@ private fun AdminUserStatusPill(user: AdminUser) {
             .background(if (active) Color(0xFFDDFBE8) else Color(0xFFFFE1E1))
             .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
-        Text(
-            if (active) "● Aktif" else "● Nonaktif",
-            color = if (active) Color(0xFF0B9B4B) else Color(0xFFD63737),
-            fontSize = 6.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Image(
+                painterResource(if (active) R.drawable.admin_ic_check else R.drawable.admin_ic_cross),
+                null, Modifier.size(10.dp),
+            )
+            Text(
+                if (active) "Aktif" else "Nonaktif",
+                color = if (active) Color(0xFF0B9B4B) else Color(0xFFD63737),
+                fontSize = 6.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -480,20 +489,26 @@ private fun AdminVipPill(user: AdminUser) {
             .background(if (isVip) Color(0xFFE6C9FF) else Color(0xFFD9E8FF))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
-        Text(
-            if (isVip) "♛ $label" else "★ $label",
-            color = if (isVip) Color(0xFF8B1FFF) else Color(0xFF2B5BC7),
-            fontSize = 6.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Image(
+                painterResource(if (isVip) R.drawable.art_crown else R.drawable.admin_ic_star),
+                null, Modifier.size(11.dp),
+            )
+            Text(
+                label,
+                color = if (isVip) Color(0xFF8B1FFF) else Color(0xFF2B5BC7),
+                fontSize = 6.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+            )
+        }
     }
 }
 
 @Composable
-private fun AdminUserAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
+private fun AdminUserAction(label: String, icon: Int, background: Color, content: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(22.dp)
+        Modifier.fillMaxWidth().height(21.dp)
             .shadow(4.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .40f))
             .clip(RoundedCornerShape(7.dp)).background(Brush.verticalGradient(listOf(background.copy(alpha = .82f), background)))
             .border(1.dp, Color.White.copy(alpha = .80f), RoundedCornerShape(7.dp))
@@ -501,16 +516,16 @@ private fun AdminUserAction(label: String, icon: String, background: Color, cont
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(icon, fontSize = 8.sp)
-        Spacer(Modifier.width(2.dp))
-        Text(label, color = content, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Image(painterResource(icon), null, Modifier.size(12.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(label, color = content, fontSize = 6.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
 @Composable
 private fun AdminUsersSummary(total: Int, onExport: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(43.dp)
+        Modifier.fillMaxWidth().height(40.dp)
             .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .35f))
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF0B4FE8), Color(0xFF3A10B8), Color(0xFF7A18D0))))
@@ -518,22 +533,22 @@ private fun AdminUsersSummary(total: Int, onExport: () -> Unit) {
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("ℹ️", fontSize = 18.sp)
+        Image(painterResource(R.drawable.admin_ic_info), null, Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text("Total $total pengguna terdaftar", color = AdminOnDark, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("Kelola akun dengan aman dan mudah.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.5.sp, maxLines = 1)
+            Text("Kelola akun dengan aman dan mudah.", color = AdminOnDark.copy(alpha = .92f), fontSize = 7.5.sp, maxLines = 1)
         }
         Row(
             Modifier.shadow(8.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .55f))
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFFFFE58A), Color(0xFFFFC533), Color(0xFFFF9D00))))
                 .border(1.dp, Color.White.copy(alpha = .70f), RoundedCornerShape(11.dp))
-                .clickable(onClick = onExport).padding(horizontal = 7.dp, vertical = 5.dp),
+                .clickable(onClick = onExport).padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Text("⬇", color = AdminOnDark, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Export Data", color = AdminOnDark, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+            Image(painterResource(R.drawable.admin_ic_download), null, Modifier.size(14.dp))
+            Text("Export Data", color = AdminNavy, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -582,7 +597,7 @@ private fun AdminUserDetailDialog(
                     AdminAvatar(user, 52)
                     Column(Modifier.weight(1f).padding(horizontal = 9.dp)) {
                         Text(user.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(user.email, color = Ink.copy(alpha = .65f), fontSize = 9.sp)
+                        Text(user.email, color = Ink.copy(alpha = .74f), fontSize = 9.sp)
                         Text("ID ${user.uid}", color = AdminBlue, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     AdminChip("Tutup", false, onClose)
@@ -608,7 +623,7 @@ private fun AdminUserDetailDialog(
                 if (feedback.isNotBlank()) Text(feedback, color = if (feedback.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
                 Text("Riwayat Transaksi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminTransactionHistory(user.uid) { cancelTx = it }
-                Text("Daftar Terdaftar: ${adminDate(user.createdAt)} · Login terakhir: ${adminDate(user.lastLoginAt)}", color = Ink.copy(alpha = .55f), fontSize = 8.5.sp)
+                Text("Daftar Terdaftar: ${adminDate(user.createdAt)} · Login terakhir: ${adminDate(user.lastLoginAt)}", color = Ink.copy(alpha = .76f), fontSize = 8.5.sp)
     }
     cancelTx?.let { tx ->
         AdminConfirmDialog(
@@ -665,14 +680,14 @@ private fun AdminTransactionHistory(uid: String, onReverse: (AdminTransaction) -
         onDispose { ref.removeEventListener(listener) }
     }
     if (entries.isEmpty()) {
-        Text("Belum ada transaksi.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
+        Text("Belum ada transaksi.", color = Ink.copy(alpha = .76f), fontSize = 9.sp)
     } else {
         Column(Modifier.fillMaxWidth()) {
             entries.take(40).forEach { tx ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${adminDate(tx.at)} · ${tx.type}", color = Ink.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (tx.reason.isNotBlank()) Text(tx.reason, color = Ink.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${adminDate(tx.at)} · ${tx.type}", color = Ink.copy(alpha = .78f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (tx.reason.isNotBlank()) Text(tx.reason, color = Ink.copy(alpha = .78f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
                         if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points),
@@ -728,7 +743,7 @@ private fun AdminPointDialog(user: AdminUser, onClose: () -> Unit, onDone: (Stri
         }
         AdminField(if (mode == "atur") "Saldo target" else "Nominal poin", amount, { amount = it.filter(Char::isDigit) })
         AdminField("Alasan / catatan", reason, { reason = it }, singleLine = false)
-        Text("Perubahan saldo dicatat lengkap: nominal, alasan, waktu, admin, saldo sebelum dan sesudah.", color = Ink.copy(alpha = .55f), fontSize = 8.5.sp)
+        Text("Perubahan saldo dicatat lengkap: nominal, alasan, waktu, admin, saldo sebelum dan sesudah.", color = Ink.copy(alpha = .76f), fontSize = 8.5.sp)
     }
 }
 
@@ -767,7 +782,7 @@ private fun AdminEditUserDialog(user: AdminUser, onClose: () -> Unit, onDone: (S
         AdminField("Nama", name, { name = it })
         AdminField("Email", email, { email = it })
         AdminField("URL foto profil", photo, { photo = it })
-        Text("Level member", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
+        Text("Level member", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("vip0", "vip1", "vip2", "vip3", "vip4", "vip5").forEach { level ->
                 AdminChip(level.uppercase(), vip == level) { vip = level }

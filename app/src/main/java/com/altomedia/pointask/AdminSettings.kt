@@ -1,5 +1,6 @@
 package com.altomedia.pointask
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,10 +52,10 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
-        item { AdminSectionTitle("Pengaturan Admin", "Konfigurasi sistem poin, bonus, keamanan, dan akses") }
+        item { AdminSectionTitle("Pengaturan Admin", "Konfigurasi sistem poin, bonus, keamanan, dan akses", R.drawable.admin_ic_settings) }
         item {
             AdminGlassCard {
-                Text("Modul Admin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminSettingsHeading(R.drawable.admin_ic_category, "Modul Admin")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     AdminChip("Kelola Bonus", false) { go(AdminSection.BONUSES) }
                     AdminChip("Penukaran", false) { go(AdminSection.REDEMPTIONS) }
@@ -67,15 +69,15 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
         }
         item {
             AdminGlassCard {
-                Text("Profil Administrator", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminSettingsHeading(R.drawable.nav_profil, "Profil Administrator")
                 Text("Email: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email.orEmpty()}", color = AdminBlue, fontSize = 9.sp)
-                Text("UID: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()}", color = Ink.copy(alpha = .65f), fontSize = 8.5.sp)
+                Text("UID: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()}", color = Ink.copy(alpha = .74f), fontSize = 8.5.sp)
                 Text("Role: Super Admin · akses penuh ke seluruh modul", color = AdminGold, fontSize = 8.5.sp)
             }
         }
         item {
             AdminGlassCard {
-                Text("Pengaturan Sistem Poin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminSettingsHeading(R.drawable.art_coins, "Pengaturan Sistem Poin")
                 AdminField("Nilai 1 USD dalam poin", config.pointValue.toString(), { config = config.copy(pointValue = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Minimum penukaran poin", config.minRedeem.toString(), { config = config.copy(minRedeem = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
                 AdminField("Bonus check-in harian", config.checkinBonus.toString(), { config = config.copy(checkinBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
@@ -84,10 +86,10 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
                 AdminField("Multiplier VIP", config.vipMultiplier, { config = config.copy(vipMultiplier = it) })
                 AdminField("Pengumuman aplikasi", config.announcement, { config = config.copy(announcement = it) }, singleLine = false)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Mode maintenance", Modifier.weight(1f), color = Ink.copy(alpha = .72f), fontSize = 9.sp)
+                    Text("Mode maintenance", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)
                     AdminChip(if (config.maintenance) "Aktif" else "Nonaktif", config.maintenance) { config = config.copy(maintenance = !config.maintenance) }
                 }
-                Text("Notifikasi admin", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
+                Text("Notifikasi admin", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     AdminChip("Pengguna baru", config.notifyNewUser) { config = config.copy(notifyNewUser = !config.notifyNewUser) }
                     AdminChip("Penukaran", config.notifyRedemption) { config = config.copy(notifyRedemption = !config.notifyRedemption) }
@@ -109,7 +111,7 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
         }
         item {
             AdminGlassCard {
-                Text("Hak Akses Administrator", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminSettingsHeading(R.drawable.admin_ic_lock, "Hak Akses Administrator")
                 Text("Admin utama: $ADMIN_EMAIL", color = AdminBlue, fontSize = 9.sp)
                 AdminField("UID admin baru", adminUid, { adminUid = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -129,7 +131,7 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
                 }
                 admins.forEach { (uid, enabled) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(uid, Modifier.weight(1f), color = Ink.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(uid, Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (enabled) "Admin" else "Dicabut", color = if (enabled) AdminGreen else AdminRed, fontSize = 8.sp)
                     }
                 }
@@ -137,19 +139,19 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
         }
         item {
             AdminGlassCard {
-                Text("Keamanan & Database", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Akses panel divalidasi oleh Firebase Rules (email admin terverifikasi). Semua tindakan sensitif memakai konfirmasi dan dicatat di log admin.", color = Ink.copy(alpha = .62f), fontSize = 9.sp)
+                AdminSettingsHeading(R.drawable.prof_lock, "Keamanan & Database")
+                Text("Akses panel divalidasi oleh Firebase Rules (email admin terverifikasi). Semua tindakan sensitif memakai konfirmasi dan dicatat di log admin.", color = Ink.copy(alpha = .78f), fontSize = 9.sp)
                 Text("Realtime Database: PoinTask · Firebase project: pointask", color = AdminBlue, fontSize = 8.5.sp)
             }
         }
         item {
             AdminGlassCard {
-                Text("Log Aktivitas Administrator", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                if (bundle.logs.isEmpty()) Text("Belum ada log.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
+                AdminSettingsHeading(R.drawable.admin_ic_clock, "Log Aktivitas Administrator")
+                if (bundle.logs.isEmpty()) Text("Belum ada log.", color = Ink.copy(alpha = .76f), fontSize = 9.sp)
                 bundle.logs.take(25).forEach { log ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         Text("${log.action} · ${adminDate(log.at)}", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text("${log.detail} ${if (log.target.isNotBlank()) "(${log.target})" else ""}", color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${log.detail} ${if (log.target.isNotBlank()) "(${log.target})" else ""}", color = Ink.copy(alpha = .76f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -158,8 +160,8 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
             AdminGlassCard {
                 Text("Tentang Aplikasi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 Text("PoinTask · Complete Tasks. Earn Points.", color = AdminGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", color = Ink.copy(alpha = .65f), fontSize = 9.sp)
-                Text("Panel Admin terintegrasi dengan seluruh fitur pengguna, task, bonus, referral, penukaran, dan transaksi poin.", color = Ink.copy(alpha = .55f), fontSize = 8.5.sp)
+                Text("Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", color = Ink.copy(alpha = .74f), fontSize = 9.sp)
+                Text("Panel Admin terintegrasi dengan seluruh fitur pengguna, task, bonus, referral, penukaran, dan transaksi poin.", color = Ink.copy(alpha = .76f), fontSize = 8.5.sp)
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
@@ -178,7 +180,7 @@ fun AdminBonusesScreen(bundle: AdminBundle) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
-        item { AdminSectionTitle("Pengelolaan Bonus", "Atur nominal, jadwal, batas, dan status bonus") }
+        item { AdminSectionTitle("Pengelolaan Bonus", "Atur nominal, jadwal, batas, dan status bonus", R.drawable.nav_bonus) }
         item {
             AdminStatGrid(
                 listOf(
@@ -221,15 +223,23 @@ fun AdminBonusesScreen(bundle: AdminBundle) {
         }
         item {
             AdminGlassCard {
-                Text("Riwayat Distribusi Bonus", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminSettingsHeading(R.drawable.admin_ic_clock, "Riwayat Distribusi Bonus")
                 val bonusLogs = bundle.logs.filter { it.action.contains("Bonus", true) || it.detail.contains("bonus", true) }
-                if (bonusLogs.isEmpty()) Text("Belum ada distribusi bonus tercatat.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
+                if (bonusLogs.isEmpty()) Text("Belum ada distribusi bonus tercatat.", color = Ink.copy(alpha = .76f), fontSize = 9.sp)
                 bonusLogs.take(20).forEach { log ->
-                    Text("${log.action} · ${log.detail} · ${adminDate(log.at)}", color = Ink.copy(alpha = .68f), fontSize = 8.5.sp)
+                    Text("${log.action} · ${log.detail} · ${adminDate(log.at)}", color = Ink.copy(alpha = .76f), fontSize = 8.5.sp)
                 }
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun AdminSettingsHeading(icon: Int, title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Image(painterResource(icon), null, Modifier.size(24.dp))
+        Text(title, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -245,7 +255,7 @@ fun AdminRedemptionsScreen(bundle: AdminBundle) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
-        item { AdminSectionTitle("Pengelolaan Penukaran Poin", "Tinjau dan proses permintaan penukaran pengguna") }
+        item { AdminSectionTitle("Pengelolaan Penukaran Poin", "Tinjau dan proses permintaan penukaran pengguna", R.drawable.admin_ic_download) }
         item {
             AdminStatGrid(
                 listOf(
@@ -264,7 +274,7 @@ fun AdminRedemptionsScreen(bundle: AdminBundle) {
                     Column(Modifier.weight(1f)) {
                         Text(redemption.name.ifBlank { redemption.uid }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                         Text("${Rewards.formatPoints(redemption.points)} poin · ${redemption.method.ifBlank { "penukaran" }}", color = AdminBlue, fontSize = 9.sp)
-                        Text("${redemption.destination} · ${adminDate(redemption.at)}", color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${redemption.destination} · ${adminDate(redemption.at)}", color = Ink.copy(alpha = .76f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(redemption.status.uppercase(), color = if (redemption.status == "done") AdminGreen else AdminGold, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
@@ -306,7 +316,7 @@ fun AdminReferralsScreen(bundle: AdminBundle) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
-        item { AdminSectionTitle("Pengelolaan Referral", "Pantau pengundang, undangan, bonus, dan anomali") }
+        item { AdminSectionTitle("Pengelolaan Referral", "Pantau pengundang, undangan, bonus, dan anomali", R.drawable.bonus_friends) }
         item {
             AdminStatGrid(
                 listOf(
@@ -324,12 +334,12 @@ fun AdminReferralsScreen(bundle: AdminBundle) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(referral.inviteeName.ifBlank { referral.inviteeUid }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Diundang oleh ${referral.ownerName}", color = Ink.copy(alpha = .62f), fontSize = 8.5.sp)
-                        Text("${referral.email} · ${adminDate(referral.joinedAt)}", color = Ink.copy(alpha = .45f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Diundang oleh ${referral.ownerName}", color = Ink.copy(alpha = .78f), fontSize = 8.5.sp)
+                        Text("${referral.email} · ${adminDate(referral.joinedAt)}", color = Ink.copy(alpha = .78f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(if (referral.bonus > 0) "+${Rewards.formatPoints(referral.bonus)}" else "Pending", color = if (referral.bonus > 0) AdminGreen else AdminGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(referral.status.ifBlank { "pending" }, color = Ink.copy(alpha = .55f), fontSize = 7.5.sp)
+                        Text(referral.status.ifBlank { "pending" }, color = Ink.copy(alpha = .76f), fontSize = 7.5.sp)
                     }
                 }
                 AdminChip("Tandai Ditinjau", false) {

@@ -44,7 +44,7 @@ import androidx.compose.ui.zIndex
 val PointaskBlue = Color(0xFF0B6BFF)
 val PointaskMuted = Color(0xFF54718C)
 
-private val FrameFont = FontFamily(Font(R.font.baloo2, FontWeight.ExtraBold))
+private val FrameFont = FontFamily(Font(R.font.lilita_one))
 
 private val FrameDeep = Color(0xFF0636B8)
 private val FramePurple = Color(0xFF6D28D9)

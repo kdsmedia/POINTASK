@@ -56,7 +56,17 @@ fun PoinTaskApp() {
         LaunchedEffect(user.uid) { AppConfig.start(); UserStore.ensure(user) }
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Brand,
+            onPrimary = Color.White,
+            background = Page_,
+            onBackground = Ink,
+            surface = Color.White,
+            onSurface = Ink,
+        ),
+        typography = AppTypography,
+    ) {
         if (!splash) UpdatePopup()
         when {
             splash -> SplashScreen(1100)

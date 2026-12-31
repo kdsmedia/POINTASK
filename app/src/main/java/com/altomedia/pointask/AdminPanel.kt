@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -149,7 +148,7 @@ private fun AdminDenied(back: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("🔒", fontSize = 54.sp)
+            Image(painterResource(R.drawable.admin_ic_lock), "Akses ditolak", Modifier.size(72.dp))
             Text("Akses ditolak", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text("Panel Admin hanya untuk administrator PoinTask.", color = PointaskMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
@@ -234,8 +233,7 @@ private fun AdminHeader(
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(16.dp),
-                        colorFilter = ColorFilter.tint(AdminOnDark),
+                        painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(18.dp),
                     )
                     if (notifications > 0) Box(
                         Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape)
@@ -250,7 +248,7 @@ private fun AdminHeader(
                         .border(1.dp, AdminOnDark.copy(alpha = .32f), CircleShape)
                         .clickable(onClick = settings),
                     contentAlignment = Alignment.Center,
-                ) { Text("⚙️", fontSize = 14.sp) }
+                ) { Image(painterResource(R.drawable.admin_ic_settings), "Pengaturan", Modifier.size(22.dp)) }
             }
             Image(
                 painterResource(R.drawable.art_coins), null,
@@ -298,7 +296,11 @@ private fun AdminHeader(
                 .clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
                 .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = home),
             contentAlignment = Alignment.Center,
-        ) { Image(painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(23.dp), colorFilter = ColorFilter.tint(AdminOnDark)) }
+        ) {
+            Box(Modifier.size(27.dp).clip(CircleShape).background(Color.White.copy(alpha = .94f)), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(21.dp))
+            }
+        }
     }
 }
 
@@ -309,7 +311,7 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
         Triple(AdminSection.USERS, "Pengguna", R.drawable.nav_profil),
         Triple(AdminSection.TASKS, "Task", R.drawable.nav_task),
         Triple(AdminSection.REPORTS, "Laporan", R.drawable.nav_poin),
-        Triple(AdminSection.SETTINGS, "Pengaturan", R.drawable.admin_gear_purple),
+        Triple(AdminSection.SETTINGS, "Pengaturan", R.drawable.admin_ic_settings),
     )
     val selected = when (section) {
         AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> AdminSection.SETTINGS
@@ -326,7 +328,7 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .28f)))
         Row(
             Modifier.widthIn(max = 620.dp).fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -340,14 +342,17 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
                             else SolidColor(Color.Transparent),
                         )
                         .border(1.dp, if (active) Color.White.copy(alpha = .50f) else Color.Transparent, RoundedCornerShape(16.dp))
-                        .clickable { onSelect(target) }.padding(vertical = 6.dp),
+                        .clickable { onSelect(target) }.padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Image(
-                        painterResource(icon), label, Modifier.size(24.dp),
-                        colorFilter = ColorFilter.tint(if (active) AdminOnDark else Color(0xFFD9E4FF)),
-                    )
-                    Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (active) .96f else .90f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(painterResource(icon), label, Modifier.size(18.dp))
+                    }
+                    Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -392,8 +397,12 @@ fun AdminGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnSco
 }
 
 @Composable
-fun AdminSectionTitle(title: String, subtitle: String = "") {
+fun AdminSectionTitle(title: String, subtitle: String = "", icon: Int? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Image(painterResource(icon), null, Modifier.size(31.dp))
+            Spacer(Modifier.width(7.dp))
+        }
         Box(Modifier.width(5.dp).height(28.dp).clip(RoundedCornerShape(6.dp)).background(AdminActiveBrush))
         Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
@@ -405,7 +414,10 @@ fun AdminSectionTitle(title: String, subtitle: String = "") {
 @Composable
 fun AdminEmpty(text: String) {
     AdminGlassCard {
-        Text("✨", fontSize = 30.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Image(
+            painterResource(R.drawable.admin_ic_sparkle), null,
+            Modifier.size(34.dp).align(Alignment.CenterHorizontally),
+        )
         Text(text, color = PointaskMuted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
@@ -448,9 +460,9 @@ fun AdminPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Uni
                 )
                 .border(1.dp, Color.White.copy(alpha = .40f), shape)
                 .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(text, color = AdminOnDark, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold) }
+        ) { Text(text, color = if (enabled) AdminOnDark else Color(0xFF5A6480), fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold) }
     }
 }
 
@@ -463,9 +475,9 @@ fun AdminOutlineButton(text: String, enabled: Boolean = true, onClick: () -> Uni
             .clip(shape).background(Color.White)
             .border(1.dp, Brand.copy(alpha = .30f), shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (enabled) Brand else PointaskMuted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold) }
+    ) { Text(text, color = if (enabled) Brand else PointaskMuted, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold) }
 }
 
 @Composable
@@ -533,6 +545,22 @@ fun AdminField(label: String, value: String, onValueChange: (String) -> Unit, mo
     )
 }
 
+private fun adminStatIcon(label: String): Int = when {
+    label.contains("Referral", true) -> R.drawable.bonus_friends
+    label.contains("Check", true) -> R.drawable.home_calendar
+    label.contains("Event", true) -> R.drawable.bonus_event
+    label.contains("Bonus", true) -> R.drawable.art_gift
+    label.contains("Menunggu", true) -> R.drawable.admin_ic_clock
+    label.contains("Diproses", true) -> R.drawable.admin_ic_play
+    label.contains("Selesai", true) || label.contains("Berhasil", true) -> R.drawable.admin_ic_check
+    label.contains("Mencurigakan", true) -> R.drawable.admin_ic_alert
+    label.contains("Task", true) -> R.drawable.nav_task
+    label.contains("Pengguna", true) -> R.drawable.nav_profil
+    label.contains("Poin", true) -> R.drawable.art_coins
+    label.contains("Permintaan", true) || label.contains("Penukaran", true) -> R.drawable.admin_ic_download
+    else -> R.drawable.admin_ic_chart
+}
+
 @Composable
 fun AdminStatGrid(stats: List<Triple<String, String, Color>>) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -553,14 +581,14 @@ fun AdminStatGrid(stats: List<Triple<String, String, Color>>) {
                                 Modifier.fillMaxWidth().clip(shape)
                                     .background(Brush.verticalGradient(listOf(Color.White, color.copy(alpha = .18f))))
                                     .border(1.dp, Color.White.copy(alpha = .90f), shape)
-                                    .padding(10.dp),
+                                    .padding(8.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                                    Image(painterResource(adminStatIcon(label)), null, Modifier.size(20.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text(value, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                                 }
-                                Text(label, color = PointaskMuted, fontSize = 8.5.sp, maxLines = 2)
+                                Text(label, color = PointaskMuted, fontSize = 8.sp, maxLines = 2)
                             }
                             Box(
                                 Modifier.align(Alignment.TopCenter).fillMaxWidth().height(12.dp)
@@ -748,7 +776,7 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
         item {
             AdminDashboardCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📊", fontSize = 12.sp)
+                    Image(painterResource(R.drawable.admin_ic_chart), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
                     Text("Grafik Pengguna & Poin", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     AdminPeriodTabs(range, onPeriod)
@@ -764,12 +792,16 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
         item { AdminActivityCard(feed) { go(AdminSection.REPORTS) } }
         item {
             AdminDashboardCard {
-                Text("⚡ Pengelolaan Cepat", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.admin_ic_bolt), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Pengelolaan Cepat", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     AdminQuickAction("Tambah Task", R.drawable.nav_task, Color(0xFF5B8DEF), Color(0xFFE8F0FF)) { go(AdminSection.TASKS) }
                     AdminQuickAction("Atur Bonus", R.drawable.nav_bonus, Color(0xFF35B96B), Color(0xFFE4FBEC)) { go(AdminSection.BONUSES) }
                     AdminQuickAction("Buat Event", R.drawable.bonus_event, Color(0xFFF09A45), Color(0xFFFFF0DF)) { go(AdminSection.BONUSES) }
-                    AdminQuickAction("Pengaturan Aplikasi", R.drawable.admin_gear_purple, Color(0xFFA34BEA), Color(0xFFF4E5FF)) { go(AdminSection.SETTINGS) }
+                    AdminQuickAction("Pengaturan Aplikasi", R.drawable.admin_ic_settings, Color(0xFFA34BEA), Color(0xFFF4E5FF)) { go(AdminSection.SETTINGS) }
                 }
             }
         }
@@ -808,7 +840,7 @@ private fun AdminWelcomeBanner() {
         }
         Column(Modifier.align(Alignment.CenterStart).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("Selamat Datang, Admin!", color = AdminOnDark, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Kelola PoinTask dengan mudah dan profesional.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.5.sp)
+            Text("Kelola PoinTask dengan mudah dan profesional.", color = AdminOnDark.copy(alpha = .92f), fontSize = 7.5.sp)
         }
         Row(
             Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
@@ -848,7 +880,7 @@ private fun AdminKpiGrid(items: List<AdminKpi>) {
 @Composable
 private fun AdminKpiCard(kpi: AdminKpi, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(76.dp)
+        modifier.height(70.dp)
             .shadow(8.dp, RoundedCornerShape(14.dp), spotColor = kpi.endColor.copy(alpha = .55f))
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(kpi.startColor, kpi.endColor)))
@@ -858,13 +890,17 @@ private fun AdminKpiCard(kpi: AdminKpi, modifier: Modifier = Modifier) {
     ) {
         Image(
             painterResource(kpi.icon), null,
-            Modifier.width(43.dp).fillMaxHeight().padding(1.dp),
+            Modifier.width(38.dp).fillMaxHeight().padding(1.dp),
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
         )
         Column(Modifier.padding(start = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(kpi.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(kpi.value, color = AdminOnDark, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("↑ ${kpi.growth}", color = Color(0xFF8DFFA8), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            Text(kpi.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(kpi.value, color = AdminOnDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.admin_ic_trend_up), null, Modifier.size(11.dp))
+                Spacer(Modifier.width(2.dp))
+                Text(kpi.growth, color = Color(0xFF8DFFA8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            }
         }
     }
 }
@@ -981,11 +1017,16 @@ private fun AdminDashboardCard(content: @Composable ColumnScope.() -> Unit) {
 private fun AdminActivityCard(feed: List<AdminFeed>, onAll: () -> Unit) {
     AdminDashboardCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🕘", fontSize = 11.sp)
+            Image(painterResource(R.drawable.admin_ic_clock), null, Modifier.size(17.dp))
             Spacer(Modifier.width(5.dp))
             Text("Aktivitas Terbaru", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-            Box(Modifier.clip(RoundedCornerShape(9.dp)).clickable(onClick = onAll).padding(horizontal = 5.dp, vertical = 3.dp)) {
-                Text("Lihat Semua →", color = AdminBlue, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.clip(RoundedCornerShape(9.dp)).clickable(onClick = onAll).padding(horizontal = 5.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Lihat Semua", color = AdminBlue, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(2.dp))
+                Image(painterResource(R.drawable.admin_ic_arrow_right), null, Modifier.size(10.dp))
             }
         }
         if (feed.isEmpty()) {
@@ -1035,13 +1076,12 @@ private fun RowScope.AdminQuickAction(label: String, icon: Int?, color: Color, t
             Modifier.fillMaxWidth().clip(shape)
                 .background(Brush.verticalGradient(listOf(Color.White, tint)))
                 .border(1.dp, Color.White.copy(alpha = .90f), shape)
-                .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 2.dp),
+                .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            if (icon != null) Image(painterResource(icon), null, Modifier.size(33.dp))
-            else Text("⚙️", fontSize = 27.sp)
-            Text(label, color = color, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
+            Image(painterResource(icon ?: R.drawable.admin_ic_settings), null, Modifier.size(30.dp))
+            Text(label, color = color, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 9.5.sp)
         }
         Box(
             Modifier.align(Alignment.TopCenter).fillMaxWidth().height(10.dp)
@@ -1062,10 +1102,18 @@ private fun AdminNotificationsDialog(bundle: AdminBundle?, onClose: () -> Unit) 
         onDismiss = onClose,
         cancelText = null,
     ) {
-        Text("💸 $pending permintaan penukaran menunggu persetujuan.", color = Ink, fontSize = 11.sp)
-        Text("👤 $newUsers pengguna baru dalam 24 jam terakhir.", color = Ink, fontSize = 11.sp)
-        Text("🧩 ${bundle?.tasks?.count { it.active } ?: 0} task aktif saat ini.", color = Ink, fontSize = 11.sp)
-        Text("⚠️ ${bundle?.logs?.count { it.action.contains("Hapus", true) } ?: 0} tindakan hapus tercatat.", color = Ink, fontSize = 11.sp)
+        AdminNotificationLine(R.drawable.art_coins, "$pending permintaan penukaran menunggu persetujuan.")
+        AdminNotificationLine(R.drawable.nav_profil, "$newUsers pengguna baru dalam 24 jam terakhir.")
+        AdminNotificationLine(R.drawable.nav_task, "${bundle?.tasks?.count { it.active } ?: 0} task aktif saat ini.")
+        AdminNotificationLine(R.drawable.admin_ic_alert, "${bundle?.logs?.count { it.action.contains("Hapus", true) } ?: 0} tindakan hapus tercatat.")
+    }
+}
+
+@Composable
+private fun AdminNotificationLine(icon: Int, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Image(painterResource(icon), null, Modifier.size(24.dp))
+        Text(text, color = Ink, fontSize = 11.sp)
     }
 }
 

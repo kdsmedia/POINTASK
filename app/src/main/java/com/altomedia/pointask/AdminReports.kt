@@ -60,7 +60,7 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         verticalArrangement = Arrangement.spacedBy(7.dp),
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
-        item { AdminSectionTitle("Laporan & Analitik", "Statistik aktual dari database PoinTask") }
+        item { AdminSectionTitle("Laporan & Analitik", "Statistik aktual dari database PoinTask", R.drawable.admin_ic_chart) }
         item {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(7, 30, 90).forEach { p -> AdminChip("$p Hari", period == p) { onPeriod(p) } }
@@ -127,7 +127,7 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
                         AdminAvatar(user, 26)
                         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
                             Text(user.name, color = Ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(user.uid, color = Ink.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(user.uid, color = Ink.copy(alpha = .78f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(Rewards.formatPoints(user.points), color = AdminBlue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
@@ -142,11 +142,11 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
                     bundle.redemptions.map { "Penukaran ${it.name}" to "${Rewards.formatPoints(it.points)} poin · ${it.status}" } +
                     bundle.referrals.map { "Referral ${it.inviteeName}" to "via ${it.ownerName} · ${it.status}" })
                     .take(12)
-                if (recent.isEmpty()) Text("Belum ada riwayat.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
+                if (recent.isEmpty()) Text("Belum ada riwayat.", color = Ink.copy(alpha = .76f), fontSize = 9.sp)
                 recent.forEach { (title, detail) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         Text(title, color = Ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                        Text(detail, color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(detail, color = Ink.copy(alpha = .76f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
