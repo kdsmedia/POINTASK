@@ -135,7 +135,7 @@ fun AdminPanel(back: () -> Unit) {
                 }
             }
         }
-        AdminBottomNav(section, onSelect = { section = it }, onExit = { back() })
+        AdminBottomNav(section, onSelect = { section = it })
     }
     if (notifications) AdminNotificationsDialog(bundle, onClose = { notifications = false })
 }
@@ -303,12 +303,13 @@ private fun AdminHeader(
 }
 
 @Composable
-private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit, onExit: () -> Unit) {
+private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit) {
     val items = listOf(
         Triple(AdminSection.DASHBOARD, "Dashboard", R.drawable.nav_home),
         Triple(AdminSection.USERS, "Pengguna", R.drawable.nav_profil),
         Triple(AdminSection.TASKS, "Task", R.drawable.nav_task),
         Triple(AdminSection.REPORTS, "Laporan", R.drawable.nav_poin),
+        Triple(AdminSection.SETTINGS, "Pengaturan", R.drawable.admin_gear_purple),
     )
     val selected = when (section) {
         AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> AdminSection.SETTINGS
@@ -348,13 +349,6 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
                     )
                     Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-            }
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onExit).padding(vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(painterResource(R.drawable.admin_apps), "Kembali ke aplikasi", Modifier.size(24.dp))
-                Text("Aplikasi", color = Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

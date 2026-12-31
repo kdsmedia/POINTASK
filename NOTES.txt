@@ -29,3 +29,4 @@
 • Panel admin 0.23.16: aksi cepat dashboard dibuat timbul dengan lapisan glossy dan bayangan berlapis.
 • Panel admin 0.23.17: konfigurasi admin dimuat setelah login agar bonus, maintenance, dan pengumuman selalu sinkron.
 • Panel admin 0.23.18: tombol bawah “Aplikasi” kembali ke halaman aplikasi tanpa keluar akun.
+• Panel admin 0.23.19: tombol menu aplikasi diganti tombol ⚙️ Pengaturan panel admin.
