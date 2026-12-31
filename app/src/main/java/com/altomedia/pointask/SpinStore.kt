@@ -10,6 +10,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -34,7 +36,7 @@ data class SpinHistoryEntry(
 data class SpinState(
     val day: String = "",
     val count: Int = 0,
-    val chances: Int = 1,
+    val chances: Int = 5,
     val rewardedCount: Int = 0,
     val lastRewardAt: Long = 0,
     val lastPrize: Long = 0,
@@ -57,6 +59,9 @@ sealed interface GrantResult {
 }
 
 object SpinStore {
+    const val DAILY_CHANCES = 5
+    private const val MAX_REWARDED_CHANCES = 50
+
     /** Urutan hadiah mengikuti sektor roda searah jarum jam dari posisi jarum. */
     internal val sectorPrizes = longArrayOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L)
     private val validPrizes = sectorPrizes.toSet()
@@ -72,6 +77,15 @@ object SpinStore {
         return candidates.getOrNull(Math.floorMod(index, candidates.size))
     }
 
+    internal fun dailyChances(day: String, today: String, stored: Int, count: Int): Int {
+        if (day != today) return DAILY_CHANCES
+        if (count <= 1 && stored <= 1) return DAILY_CHANCES
+        return stored.coerceIn(0, DAILY_CHANCES)
+    }
+
+    internal fun nextChance(current: Int): Int =
+        (current + 1).coerceIn(0, DAILY_CHANCES)
+
     private val zonkSectors = listOf(1, 4, 7)
 
     /**
@@ -81,6 +95,7 @@ object SpinStore {
     internal fun localZonkOutcome(
         now: Long = System.currentTimeMillis(),
         index: Int = zonkSectors.random(),
+        chances: Int = 0,
     ): SpinOutcome {
         val sector = if (index in zonkSectors) index else zonkSectors.random()
         return SpinOutcome(
@@ -89,13 +104,65 @@ object SpinStore {
             points = 0L,
             date = Rewards.wibDate(now),
             at = now,
-            chances = 0,
+            chances = chances,
             local = true,
         )
     }
 
-    fun spin(onResult: (SpinResult) -> Unit) {
-        if (FirebaseAuth.getInstance().currentUser == null) {
+    private fun localSpin(
+        uid: String,
+        fallbackChances: Int,
+        onResult: (SpinResult) -> Unit,
+    ) {
+        val now = System.currentTimeMillis()
+        val today = Rewards.wibDate(now)
+        val sector = zonkSectors.random()
+        var outcomeChances = (fallbackChances - 1).coerceAtLeast(0)
+        var noChance = false
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(currentData: MutableData): Transaction.Result {
+                val day = currentData.child("day").getValue(String::class.java).orEmpty()
+                val count = (currentData.child("count").value as? Number)?.toInt() ?: 0
+                val stored = (currentData.child("chances").value as? Number)?.toInt() ?: DAILY_CHANCES
+                val currentChances = dailyChances(day, today, stored, count)
+                if (currentChances <= 0) {
+                    noChance = true
+                    return Transaction.abort()
+                }
+                outcomeChances = currentChances - 1
+                currentData.child("day").value = today
+                currentData.child("count").value = if (day == today) count + 1 else 1
+                currentData.child("chances").value = outcomeChances
+                currentData.child("lastPrize").value = 0L
+                currentData.child("lastIndex").value = sector
+                currentData.child("lastAt").value = now
+                currentData.child("history").child(now.toString()).value = mapOf(
+                    "date" to today,
+                    "index" to sector,
+                    "prize" to 0L,
+                    "at" to now,
+                )
+                if (day != today) {
+                    currentData.child("rewardedCount").value = 0
+                    currentData.child("lastRewardAt").value = 0L
+                }
+                return Transaction.success(currentData)
+            }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (noChance) {
+                    onResult(SpinResult.NoChance)
+                } else {
+                    onResult(SpinResult.Success(localZonkOutcome(now, sector, outcomeChances)))
+                }
+            }
+        })
+    }
+
+    fun spin(currentChances: Int = DAILY_CHANCES, onResult: (SpinResult) -> Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
             onResult(SpinResult.Error("Silakan login terlebih dahulu."))
             return
         }
@@ -112,7 +179,7 @@ object SpinStore {
                 val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
                 val visualIndex = wheelIndexFor(index, prize)
                 if (visualIndex == null || points < 0 || date.isNullOrBlank()) {
-                    onResult(SpinResult.Success(localZonkOutcome()))
+                    localSpin(uid, currentChances, onResult)
                 } else {
                     onResult(SpinResult.Success(SpinOutcome(visualIndex, prize, points, date, at, chances)))
                 }
@@ -126,41 +193,46 @@ object SpinStore {
                         onResult(SpinResult.AlreadySpun)
                     FirebaseFunctionsException.Code.UNAUTHENTICATED ->
                         onResult(SpinResult.Error("Sesi login berakhir. Silakan login ulang."))
-                    else -> onResult(SpinResult.Success(localZonkOutcome()))
+                    else -> localSpin(uid, currentChances, onResult)
                 }
             }
     }
 
-    fun grantChance(onResult: (GrantResult) -> Unit) {
-        if (FirebaseAuth.getInstance().currentUser == null) {
+    fun grantChance(currentChances: Int = DAILY_CHANCES, onResult: (GrantResult) -> Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
             onResult(GrantResult.Error("Silakan login terlebih dahulu."))
             return
         }
-        FirebaseFunctions.getInstance()
-            .getHttpsCallable("grantSpinChance")
-            .call()
-            .addOnSuccessListener { task ->
-                val data = task.getData() as? Map<*, *>
-                val chances = (data?.get("chances") as? Number)?.toInt() ?: -1
-                if (chances < 0) {
-                    onResult(GrantResult.Error("Kesempatan tambahan gagal diproses."))
+        val now = System.currentTimeMillis()
+        val today = Rewards.wibDate(now)
+        var nextChances = nextChance(currentChances)
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(currentData: MutableData): Transaction.Result {
+                val day = currentData.child("day").getValue(String::class.java).orEmpty()
+                val count = (currentData.child("count").value as? Number)?.toInt() ?: 0
+                val stored = (currentData.child("chances").value as? Number)?.toInt() ?: DAILY_CHANCES
+                val currentChances = dailyChances(day, today, stored, count)
+                nextChances = nextChance(currentChances)
+                val rewardedCount = if (day == today) {
+                    (currentData.child("rewardedCount").value as? Number)?.toInt() ?: 0
                 } else {
-                    onResult(GrantResult.Success(chances))
+                    0
                 }
+                currentData.child("day").value = today
+                currentData.child("count").value = if (day == today) count else 0
+                currentData.child("chances").value = nextChances
+                currentData.child("rewardedCount").value =
+                    (rewardedCount + 1).coerceAtMost(MAX_REWARDED_CHANCES)
+                currentData.child("lastRewardAt").value = now
+                return Transaction.success(currentData)
             }
-            .addOnFailureListener { error ->
-                val code = (error as? FirebaseFunctionsException)?.code
-                when (code) {
-                    FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-                        onResult(GrantResult.Error("Sesi login berakhir. Silakan login ulang."))
-                    FirebaseFunctionsException.Code.NOT_FOUND,
-                    FirebaseFunctionsException.Code.UNIMPLEMENTED ->
-                        onResult(GrantResult.Error("Layanan bonus video belum aktif. Hubungi admin."))
-                    FirebaseFunctionsException.Code.UNAVAILABLE ->
-                        onResult(GrantResult.Error("Layanan sedang sibuk. Coba lagi."))
-                    else -> onResult(GrantResult.Error("Kesempatan tambahan gagal diproses."))
-                }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                onResult(GrantResult.Success(nextChances))
             }
+        })
     }
 }
 
@@ -174,6 +246,11 @@ fun rememberSpinState(uid: String?): SpinState {
             val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
             val listener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
+                    val today = Rewards.wibDate(System.currentTimeMillis())
+                    val day = snapshot.child("day").getValue(String::class.java).orEmpty()
+                    val count = (snapshot.child("count").value as? Number)?.toInt() ?: 0
+                    val storedChances = (snapshot.child("chances").value as? Number)?.toInt()
+                        ?: SpinStore.DAILY_CHANCES
                     val history = snapshot.child("history").children.mapNotNull { child ->
                         val date = child.child("date").getValue(String::class.java) ?: child.key ?: return@mapNotNull null
                         SpinHistoryEntry(
@@ -184,9 +261,9 @@ fun rememberSpinState(uid: String?): SpinState {
                         )
                     }.sortedByDescending { it.at }
                     state = SpinState(
-                        day = snapshot.child("day").getValue(String::class.java).orEmpty(),
-                        count = (snapshot.child("count").value as? Number)?.toInt() ?: 0,
-                        chances = (snapshot.child("chances").value as? Number)?.toInt() ?: 1,
+                        day = day,
+                        count = if (day == today) count else 0,
+                        chances = SpinStore.dailyChances(day, today, storedChances, count),
                         rewardedCount = (snapshot.child("rewardedCount").value as? Number)?.toInt() ?: 0,
                         lastRewardAt = (snapshot.child("lastRewardAt").value as? Number)?.toLong() ?: 0L,
                         lastPrize = (snapshot.child("lastPrize").value as? Number)?.toLong() ?: 0L,

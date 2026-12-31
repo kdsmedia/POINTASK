@@ -69,13 +69,13 @@ fun SpinBonusBlock() {
     val rotation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val sound = rememberRouletteSound()
-    val ad = rememberRewardedAd()
+    val ad = rememberRewardedAd(AdIds.rewarded)
     val tone = remember {
         runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 55) }.getOrNull()
     }
     var spinning by remember { mutableStateOf(false) }
     var granting by remember { mutableStateOf(false) }
-    var localSpun by remember(user?.uid) { mutableStateOf(false) }
+    var localChances by remember(user?.uid) { mutableStateOf<Int?>(null) }
     var outcome by remember { mutableStateOf<SpinOutcome?>(null) }
     var message by remember { mutableStateOf("") }
 
@@ -95,8 +95,12 @@ fun SpinBonusBlock() {
         }
     }
 
-    val chances = if (localSpun) 0 else spinState.chances
-    val enabled = user != null && spinState.loaded && !spinning && !granting && !localSpun && chances > 0
+    LaunchedEffect(spinState.day) {
+        localChances = null
+    }
+
+    val chances = localChances ?: spinState.chances
+    val enabled = user != null && spinState.loaded && !spinning && !granting && chances > 0
 
     fun beep(toneType: Int, durationMs: Int) {
         runCatching { tone?.startTone(toneType, durationMs) }
@@ -104,23 +108,19 @@ fun SpinBonusBlock() {
 
     fun watchVideo() {
         if (granting || spinning) return
-        if (localSpun) {
-            message = "Mode gratis: kesempatan spin sudah dipakai. Coba lagi besok."
-            return
-        }
         message = ""
         ad.show(
             onReward = {
                 granting = true
-                SpinStore.grantChance { result ->
+                SpinStore.grantChance(chances) { result ->
                     granting = false
-                    message = when (result) {
-                        is GrantResult.Success -> "Kesempatan +1. Total: ${result.chances}."
-                        is GrantResult.Error -> result.message
+                    if (result is GrantResult.Success) {
+                        localChances = result.chances
                     }
+                    message = ""
                 }
             },
-            onUnavailable = { message = it },
+            onUnavailable = { },
         )
     }
 
@@ -143,10 +143,10 @@ fun SpinBonusBlock() {
                 ),
             )
         }
-        SpinStore.spin { result ->
+        SpinStore.spin(chances) { result ->
             when (result) {
                 is SpinResult.Success -> {
-                    if (result.outcome.local) localSpun = true
+                    localChances = result.outcome.chances
                     scope.launch {
                         try {
                             // Tarik sedikit lagi, lalu lepas roda dengan putaran panjang.
@@ -184,6 +184,7 @@ fun SpinBonusBlock() {
 
                 SpinResult.NoChance -> {
                     spinning = false
+                    localChances = 0
                     scope.launch {
                         rotation.animateTo(startAngle, tween(180, easing = FastOutSlowInEasing))
                     }
@@ -241,7 +242,7 @@ fun SpinBonusBlock() {
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = ::watchVideo,
-                enabled = user != null && !granting && !spinning && !localSpun,
+                enabled = user != null && !granting && !spinning,
                 modifier = Modifier.height(30.dp).semantics {
                     contentDescription = "Tonton video untuk menambah kesempatan"
                 },
@@ -270,7 +271,6 @@ fun SpinBonusBlock() {
             when {
                 !spinState.loaded -> "Memuat data spin..."
                 spinning -> "Roda sedang berputar..."
-                localSpun -> "Mode gratis: hasil spin selalu ZONK. Coba lagi besok."
                 chances <= 0 -> "Kesempatan habis. Tonton video untuk +1."
                 else -> "Tekan PUTAR di tengah roda."
             },

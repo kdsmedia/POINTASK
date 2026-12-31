@@ -29,9 +29,14 @@ function pickPrize() {
   return pool[crypto.randomInt(pool.length)];
 }
 
-function chanceCount(spin) {
-  const value = Number(spin && spin.chances);
-  return Number.isFinite(value) && value >= 0 ? value : 1;
+const DAILY_CHANCES = 5;
+
+function chanceCount(spin, date) {
+  if (!spin || spin.day !== date) return DAILY_CHANCES;
+  const value = Number(spin.chances);
+  return Number.isFinite(value) && value >= 0
+    ? Math.min(value, DAILY_CHANCES)
+    : DAILY_CHANCES;
 }
 
 exports.spinWheel = onCall(async (request) => {
@@ -53,7 +58,7 @@ exports.spinWheel = onCall(async (request) => {
       return;
     }
     const spin = current.spin && typeof current.spin === "object" ? current.spin : {};
-    const chances = chanceCount(spin);
+    const chances = chanceCount(spin, date);
     if (chances < 1) {
       noChance = true;
       return;
@@ -62,14 +67,15 @@ exports.spinWheel = onCall(async (request) => {
     const sector = pickPrize();
     const points = current.rewards.points + sector.prize;
     const history = spin.history && typeof spin.history === "object" ? spin.history : {};
+    const count = spin.day === date ? Number(spin.count) || 0 : 0;
 
     current.rewards.points = points;
     current.spin = {
       day: date,
-      count: (Number(spin.count) || 0) + 1,
+      count: count + 1,
       chances: chances - 1,
-      rewardedCount: Number(spin.rewardedCount) || 0,
-      lastRewardAt: Number(spin.lastRewardAt) || 0,
+      rewardedCount: spin.day === date ? Number(spin.rewardedCount) || 0 : 0,
+      lastRewardAt: spin.day === date ? Number(spin.lastRewardAt) || 0 : 0,
       lastPrize: sector.prize,
       lastIndex: sector.index,
       lastAt: now,
@@ -129,6 +135,7 @@ exports.grantSpinChance = onCall(async (request) => {
 
   const uid = request.auth.uid;
   const now = Date.now();
+  const date = wibDate(now);
   const userRef = admin.database().ref(`users/${uid}`);
   let chances = null;
   let notReady = false;
@@ -139,11 +146,14 @@ exports.grantSpinChance = onCall(async (request) => {
       return;
     }
     const spin = current.spin && typeof current.spin === "object" ? current.spin : {};
-    const next = chanceCount(spin) + 1;
+    const next = Math.min(chanceCount(spin, date) + 1, DAILY_CHANCES);
+    const rewardedCount = spin.day === date ? Number(spin.rewardedCount) || 0 : 0;
     current.spin = {
       ...spin,
+      day: date,
+      count: spin.day === date ? Number(spin.count) || 0 : 0,
       chances: next,
-      rewardedCount: (Number(spin.rewardedCount) || 0) + 1,
+      rewardedCount: rewardedCount + 1,
       lastRewardAt: now,
     };
     chances = next;

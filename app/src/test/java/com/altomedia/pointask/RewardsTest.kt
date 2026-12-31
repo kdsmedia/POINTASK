@@ -75,6 +75,20 @@ class RewardsTest {
         }
     }
 
+    @Test fun kesempatanSpinDefaultLimaPerHari() {
+        assertEquals(5, SpinStore.dailyChances("", "2026-12-31", 1, 0))
+        assertEquals(5, SpinStore.dailyChances("2026-12-31", "2026-12-31", 1, 0))
+        assertEquals(5, SpinStore.dailyChances("2026-12-30", "2026-12-31", 0, 7))
+        assertEquals(4, SpinStore.dailyChances("2026-12-31", "2026-12-31", 4, 1))
+        assertEquals(0, SpinStore.dailyChances("2026-12-31", "2026-12-31", 0, 5))
+    }
+
+    @Test fun kesempatanIklanTidakMelebihiLima() {
+        assertEquals(1, SpinStore.nextChance(0))
+        assertEquals(5, SpinStore.nextChance(4))
+        assertEquals(5, SpinStore.nextChance(5))
+    }
+
     @Test fun hasilServerLamaDipetakanKeSektorYangBenar() {
         assertEquals(2, SpinStore.wheelIndexFor(1, 20L))
         assertEquals(3, SpinStore.wheelIndexFor(2, 30L))
