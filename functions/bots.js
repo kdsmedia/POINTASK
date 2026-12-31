@@ -197,10 +197,28 @@ async function storeGeminiKey(apiKey) {
   return secretName;
 }
 
+async function databaseGeminiKey() {
+  const snap = await admin.database().ref("geminiSettings/current/apiKey").get();
+  return String(snap.val() || "").trim();
+}
+
+async function hasGeminiKey(secretName) {
+  if (secretName) return true;
+  return Boolean(await databaseGeminiKey());
+}
+
 async function readGeminiKey(secretName) {
-  if (!secretName) throw new HttpsError("failed-precondition", "API Key Gemini belum disimpan.");
-  const [version] = await secretManager.accessSecretVersion({ name: `${secretName}/versions/latest` });
-  return version.payload.data.toString("utf8");
+  if (secretName) {
+    try {
+      const [version] = await secretManager.accessSecretVersion({ name: `${secretName}/versions/latest` });
+      return version.payload.data.toString("utf8");
+    } catch (error) {
+      logger.warn("Secret Manager tidak tersedia, memakai API Key database admin.", error.message);
+    }
+  }
+  const key = await databaseGeminiKey();
+  if (!key) throw new HttpsError("failed-precondition", "API Key Gemini belum disimpan.");
+  return key;
 }
 
 async function logAdmin(action, detail, target = "") {
@@ -309,6 +327,7 @@ exports.saveGeminiKey = onCall({ timeoutSeconds: 120 }, async (request) => {
 
   let secretName = current.secretName || "";
   let masked = current.masked || "";
+  const hasDatabaseKey = await hasGeminiKey("");
   if (apiKey) {
     if (apiKey.length < 20) {
       throw new HttpsError("invalid-argument", "API Key Gemini terlalu pendek.");
@@ -316,15 +335,18 @@ exports.saveGeminiKey = onCall({ timeoutSeconds: 120 }, async (request) => {
     await validateGeminiKey(apiKey, model);
     secretName = await storeGeminiKey(apiKey);
     masked = maskKey(apiKey);
-  } else if (!secretName) {
+  } else if (!secretName && !hasDatabaseKey) {
     throw new HttpsError("failed-precondition", "Belum ada API Key Gemini yang tersimpan.");
   }
 
   const now = Date.now();
+  const localMode = !apiKey && !secretName && hasDatabaseKey;
   await admin.database().ref("geminiSettings/current").update({
     secretName,
     masked,
     model,
+    localMode,
+    ...(apiKey ? { apiKey: null } : {}),
     updatedAt: now,
   });
   await admin.database().ref("botConfig/gemini").update({
@@ -334,17 +356,18 @@ exports.saveGeminiKey = onCall({ timeoutSeconds: 120 }, async (request) => {
     status: "connected",
     lastTestAt: now,
     lastError: "",
+    localMode,
     updatedAt: now,
   });
   await logAdmin("USER AJAIB — API Key Gemini", apiKey ? "API Key Gemini disimpan/diganti." : "Model Gemini diperbarui.");
-  return { configured: true, masked, model, status: "connected" };
+  return { configured: true, masked, model, status: "connected", localMode };
 });
 
 exports.testGeminiConnection = onCall({ timeoutSeconds: 120 }, async (request) => {
   await requireAdmin(request);
   const snap = await admin.database().ref("geminiSettings/current").get();
   const current = snap.val() || {};
-  if (!current.secretName) {
+  if (!(await hasGeminiKey(current.secretName))) {
     await admin.database().ref("botConfig/gemini").update({
       configured: false,
       status: "no-key",
@@ -371,9 +394,10 @@ exports.testGeminiConnection = onCall({ timeoutSeconds: 120 }, async (request) =
       status: "connected",
       lastTestAt: now,
       lastError: "",
+      localMode: !current.secretName,
       updatedAt: now,
     });
-    return { ok: true, status: "connected", model, message: result.text || "OK" };
+    return { ok: true, status: "connected", model, message: result.text || "OK", localMode: !current.secretName };
   } catch (error) {
     const status = geminiStatus(error);
     await admin.database().ref("botConfig/gemini").update({
@@ -512,7 +536,7 @@ exports.runBotActivity = onCall({ timeoutSeconds: 120, memory: "256MiB" }, async
   if (settings.stopped) {
     throw new HttpsError("failed-precondition", "Seluruh aktivitas AI sedang dihentikan admin.");
   }
-  if (!gemini.secretName) {
+  if (!(await hasGeminiKey(gemini.secretName))) {
     throw new HttpsError("failed-precondition", "API Key Gemini belum disimpan.");
   }
 

@@ -5,6 +5,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.setValue
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -13,6 +15,9 @@ import com.google.firebase.database.Query
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 internal const val BOT_EMAIL_DOMAIN = "bot.internal"
 internal const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
@@ -117,6 +122,7 @@ data class GeminiStatus(
     val totalTokens: Long = 0,
     val lastTestAt: Long = 0,
     val lastError: String = "",
+    val localMode: Boolean = false,
 )
 
 data class BotSettings(
@@ -246,6 +252,7 @@ fun rememberBotAdminData(): BotAdminData {
                 totalTokens = (snapshot.child("totalTokens").value as? Number)?.toLong() ?: 0L,
                 lastTestAt = (snapshot.child("lastTestAt").value as? Number)?.toLong() ?: 0L,
                 lastError = snapshot.child("lastError").getValue(String::class.java).orEmpty(),
+                localMode = snapshot.child("localMode").value == true,
             )
         }
         listen(db.getReference("botSettings")) { snapshot ->
@@ -279,6 +286,8 @@ fun rememberBotAdminData(): BotAdminData {
     )
 }
 
+internal class BotFunctionMissingException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+
 internal fun callBotFunction(
     name: String,
     data: Map<String, Any?>,
@@ -293,13 +302,236 @@ internal fun callBotFunction(
                 } else {
                     failure?.message ?: "Permintaan gagal."
                 }
-                onResult(Result.failure(IllegalStateException(message, failure)))
+                onResult(
+                    Result.failure(
+                        if (failure is FirebaseFunctionsException && failure.code == FirebaseFunctionsException.Code.NOT_FOUND) {
+                            BotFunctionMissingException(message, failure)
+                        } else {
+                            IllegalStateException(message, failure)
+                        }
+                    )
+                )
                 return@addOnCompleteListener
             }
             @Suppress("UNCHECKED_CAST")
             val payload = task.result?.getData() as? Map<String, Any?> ?: emptyMap()
             onResult(Result.success(payload))
         }
+}
+
+internal fun maskGeminiKey(value: String): String {
+    val key = value.trim()
+    return if (key.length >= 4) "••••••••${key.takeLast(4)}" else "••••••••"
+}
+
+private data class DirectGeminiResult(val text: String, val tokens: Long)
+
+private fun directGeminiCall(
+    apiKey: String,
+    model: String,
+    prompt: String,
+    maxOutputTokens: Int,
+    onResult: (Result<DirectGeminiResult>) -> Unit,
+) {
+    val main = Handler(Looper.getMainLooper())
+    Thread {
+        val outcome = runCatching {
+            val body = JSONObject()
+                .put("model", model)
+                .put("input", prompt)
+                .put(
+                    "generation_config",
+                    JSONObject()
+                        .put("temperature", 0.4)
+                        .put("max_output_tokens", maxOutputTokens),
+                )
+            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/interactions").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 90_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-goog-api-key", apiKey)
+            }
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            connection.disconnect()
+            if (code !in 200..299) {
+                val message = runCatching {
+                    JSONObject(raw).optJSONObject("error")?.optString("message")
+                }.getOrNull().orEmpty().ifBlank { "Gemini HTTP $code" }
+                error(message)
+            }
+            val root = JSONObject(raw)
+            val status = root.optString("status")
+            if (status.isNotBlank() && status != "completed") {
+                val reason = root.optString("incomplete_reason")
+                error("Gemini status $status${if (reason.isNotBlank()) " ($reason)" else ""}.")
+            }
+            val steps = root.optJSONArray("steps")
+            val text = buildString {
+                if (steps != null) {
+                    for (i in 0 until steps.length()) {
+                        val step = steps.optJSONObject(i) ?: continue
+                        if (step.optString("type") != "model_output") continue
+                        val content = step.optJSONArray("content") ?: continue
+                        for (j in 0 until content.length()) {
+                            val part = content.optJSONObject(j) ?: continue
+                            val chunk = part.optString("text")
+                            if (chunk.isNotBlank()) append(chunk)
+                        }
+                    }
+                }
+            }.trim()
+            if (text.isBlank()) error("Gemini tidak mengembalikan teks.")
+            DirectGeminiResult(text, root.optJSONObject("usage")?.optLong("total_tokens") ?: 0L)
+        }
+        main.post { onResult(outcome) }
+    }.start()
+}
+
+internal fun saveGeminiKeyDirect(
+    apiKey: String,
+    model: String,
+    onResult: (Result<Map<String, Any?>>) -> Unit,
+) {
+    val db = FirebaseDatabase.getInstance()
+    val ref = db.getReference("geminiSettings/current")
+    val now = System.currentTimeMillis()
+    val cleanModel = model.trim()
+    if (!Regex("^[A-Za-z0-9._-]{2,80}$").matches(cleanModel)) {
+        onResult(Result.failure(IllegalStateException("Nama model Gemini tidak valid.")))
+        return
+    }
+    val cleanKey = apiKey.trim()
+    if (cleanKey.isNotEmpty() && cleanKey.length < 20) {
+        onResult(Result.failure(IllegalStateException("API Key Gemini terlalu pendek.")))
+        return
+    }
+
+    fun write(key: String) {
+        val masked = maskGeminiKey(key)
+        val updates = mapOf<String, Any>(
+            "apiKey" to key,
+            "masked" to masked,
+            "model" to cleanModel,
+            "configured" to true,
+            "localMode" to true,
+            "updatedAt" to now,
+        )
+        ref.updateChildren(updates).addOnCompleteListener { task ->
+            if (!task.isSuccessful) {
+                onResult(Result.failure(task.exception ?: IllegalStateException("Gagal menyimpan API Key.")))
+                return@addOnCompleteListener
+            }
+            val status = mapOf<String, Any>(
+                "configured" to true,
+                "masked" to masked,
+                "model" to cleanModel,
+                "status" to "connected",
+                "lastTestAt" to now,
+                "lastError" to "",
+                "localMode" to true,
+                "updatedAt" to now,
+            )
+            db.getReference("botConfig/gemini").updateChildren(status).addOnCompleteListener { statusTask ->
+                if (!statusTask.isSuccessful) {
+                    onResult(Result.failure(statusTask.exception ?: IllegalStateException("Status Gemini gagal disimpan.")))
+                    return@addOnCompleteListener
+                }
+                onResult(
+                    Result.success(
+                        mapOf(
+                            "configured" to true,
+                            "masked" to masked,
+                            "model" to cleanModel,
+                            "localMode" to true,
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    if (cleanKey.isNotEmpty()) {
+        write(cleanKey)
+        return
+    }
+    ref.get().addOnCompleteListener { task ->
+        if (!task.isSuccessful) {
+            onResult(Result.failure(task.exception ?: IllegalStateException("Gagal membaca API Key.")))
+            return@addOnCompleteListener
+        }
+        val existing = task.result?.child("apiKey")?.getValue(String::class.java).orEmpty().trim()
+        if (existing.isBlank()) {
+            onResult(Result.failure(IllegalStateException("API Key Gemini belum tersimpan.")))
+            return@addOnCompleteListener
+        }
+        write(existing)
+    }
+}
+
+internal fun testGeminiConnectionDirect(onResult: (Result<Map<String, Any?>>) -> Unit) {
+    val db = FirebaseDatabase.getInstance()
+    db.getReference("geminiSettings/current").get().addOnCompleteListener { task ->
+        if (!task.isSuccessful) {
+            onResult(Result.failure(task.exception ?: IllegalStateException("Gagal membaca API Key.")))
+            return@addOnCompleteListener
+        }
+        val snapshot = task.result
+        val key = snapshot.child("apiKey").getValue(String::class.java).orEmpty().trim()
+        val model = snapshot.child("model").getValue(String::class.java).orEmpty().ifBlank { DEFAULT_GEMINI_MODEL }
+        if (key.isBlank()) {
+            onResult(Result.failure(IllegalStateException("API Key Gemini belum disimpan.")))
+            return@addOnCompleteListener
+        }
+        directGeminiCall(key, model, "Balas hanya dengan kata: OK", 256) { result ->
+            result.onSuccess { data ->
+                val now = System.currentTimeMillis()
+                val status = mapOf<String, Any>(
+                    "configured" to true,
+                    "masked" to maskGeminiKey(key),
+                    "model" to model,
+                    "status" to "connected",
+                    "lastTestAt" to now,
+                    "lastError" to "",
+                    "localMode" to true,
+                    "updatedAt" to now,
+                )
+                db.getReference("botConfig/gemini").updateChildren(status)
+                onResult(
+                    Result.success(
+                        mapOf(
+                            "ok" to true,
+                            "status" to "connected",
+                            "model" to model,
+                            "message" to data.text,
+                            "tokens" to data.tokens,
+                            "localMode" to true,
+                        )
+                    )
+                )
+            }.onFailure { error ->
+                val now = System.currentTimeMillis()
+                val message = error.message ?: "Koneksi Gemini gagal."
+                db.getReference("botConfig/gemini").updateChildren(
+                    mapOf<String, Any>(
+                        "configured" to true,
+                        "masked" to maskGeminiKey(key),
+                        "model" to model,
+                        "status" to "connection-failed",
+                        "lastTestAt" to now,
+                        "lastError" to message.take(200),
+                        "localMode" to true,
+                        "updatedAt" to now,
+                    )
+                )
+                onResult(Result.failure(IllegalStateException(message, error)))
+            }
+        }
+    }
 }
 
 internal fun botPermissionLabel(key: String): String =

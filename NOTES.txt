@@ -47,3 +47,4 @@
 • PoinTask 0.24.2: pemutar video YouTube memakai YouTubePlayerView yang andal, tombol TONTON untuk memulai video, timer durasi otomatis berjalan saat video diputar, serta penanganan jeda, video berakhir, dan error embed.
 • PoinTask 0.24.3: fungsi Gemini USER AJAIB memakai Interactions API v1beta (model gemini-4-hydrogen), parsing respons steps, batas token yang lebih aman, dan timeout 120 detik.
 • PoinTask 0.24.4: pesan error penyimpanan API Key Gemini diperjelas saat Cloud Function belum aktif (NOT_FOUND), dengan instruksi deploy functions.
+• PoinTask 0.25.0: mode gratis tanpa Cloud Functions — API Key Gemini disimpan di node admin-only `geminiSettings/current`, test koneksi langsung ke Interactions API dari aplikasi, status mode gratis ditampilkan di panel USER AJAIB, dan backend tetap kompatibel saat Blaze/Secret Manager aktif.

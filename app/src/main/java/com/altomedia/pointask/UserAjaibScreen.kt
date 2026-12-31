@@ -87,6 +87,45 @@ private fun botStatusLabel(status: String): String = when (status) {
     else -> status.uppercase()
 }
 
+private fun saveGeminiKeyWithFallback(
+    apiKey: String,
+    model: String,
+    onDone: (Result<Map<String, Any?>>) -> Unit,
+) {
+    callBotFunction("saveGeminiKey", mapOf("apiKey" to apiKey, "model" to model)) { result ->
+        if (result.exceptionOrNull() is BotFunctionMissingException) {
+            saveGeminiKeyDirect(apiKey, model, onDone)
+        } else {
+            onDone(result)
+        }
+    }
+}
+
+private fun testGeminiWithFallback(onDone: (Result<Map<String, Any?>>) -> Unit) {
+    callBotFunction("testGeminiConnection", emptyMap()) { result ->
+        if (result.exceptionOrNull() is BotFunctionMissingException) {
+            testGeminiConnectionDirect(onDone)
+        } else {
+            onDone(result)
+        }
+    }
+}
+
+private fun showGeminiTestResult(
+    payload: Map<String, Any?>,
+    onText: (String) -> Unit,
+    onMessage: (String) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val status = payload["status"] as? String ?: "connection-failed"
+    onText(botStatusLabel(status))
+    if (status == "connected") {
+        onMessage("Koneksi Gemini berhasil.")
+    } else {
+        onError(payload["message"] as? String ?: "Koneksi gagal.")
+    }
+}
+
 private fun botVipLabel(level: Int): String = "VIP $level"
 
 private fun botPermissionSummary(permissions: BotPermissions): String =
@@ -329,7 +368,11 @@ private fun GeminiSettingsCard(
             Image(painterResource(R.drawable.admin_ic_lock), null, Modifier.size(28.dp))
             Column(Modifier.weight(1f).padding(start = 7.dp)) {
                 Text("PENGATURAN GEMINI API", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                Text("API Key disimpan di Secret Manager, bukan di database/frontend.", color = PointaskMuted, fontSize = 8.5.sp)
+                Text(
+                    if (data.gemini.localMode) "Mode gratis: API Key disimpan di node admin-only, bukan Secret Manager."
+                    else "API Key disimpan di Secret Manager, bukan di database/frontend.",
+                    color = PointaskMuted, fontSize = 8.5.sp,
+                )
             }
             Text(
                 botStatusLabel(data.gemini.status),
@@ -351,18 +394,16 @@ private fun GeminiSettingsCard(
             AdminOutlineButton("TEST KONEKSI", enabled = !testing) {
                 testing = true
                 testText = "MEMERIKSA KONEKSI..."
-                callBotFunction("testGeminiConnection", emptyMap()) { result ->
+                testGeminiWithFallback { result ->
                     testing = false
                     result.onSuccess { payload ->
-                        val status = payload["status"] as? String ?: "connection-failed"
-                        testText = botStatusLabel(status)
-                        if (status == "connected") onMessage("Koneksi Gemini berhasil.") else onError(payload["message"] as? String ?: "Koneksi gagal.")
+                        showGeminiTestResult(payload, { testText = it }, onMessage, onError)
                     }.onFailure { onError(it.message ?: "Koneksi Gemini gagal.") }
                 }
             }
             AdminOutlineButton("SIMPAN MODEL", enabled = !savingModel && model.isNotBlank()) {
                 savingModel = true
-                callBotFunction("saveGeminiKey", mapOf("apiKey" to "", "model" to model.trim())) { result ->
+                saveGeminiKeyWithFallback("", model.trim()) { result ->
                     savingModel = false
                     result.onSuccess { onMessage("Model Gemini disimpan: ${it["model"] ?: model}") }
                         .onFailure { onError(it.message ?: "Gagal menyimpan model.") }
@@ -992,7 +1033,7 @@ private fun GeminiKeyDialog(
                 error = "Masukkan API Key Gemini yang valid."
             } else {
                 saving = true
-                callBotFunction("saveGeminiKey", mapOf("apiKey" to key.trim(), "model" to modelValue.trim())) { result ->
+                saveGeminiKeyWithFallback(key.trim(), modelValue.trim()) { result ->
                     saving = false
                     result.onSuccess { onMessage("API Key Gemini tersimpan dan aktif."); onClose() }
                         .onFailure { error = it.message ?: "Gagal menyimpan API Key." }
@@ -1004,7 +1045,7 @@ private fun GeminiKeyDialog(
         error = error,
     ) {
         Text(
-            "API Key dikirim ke backend dan disimpan di Secret Manager. Nilai lengkap tidak akan ditampilkan lagi.",
+            "API Key hanya bisa dibaca admin. Pada paket gratis, key disimpan di database admin-only; upgrade Blaze untuk Secret Manager.",
             color = PointaskMuted, fontSize = 9.sp,
         )
         OutlinedTextField(
