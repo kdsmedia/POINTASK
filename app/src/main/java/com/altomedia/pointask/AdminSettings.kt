@@ -34,6 +34,11 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
     var saving by remember { mutableStateOf(false) }
     var adminUid by remember { mutableStateOf("") }
     var admins by remember { mutableStateOf<List<Pair<String, Boolean>>>(emptyList()) }
+    var notifTitle by remember { mutableStateOf("") }
+    var notifBody by remember { mutableStateOf("") }
+    var notifUrl by remember { mutableStateOf("") }
+    var sendingNotif by remember { mutableStateOf(false) }
+    var notifMessage by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
         val ref = FirebaseDatabase.getInstance().getReference("admins")
@@ -66,6 +71,36 @@ fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
         }
         if (message.isNotBlank()) item {
             AdminGlassCard { Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 10.sp) }
+        }
+        item {
+            AdminGlassCard {
+                AdminSettingsHeading(R.drawable.prof_bell, "Kirim Notifikasi ke Pengguna")
+                Text(
+                    "Pesan akan muncul di notifikasi dalam aplikasi seluruh pengguna. Isi URL jika ingin menampilkan tombol aksi.",
+                    color = Ink.copy(alpha = .76f), fontSize = 8.5.sp,
+                )
+                AdminField("Judul (opsional)", notifTitle, { notifTitle = it.take(120) })
+                AdminField("Isi pesan (wajib)", notifBody, { notifBody = it.take(1000) }, singleLine = false)
+                AdminField("URL / link (opsional)", notifUrl, { notifUrl = it.take(2048) })
+                if (notifMessage.isNotBlank()) {
+                    Text(notifMessage, color = if (notifMessage.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
+                }
+                AdminPrimaryButton(if (sendingNotif) "Mengirim..." else "KIRIM", enabled = !sendingNotif && notifBody.isNotBlank()) {
+                    sendingNotif = true
+                    AdminStore.sendNotification(notifTitle, notifBody, notifUrl) { result ->
+                        sendingNotif = false
+                        notifMessage = when (result) {
+                            is AdminResult.Success -> result.message
+                            is AdminResult.Error -> "Gagal: ${result.message}"
+                        }
+                        if (result is AdminResult.Success) {
+                            notifTitle = ""
+                            notifBody = ""
+                            notifUrl = ""
+                        }
+                    }
+                }
+            }
         }
         item {
             AdminGlassCard {

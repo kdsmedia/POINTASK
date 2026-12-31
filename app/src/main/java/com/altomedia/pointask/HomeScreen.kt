@@ -66,13 +66,20 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
     val vipLevel = rememberVipLevel(user?.uid)
     val tasks = latestTasks()
     val rewardState = rememberRewardState(user?.uid)
-    var notice by remember { mutableStateOf(false) }
+    val notifications = rememberUserNotifications(user?.uid)
+    var notificationsOpen by remember { mutableStateOf(false) }
     val config = AppConfig.current
 
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.weight(1f).padding(end = 24.dp))
-            Box(Modifier.size(36.dp).clickable { notice = true }, Alignment.Center) { Text("🔔", fontSize = 20.sp) }
+            Box(Modifier.size(36.dp).clickable { notificationsOpen = true }, Alignment.Center) {
+                Image(painterResource(R.drawable.prof_bell), "Notifikasi", Modifier.size(26.dp))
+                if (notifications.any { !it.read }) Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(10.dp)
+                        .clip(CircleShape).background(Color(0xFFE53935)).border(1.dp, Color.White, CircleShape),
+                )
+            }
             Box(Modifier.size(36.dp).clickable { open(Sub.RANKING) }, Alignment.Center) {
                 Text("🏆", fontSize = 20.sp)
             }
@@ -150,11 +157,9 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
             }
         }
     }
-    if (notice) PointaskDialog(
-        title = "Notifikasi",
-        confirmText = "Mengerti",
-        onConfirm = { notice = false },
-        onDismiss = { notice = false },
-        cancelText = null,
-    ) { Text("Belum ada notifikasi.") }
+    if (notificationsOpen) UserNotificationsDialog(
+        uid = user?.uid,
+        notifications = notifications,
+        onClose = { notificationsOpen = false },
+    )
 }

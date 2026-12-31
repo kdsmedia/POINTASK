@@ -88,6 +88,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val userRef = remember(user.uid) { FirebaseDatabase.getInstance().getReference("users/${user.uid}") }
+    val notifications = rememberUserNotifications(user.uid)
     var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
     var phone by remember(user.uid) { mutableStateOf("") }
     var payout by remember(user.uid) { mutableStateOf(PayoutAccount()) }
@@ -100,6 +101,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
     var updateMessage by remember { mutableStateOf("") }
     var release by remember { mutableStateOf<Release?>(null) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var notificationsOpen by remember { mutableStateOf(false) }
     var adminAccess by remember(user.uid) { mutableStateOf(user.email == ADMIN_EMAIL) }
     LaunchedEffect(user.uid) {
         if (!adminAccess) {
@@ -147,7 +149,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
                 ProfilTopBar(
                     back = back,
                     unread = numbers.unread,
-                    bell = { info = "Notifikasi" to "Belum ada notifikasi." },
+                    bell = { notificationsOpen = true },
                     onSettings = { settings = true },
                 )
                 HeroCard(
@@ -163,7 +165,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
             PayoutCard(payout) { editing = true }
             AdBanner()
             StatsCard(numbers)
-            MenuCard(history = history, onHelp = { help = true }) { title, body -> info = title to body }
+            MenuCard(history = history, onHelp = { help = true }, onNotifications = { notificationsOpen = true }) { title, body -> info = title to body }
             LogoutButton { leaving = true }
             Spacer(Modifier.height(2.dp))
         }
@@ -334,6 +336,11 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
         onDismiss = { leaving = false },
         cancelText = "Batal",
     ) { Text("Keluar dari akun ini?") }
+    if (notificationsOpen) UserNotificationsDialog(
+        uid = user.uid,
+        notifications = notifications,
+        onClose = { notificationsOpen = false },
+    )
     info?.let { (title, body) ->
         PointaskDialog(
             title = title,
@@ -836,7 +843,7 @@ private fun RowScope.StatTile(label: String, value: String, brush: Brush, icon: 
 }
 
 @Composable
-private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String, String) -> Unit) {
+private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, onNotifications: () -> Unit, info: (String, String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(5.dp, CardShape).clip(CardShape).background(Color.White)
             .padding(horizontal = 10.dp, vertical = 2.dp),
@@ -850,9 +857,7 @@ private fun MenuCard(history: () -> Unit, onHelp: () -> Unit, info: (String, Str
             )
         }
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
-        MenuRow(R.drawable.prof_bell, "Notifikasi", "Atur notifikasi aplikasi") {
-            info("Notifikasi", "Belum ada notifikasi.")
-        }
+        MenuRow(R.drawable.prof_bell, "Notifikasi", "Pesan dan pengumuman dari admin", onNotifications)
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)
         MenuRow(R.drawable.prof_doc, "Riwayat Transaksi", "Lihat semua riwayat transaksi Anda", history)
         HorizontalDivider(Modifier.padding(horizontal = 2.dp), color = DividerColor)

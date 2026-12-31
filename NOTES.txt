@@ -33,3 +33,4 @@
 • Panel admin 0.23.20: seluruh ikon emoji diganti ikon 3D penuh warna, proporsi blok/tombol statis dirapikan, dan semua font aplikasi memakai Lilita One dengan kontras warna teks disesuaikan.
 • Panel admin 0.23.21: ditambahkan pull-to-refresh di seluruh halaman panel admin untuk memuat ulang data Firebase.
 • Panel admin 0.23.22: perbaikan opt-in Material3 untuk pull-to-refresh.
+• Panel admin 0.23.23: kirim notifikasi dalam aplikasi ke seluruh pengguna (judul opsional, isi wajib, URL opsional dengan tombol aksi) dan daftar notifikasi pengguna dengan penanda dibaca.

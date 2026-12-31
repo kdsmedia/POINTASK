@@ -492,6 +492,51 @@ object AdminStore {
             .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengubah hak akses.")) }
     }
 
+    fun sendNotification(title: String, body: String, url: String, onResult: (AdminResult) -> Unit) {
+        val message = body.trim()
+        val heading = title.trim().take(120)
+        val link = url.trim()
+        if (message.isBlank()) {
+            onResult(AdminResult.Error("Isi pesan wajib diisi."))
+            return
+        }
+        if (link.isNotBlank() && !link.startsWith("http://", true) && !link.startsWith("https://", true)) {
+            onResult(AdminResult.Error("URL harus diawali http:// atau https://."))
+            return
+        }
+        db.getReference("users").get()
+            .addOnSuccessListener { snapshot ->
+                val recipients = snapshot.children.filter { user ->
+                    user.key != null && user.child("accountDeleted").value != true &&
+                        user.child("adminStatus").value != "deleted"
+                }
+                if (recipients.isEmpty()) {
+                    onResult(AdminResult.Error("Belum ada pengguna yang bisa menerima notifikasi."))
+                    return@addOnSuccessListener
+                }
+                val updates = mutableMapOf<String, Any>()
+                recipients.forEach { user ->
+                    val uid = user.key ?: return@forEach
+                    val id = user.ref.child("notifications").push().key ?: return@forEach
+                    updates["users/$uid/notifications/$id"] = mapOf(
+                        "title" to heading,
+                        "body" to message.take(1000),
+                        "url" to link.take(2048),
+                        "at" to ServerValue.TIMESTAMP,
+                        "read" to false,
+                        "sender" to adminEmail,
+                    )
+                }
+                db.getReference().updateChildren(updates)
+                    .addOnSuccessListener {
+                        log("Kirim notifikasi", "${heading.ifBlank { "Tanpa judul" }} · ${recipients.size} pengguna", "broadcast")
+                        onResult(AdminResult.Success("Notifikasi terkirim ke ${recipients.size} pengguna."))
+                    }
+                    .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengirim notifikasi.")) }
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memuat daftar pengguna.")) }
+    }
+
     fun updateRedemption(redemption: AdminRedemption, status: String, onResult: (AdminResult) -> Unit) {
         val allowed = setOf("pending", "approved", "processing", "rejected", "done")
         if (status !in allowed) {
