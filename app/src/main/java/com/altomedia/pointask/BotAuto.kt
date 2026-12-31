@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Task as GmsTask
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -90,16 +90,28 @@ class BotAutoWorker(
                 .randomOrNull()
                 ?.first
                 ?: continue
-            val result = suspendCancellableCoroutine<Result<Map<String, Any?>>> { continuation ->
-                runBotActivityDirect(bot, activity, effective, settings, gemini) { continuation.resume(it) }
+            val failed = try {
+                suspendCancellableCoroutine<Map<String, Any?>> { continuation ->
+                    runBotActivityDirect(bot, activity, effective, settings, gemini) { result ->
+                        result.fold(
+                            onSuccess = { continuation.resume(it) },
+                            onFailure = { continuation.resumeWithException(it) },
+                        )
+                    }
+                }
+                false
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                true
             }
-            if (result.isFailure) break
+            if (failed) break
         }
         return Result.success()
     }
 }
 
-private suspend fun <T> Task<T>.awaitBotTask(): T = suspendCancellableCoroutine { continuation ->
+private suspend fun <T> GmsTask<T>.awaitBotTask(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         if (task.isSuccessful) continuation.resume(task.result)
         else continuation.resumeWithException(task.exception ?: IllegalStateException("Firebase task gagal"))
