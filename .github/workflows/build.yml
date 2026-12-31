@@ -50,20 +50,18 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
-      - name: Siapkan Cloud Functions
-        run: npm install --prefix functions --no-audit --no-fund
       - name: Terapkan aturan Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           if [ -z "$FIREBASE_TOKEN" ]; then
-            echo "::warning title=Firebase deploy dilewati::FIREBASE_TOKEN belum diatur. Tambahkan secret FIREBASE_TOKEN (dari firebase login:ci), lalu jalankan workflow ini lagi agar aturan dan Cloud Function spin diterapkan."
+            echo "::warning title=Firebase deploy dilewati::FIREBASE_TOKEN belum diatur. Tambahkan secret FIREBASE_TOKEN (dari firebase login:ci), lalu jalankan workflow ini lagi agar aturan Firebase diterapkan."
             echo "FIREBASE_TOKEN belum diatur; deploy aturan ke Firebase dilewati."
             exit 0
           fi
           PROJECT_ID=$(python3 -c "import json;print(json.load(open('app/google-services.json'))['project_info']['project_id'])")
-          if ! npx --yes firebase-tools@13 deploy --only database,firestore,functions --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive; then
-            echo "::warning title=Firebase deploy gagal::Deploy Firebase gagal, tetapi APK tetap disimpan. Spin memakai mode gratis ZONK sampai function aktif."
+          if ! npx --yes firebase-tools@latest deploy --only database,firestore --project "$PROJECT_ID" --non-interactive; then
+            echo "::warning title=Firebase deploy gagal::Deploy aturan Firebase gagal, tetapi APK tetap disimpan."
           fi
       - name: Simpan APK dan AAB ke folder ALTOMEDIA
         run: |
