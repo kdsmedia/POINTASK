@@ -119,6 +119,9 @@ fun TaskBrowserDialog(
                             progress = 100
                             if (webError.isBlank()) pageReady = true
                         },
+                        onPageCommitVisible = {
+                            if (webError.isBlank()) pageReady = true
+                        },
                         onProgress = { progress = it },
                         onError = {
                             pageReady = false

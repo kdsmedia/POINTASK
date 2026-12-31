@@ -85,6 +85,7 @@ private fun WebView.applyBrowserConfig(
     onProgress: (Int) -> Unit,
     onPageStarted: () -> Unit,
     onPageFinished: () -> Unit,
+    onPageCommitVisible: () -> Unit,
     onError: (String) -> Unit,
 ) {
     setBackgroundColor(AndroidColor.WHITE)
@@ -106,7 +107,10 @@ private fun WebView.applyBrowserConfig(
         cacheMode = WebSettings.LOAD_DEFAULT
         allowFileAccess = false
         allowContentAccess = false
-        userAgentString = (userAgentString ?: "").replace("; wv", "")
+        val currentAgent = userAgentString
+        if (!currentAgent.isNullOrBlank()) {
+            userAgentString = currentAgent.replace("; wv", "")
+        }
     }
     val webViewInstance = this
     CookieManager.getInstance().apply {
@@ -152,7 +156,7 @@ private fun WebView.applyBrowserConfig(
             val transport = message.obj as? WebView.WebViewTransport ?: return false
             return runCatching {
                 val popup = WebView(host.context)
-                popup.applyBrowserConfig({}, {}, {}, {})
+                popup.applyBrowserConfig({}, {}, {}, {}, {})
                 val container = FrameLayout(host.context).apply {
                     addView(
                         popup,
@@ -188,6 +192,10 @@ private fun WebView.applyBrowserConfig(
 
         override fun onPageFinished(view: WebView?, url: String?) {
             onPageFinished()
+        }
+
+        override fun onPageCommitVisible(view: WebView?, url: String?) {
+            onPageCommitVisible()
         }
 
         override fun onReceivedError(
@@ -237,11 +245,13 @@ internal fun BrowserWebView(
     controller: BrowserController? = null,
     onPageStarted: () -> Unit = {},
     onPageFinished: () -> Unit = {},
+    onPageCommitVisible: () -> Unit = {},
     onProgress: (Int) -> Unit = {},
     onError: (String) -> Unit = {},
 ) {
     val started by rememberUpdatedState(onPageStarted)
     val finished by rememberUpdatedState(onPageFinished)
+    val committed by rememberUpdatedState(onPageCommitVisible)
     val progress by rememberUpdatedState(onProgress)
     val error by rememberUpdatedState(onError)
 
@@ -249,13 +259,17 @@ internal fun BrowserWebView(
         factory = { context ->
             WebView(context).also { view ->
                 controller?.webView = view
-                view.applyBrowserConfig(
-                    onProgress = { progress(it) },
-                    onPageStarted = { started() },
-                    onPageFinished = { finished() },
-                    onError = { error(it) },
-                )
-                view.loadUrl(url)
+                runCatching {
+                    view.applyBrowserConfig(
+                        onProgress = { progress(it) },
+                        onPageStarted = { started() },
+                        onPageFinished = { finished() },
+                        onPageCommitVisible = { committed() },
+                        onError = { error(it) },
+                    )
+                }.onFailure { error(it.localizedMessage ?: "Browser internal gagal disiapkan.") }
+                runCatching { view.loadUrl(url) }
+                    .onFailure { error(it.localizedMessage ?: "URL task tidak dapat dibuka.") }
             }
         },
         modifier = modifier,
@@ -330,6 +344,9 @@ fun InternalBrowserDialog(
                         },
                         onPageFinished = {
                             progress = 100
+                            if (error.isBlank()) pageReady = true
+                        },
+                        onPageCommitVisible = {
                             if (error.isBlank()) pageReady = true
                         },
                         onProgress = { progress = it },
