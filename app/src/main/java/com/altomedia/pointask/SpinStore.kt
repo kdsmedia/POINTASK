@@ -13,8 +13,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
-import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.functions.FirebaseFunctionsException
+import kotlin.random.Random
 
 data class SpinOutcome(
     val index: Int,
@@ -116,7 +115,8 @@ object SpinStore {
     ) {
         val now = System.currentTimeMillis()
         val today = Rewards.wibDate(now)
-        val sector = zonkSectors.random()
+        val sector = Random.nextInt(sectorPrizes.size)
+        val prize = sectorPrizes[sector]
         var outcomeChances = (fallbackChances - 1).coerceAtLeast(0)
         var noChance = false
         val ref = FirebaseDatabase.getInstance().getReference("users/$uid/spin")
@@ -134,13 +134,13 @@ object SpinStore {
                 currentData.child("day").value = today
                 currentData.child("count").value = if (day == today) count + 1 else 1
                 currentData.child("chances").value = outcomeChances
-                currentData.child("lastPrize").value = 0L
+                currentData.child("lastPrize").value = prize
                 currentData.child("lastIndex").value = sector
                 currentData.child("lastAt").value = now
                 currentData.child("history").child(now.toString()).value = mapOf(
                     "date" to today,
                     "index" to sector,
-                    "prize" to 0L,
+                    "prize" to prize,
                     "at" to now,
                 )
                 if (day != today) {
@@ -151,24 +151,64 @@ object SpinStore {
             }
 
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
-                if (committed) {
-                    FirebaseDatabase.getInstance()
-                        .getReference("users/$uid/transactions/spin-$now")
-                        .setValue(mapOf(
-                            "type" to "spin",
-                            "points" to 0L,
-                            "day" to today,
-                            "at" to now,
-                            "index" to sector,
-                        ))
-                }
-                if (noChance) {
-                    onResult(SpinResult.NoChance)
-                } else {
-                    onResult(SpinResult.Success(localZonkOutcome(now, sector, outcomeChances)))
+                when {
+                    noChance -> onResult(SpinResult.NoChance)
+                    error != null || !committed -> onResult(SpinResult.Error("Spin tidak dapat diproses. Coba lagi."))
+                    prize <= 0L -> onResult(
+                        SpinResult.Success(
+                            SpinOutcome(sector, 0L, 0L, today, now, outcomeChances, local = true),
+                        ),
+                    )
+                    else -> claimLocalPrize(uid, now, prize, today, outcomeChances, sector, onResult)
                 }
             }
         })
+    }
+
+    private fun claimLocalPrize(
+        uid: String,
+        at: Long,
+        prize: Long,
+        today: String,
+        chances: Int,
+        sector: Int,
+        onResult: (SpinResult) -> Unit,
+    ) {
+        var total = 0L
+        var alreadyCredited = false
+        FirebaseDatabase.getInstance().getReference("users/$uid/rewards")
+            .runTransaction(object : Transaction.Handler {
+                override fun doTransaction(current: MutableData): Transaction.Result {
+                    val points = (current.child("points").value as? Number)?.toLong() ?: 0L
+                    if ((current.child("lastSpinAt").value as? Number)?.toLong() == at) {
+                        alreadyCredited = true
+                        total = points
+                        return Transaction.abort()
+                    }
+                    total = points + prize
+                    current.child("points").value = total
+                    current.child("lastSpinAt").value = at
+                    current.child("lastSpinPrize").value = prize
+                    return Transaction.success(current)
+                }
+
+                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                    if (error != null || (!committed && !alreadyCredited)) {
+                        onResult(SpinResult.Error("Hadiah spin gagal disimpan. Coba lagi."))
+                        return
+                    }
+                    FirebaseDatabase.getInstance()
+                        .getReference("users/$uid/transactions/spin-$at")
+                        .setValue(mapOf(
+                            "type" to "spin",
+                            "points" to prize,
+                            "day" to today,
+                            "at" to at,
+                            "index" to sector,
+                        ))
+                    onResult(SpinResult.Success(SpinOutcome(sector, prize, total, today, at, chances, local = true)))
+                }
+            })
     }
 
     fun spin(currentChances: Int = DAILY_CHANCES, onResult: (SpinResult) -> Unit) {
@@ -177,36 +217,7 @@ object SpinStore {
             onResult(SpinResult.Error("Silakan login terlebih dahulu."))
             return
         }
-        FirebaseFunctions.getInstance()
-            .getHttpsCallable("spinWheel")
-            .call()
-            .addOnSuccessListener { task ->
-                val data = task.getData() as? Map<*, *>
-                val index = (data?.get("index") as? Number)?.toInt() ?: -1
-                val prize = (data?.get("prize") as? Number)?.toLong() ?: -1L
-                val points = (data?.get("points") as? Number)?.toLong() ?: -1L
-                val date = data?.get("date") as? String
-                val at = (data?.get("at") as? Number)?.toLong() ?: 0L
-                val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
-                val visualIndex = wheelIndexFor(index, prize)
-                if (visualIndex == null || points < 0 || date.isNullOrBlank()) {
-                    localSpin(uid, currentChances, onResult)
-                } else {
-                    onResult(SpinResult.Success(SpinOutcome(visualIndex, prize, points, date, at, chances)))
-                }
-            }
-            .addOnFailureListener { error ->
-                val code = (error as? FirebaseFunctionsException)?.code
-                when (code) {
-                    FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
-                        onResult(SpinResult.NoChance)
-                    FirebaseFunctionsException.Code.ALREADY_EXISTS ->
-                        onResult(SpinResult.AlreadySpun)
-                    FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-                        onResult(SpinResult.Error("Sesi login berakhir. Silakan login ulang."))
-                    else -> localSpin(uid, currentChances, onResult)
-                }
-            }
+        localSpin(uid, currentChances, onResult)
     }
 
     fun grantChance(currentChances: Int = DAILY_CHANCES, onResult: (GrantResult) -> Unit) {

@@ -1,12 +1,13 @@
+• Task download aplikasi: thumbnail dari URL admin, popup syarat durasi install, dan tombol Download
+• Reward install hanya bisa diklaim setelah durasi install terpenuhi dan aplikasi masih terpasang
+• Pemeriksaan install berjalan periodik; uninstall sebelum durasi membuat reward gagal
 • Task video YouTube diputar di dalam aplikasi (embed) dan bisa layar penuh
 • Task survey/browser dibuka di browser internal fullscreen dengan tombol kembali
 • Durasi dan hadiah task diatur admin; poin hanya masuk setelah durasi terpenuhi
 • Keluar atau melewati video/browser sebelum durasi habis tidak mendapat poin
-• Thumbnail task video diambil otomatis dari URL YouTube
 • Tombol aksi task memakai tombol Let's Go yang sama dengan halaman Bonus
 • Popup hadiah task seragam dengan popup hadiah lainnya
+• Roda spin sepenuhnya lokal tanpa Cloud Functions dan tetap memberi hadiah poin
 • Riwayat Poin membaca transaksi asli dari Realtime Database
-• Ringkasan poin dihitung dari transaksi check-in, task, referral, dan event
 • Kesempatan spin default 5x per hari dan tombol +1 setelah iklan reward
-• Roda spin tetap berputar dan berhenti di ZONK saat Cloud Functions belum aktif
 • Fitur lama tetap dipertahankan

@@ -37,6 +37,8 @@ data class Task(
     val url: String,
     val durationSeconds: Int = 0,
     val thumbnail: String = "",
+    val packageName: String = "",
+    val durationDays: Int = 0,
 )
 
 private const val PAGE_SIZE = 20
@@ -45,6 +47,9 @@ internal fun DataSnapshot.toTask(): Task {
     fun text(key: String) = child(key).value?.toString().orEmpty()
     val duration = (child("durationSeconds").value as? Number)?.toInt()
         ?: (child("duration").value as? Number)?.toInt()
+        ?: 0
+    val durationDays = (child("durationDays").value as? Number)?.toInt()
+        ?: (child("installDays").value as? Number)?.toInt()
         ?: 0
     return Task(
         id = key.orEmpty(),
@@ -55,13 +60,22 @@ internal fun DataSnapshot.toTask(): Task {
         url = text("url"),
         durationSeconds = duration,
         thumbnail = text("thumbnail"),
+        packageName = text("packageName"),
+        durationDays = durationDays,
     )
 }
 
 private const val ADMIN = "appsidhanie@gmail.com"
 private val Round = RoundedCornerShape(20.dp)
 private val TaskActionShape = RoundedCornerShape(14.dp)
-private val filters = listOf("" to "⭐ Semua", "video" to "▶ Video", "survey" to "📋 Survey", "game" to "🎮 Game", "other" to "🎁 Lainnya")
+private val filters = listOf(
+    "" to "⭐ Semua",
+    "video" to "▶ Video",
+    "survey" to "📋 Survey",
+    "game" to "🎮 Game",
+    "app" to "📱 Aplikasi",
+    "other" to "🎁 Lainnya",
+)
 
 private fun seed(
     title: String,
@@ -104,6 +118,7 @@ fun TaskScreen(back: () -> Unit) {
     var dialog by remember { mutableStateOf<String?>(null) }
     var videoTask by remember { mutableStateOf<Task?>(null) }
     var browserTask by remember { mutableStateOf<Task?>(null) }
+    var appTask by remember { mutableStateOf<Task?>(null) }
     var rewardPopup by remember { mutableStateOf<TaskClaimResult.Success?>(null) }
     var claimingTask by remember { mutableStateOf(false) }
     val user = rememberUser()
@@ -142,6 +157,7 @@ fun TaskScreen(back: () -> Unit) {
                 )
                 runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
             }
+            task.category == "app" -> appTask = task
             task.url.startsWith("https://") || task.url.startsWith("http://") -> browserTask = task
             else -> dialog = "Tautan tugas ini belum tersedia."
         }
@@ -195,7 +211,7 @@ fun TaskScreen(back: () -> Unit) {
         DailyWatchCard { dialog = it }
         val filtered = remember(tasks, filter) {
             tasks.orEmpty().filter {
-                filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game"))
+                filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game", "app"))
             }
         }
         val shown = remember(filtered, visibleCount) { filtered.take(visibleCount) }
@@ -214,9 +230,11 @@ fun TaskScreen(back: () -> Unit) {
                 "survey" -> R.drawable.task_survey
                 "game" -> R.drawable.task_game
                 "share" -> R.drawable.task_share
+                "app" -> R.drawable.task_event
                 else -> R.drawable.task_event
             }
-            val thumbnail = if (task.category == "video") taskVideoThumbnail(task) else null
+            val thumbnail = task.thumbnail.takeIf { it.isNotBlank() }
+                ?: if (task.category == "video") taskVideoThumbnail(task) else null
             Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (thumbnail != null) {
                     AsyncImage(
@@ -283,6 +301,17 @@ fun TaskScreen(back: () -> Unit) {
             onClose = { browserTask = null },
             onCompleted = { completed ->
                 browserTask = null
+                claimTask(completed)
+            },
+        )
+    }
+    appTask?.let { task ->
+        AppInstallDialog(
+            task = task,
+            uid = user?.uid,
+            onClose = { appTask = null },
+            onClaim = { completed ->
+                appTask = null
                 claimTask(completed)
             },
         )

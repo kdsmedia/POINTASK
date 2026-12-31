@@ -31,6 +31,9 @@ object TaskStore {
                 current.child("points").value = next
                 current.child("lastTaskId").value = task.id
                 current.child("lastTaskPoints").value = task.points
+                if (task.category == "app") {
+                    current.child("appInstalls").child(task.id).child("status").value = "claimed"
+                }
                 current.child("taskClaims").child(task.id).value = mapOf(
                     "taskId" to task.id,
                     "points" to task.points,
