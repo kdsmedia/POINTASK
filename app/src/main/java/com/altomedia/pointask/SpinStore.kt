@@ -112,7 +112,7 @@ object SpinStore {
                 val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
                 val visualIndex = wheelIndexFor(index, prize)
                 if (visualIndex == null || points < 0 || date.isNullOrBlank()) {
-                    onResult(SpinResult.Error("Hasil spin tidak valid. Coba lagi."))
+                    onResult(SpinResult.Success(localZonkOutcome()))
                 } else {
                     onResult(SpinResult.Success(SpinOutcome(visualIndex, prize, points, date, at, chances)))
                 }
@@ -126,14 +126,7 @@ object SpinStore {
                         onResult(SpinResult.AlreadySpun)
                     FirebaseFunctionsException.Code.UNAUTHENTICATED ->
                         onResult(SpinResult.Error("Sesi login berakhir. Silakan login ulang."))
-                    FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
-                        onResult(SpinResult.Error("Data poin belum siap. Coba lagi."))
-                    FirebaseFunctionsException.Code.NOT_FOUND,
-                    FirebaseFunctionsException.Code.UNIMPLEMENTED ->
-                        onResult(SpinResult.Success(localZonkOutcome()))
-                    FirebaseFunctionsException.Code.UNAVAILABLE ->
-                        onResult(SpinResult.Error("Layanan spin sedang sibuk. Coba lagi."))
-                    else -> onResult(SpinResult.Error("Spin gagal diproses. Coba lagi."))
+                    else -> onResult(SpinResult.Success(localZonkOutcome()))
                 }
             }
     }

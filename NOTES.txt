@@ -1,5 +1,5 @@
 • Roda spin tetap bisa diputar tanpa Cloud Functions (mode gratis)
-• Jika layanan spin belum aktif, roda berhenti di sektor ZONK tanpa menambah poin
+• Semua kegagalan layanan spin otomatis berhenti di sektor ZONK tanpa menambah poin
 • Mode gratis memakai satu kesempatan per sesi dan tidak mengubah aturan poin
 • Animasi tarikan, putaran cepat, dan getaran berhenti tetap natural
 • Hadiah roda dari server tetap dipakai saat Cloud Functions aktif
