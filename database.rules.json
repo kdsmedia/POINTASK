@@ -690,6 +690,77 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50"
       }
+    },
+    "botUsers": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      "$botId": {
+        ".validate": "newData.hasChildren(['id','name','username','email','vipLevel','accountStatus','activityStatus','isBot']) && newData.child('isBot').val() === true",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "username": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().endsWith('@bot.internal')" },
+        "vipLevel": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+        "accountStatus": { ".validate": "newData.val() === 'active' || newData.val() === 'inactive'" },
+        "activityStatus": { ".validate": "newData.val() === 'idle' || newData.val() === 'active' || newData.val() === 'paused' || newData.val() === 'error'" },
+        "$other": { ".validate": true }
+      }
+    },
+    "botActivityPermissions": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      "$botId": {
+        ".validate": "newData.hasChildren(['botUserId','checkin','task','bonus','exchangePoints','editProfile','referral'])",
+        "botUserId": { ".validate": "newData.isString() && newData.val() === $botId" },
+        "checkin": { ".validate": "newData.isBoolean()" },
+        "task": { ".validate": "newData.isBoolean()" },
+        "bonus": { ".validate": "newData.isBoolean()" },
+        "exchangePoints": { ".validate": "newData.isBoolean()" },
+        "editProfile": { ".validate": "newData.isBoolean()" },
+        "referral": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": true }
+      }
+    },
+    "botGlobalPermissions": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".validate": "newData.hasChildren(['checkin','task','bonus','exchangePoints','editProfile','referral'])",
+      "checkin": { ".validate": "newData.isBoolean()" },
+      "task": { ".validate": "newData.isBoolean()" },
+      "bonus": { ".validate": "newData.isBoolean()" },
+      "exchangePoints": { ".validate": "newData.isBoolean()" },
+      "editProfile": { ".validate": "newData.isBoolean()" },
+      "referral": { ".validate": "newData.isBoolean()" },
+      "$other": { ".validate": true }
+    },
+    "botActivityLogs": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": false,
+      ".indexOn": ["botUserId", "createdAt"],
+      "$logId": { ".validate": true }
+    },
+    "botUsage": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": false,
+      "$botId": { ".validate": true }
+    },
+    "botUsageGlobal": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": false,
+      "$date": { ".validate": true }
+    },
+    "botSettings": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".validate": true
+    },
+    "botConfig": {
+      ".read": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+      ".write": false,
+      ".validate": true
+    },
+    "geminiSettings": {
+      ".read": false,
+      ".write": false
     }
   }
 }

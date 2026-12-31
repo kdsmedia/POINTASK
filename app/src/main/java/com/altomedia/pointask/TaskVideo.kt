@@ -54,37 +54,30 @@ internal fun youtubeVideoId(url: String): String? {
     }
 }
 
-private fun videoHtml(videoId: String): String = """
-<!DOCTYPE html>
-<html>
-<head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
-#player{width:100%;height:100%;border:0}
-</style>
-</head>
-<body>
-<div id="player"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-var player;
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player('player', {
-    height: '100%',
-    width: '100%',
-    videoId: '$videoId',
-    playerVars: {autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1, fs: 1, iv_load_policy: 3, origin: 'https://www.youtube.com'},
-    events: {
-      onReady: function(e) { e.target.playVideo(); },
-      onStateChange: function(e) { Android.onState(e.data); }
+private fun videoEmbedUrl(videoId: String): String =
+    "https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
+
+private const val VIDEO_STATE_JS = """
+(function() {
+  if (window.__pointaskVideoHooked) return;
+  window.__pointaskVideoHooked = true;
+  var tries = 0;
+  function hook() {
+    var video = document.querySelector('video');
+    if (!video) {
+      if (tries++ < 60) setTimeout(hook, 250);
+      return;
     }
-  });
-}
-</script>
-</body>
-</html>
-""".trimIndent()
+    if (video.__pointaskHooked) return;
+    video.__pointaskHooked = true;
+    video.addEventListener('playing', function() { Android.onState(1); });
+    video.addEventListener('pause', function() { Android.onState(2); });
+    video.addEventListener('ended', function() { Android.onState(0); });
+    if (!video.paused) Android.onState(1);
+  }
+  hook();
+})();
+"""
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -152,7 +145,19 @@ fun TaskVideoDialog(
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.mediaPlaybackRequiresUserGesture = false
-                                webViewClient = WebViewClient()
+                                settings.javaScriptCanOpenWindowsAutomatically = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
+                                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                                settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                                overScrollMode = View.OVER_SCROLL_NEVER
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        super.onPageFinished(view, url)
+                                        view?.evaluateJavascript(VIDEO_STATE_JS, null)
+                                    }
+                                }
                                 addJavascriptInterface(object {
                                     @JavascriptInterface
                                     fun onState(state: Int) {
@@ -180,13 +185,7 @@ fun TaskVideoDialog(
                                         customView = null
                                     }
                                 }
-                                loadDataWithBaseURL(
-                                    "https://www.youtube.com",
-                                    videoHtml(videoId),
-                                    "text/html",
-                                    "UTF-8",
-                                    null,
-                                )
+                                loadUrl(videoEmbedUrl(videoId))
                             }
                         },
                         modifier = Modifier.fillMaxSize(),

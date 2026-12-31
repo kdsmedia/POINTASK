@@ -42,3 +42,4 @@
 • PoinTask 0.23.29: tombol Riwayat Tugas didesain ulang lebih bersih dan presisi, tombol aksi Mulai task memakai aset Let's Go seperti halaman Bonus.
 • PoinTask 0.23.30: menambahkan blok running text simulasi penarikan saldo di bawah header Beranda (100 data, warna nama/hijau/merah, loop mulus), serta menyederhanakan form task non-video dengan ikon/thumbnail default sesuai kategori.
 • PoinTask 0.23.31: teks running penarikan dipusatkan vertikal di dalam blok dan ukuran font dinaikkan agar lebih mudah dibaca.
+• PoinTask 0.24.0: memperbaiki halaman task video yang blank dengan embed YouTube langsung dan pelacakan status video; menambahkan fitur USER AJAIB di Panel Admin (generator akun bot, Secret Manager Gemini, test koneksi, dashboard, izin global/per akun, aktivitas backend, batas kuota, log, dan manajemen massal).

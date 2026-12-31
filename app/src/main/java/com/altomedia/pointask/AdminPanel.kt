@@ -73,6 +73,7 @@ enum class AdminSection(val label: String) {
     TASKS("Task"),
     REPORTS("Laporan"),
     SETTINGS("Pengaturan"),
+    AI_BOTS("User Ajaib"),
     BONUSES("Kelola Bonus"),
     REDEMPTIONS("Penukaran"),
     REFERRALS("Referral"),
@@ -114,6 +115,7 @@ fun AdminPanel(back: () -> Unit) {
         when (section) {
             AdminSection.DASHBOARD -> back()
             AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> section = AdminSection.SETTINGS
+            AdminSection.AI_BOTS -> section = AdminSection.DASHBOARD
             else -> section = AdminSection.DASHBOARD
         }
     }
@@ -165,6 +167,7 @@ fun AdminPanel(back: () -> Unit) {
                             AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories) { section = AdminSection.REPORTS }
                             AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
                             AdminSection.SETTINGS -> AdminSettingsScreen(bundle) { section = it }
+                            AdminSection.AI_BOTS -> UserAjaibScreen()
                             AdminSection.BONUSES -> AdminBonusesScreen(bundle)
                             AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
                             AdminSection.REFERRALS -> AdminReferralsScreen(bundle)
@@ -352,6 +355,7 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
         Triple(AdminSection.TASKS, "Task", R.drawable.nav_task),
         Triple(AdminSection.REPORTS, "Laporan", R.drawable.nav_poin),
         Triple(AdminSection.SETTINGS, "Pengaturan", R.drawable.admin_ic_settings),
+        Triple(AdminSection.AI_BOTS, "User Ajaib", R.drawable.dlg_robot),
     )
     val selected = when (section) {
         AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> AdminSection.SETTINGS

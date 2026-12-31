@@ -169,3 +169,5 @@ exports.grantSpinChance = onCall(async (request) => {
 
   return { chances };
 });
+
+Object.assign(exports, require("./bots"));
