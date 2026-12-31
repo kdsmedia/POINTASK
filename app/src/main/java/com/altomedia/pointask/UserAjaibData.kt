@@ -12,6 +12,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.Query
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 
 internal const val BOT_EMAIL_DOMAIN = "bot.internal"
 internal const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
@@ -286,7 +287,13 @@ internal fun callBotFunction(
     FirebaseFunctions.getInstance().getHttpsCallable(name).call(data)
         .addOnCompleteListener { task ->
             if (!task.isSuccessful) {
-                onResult(Result.failure(task.exception ?: IllegalStateException("Permintaan gagal.")))
+                val failure = task.exception
+                val message = if (failure is FirebaseFunctionsException && failure.code == FirebaseFunctionsException.Code.NOT_FOUND) {
+                    "Cloud Function '$name' belum aktif. Deploy functions ke Firebase lalu coba lagi."
+                } else {
+                    failure?.message ?: "Permintaan gagal."
+                }
+                onResult(Result.failure(IllegalStateException(message, failure)))
                 return@addOnCompleteListener
             }
             @Suppress("UNCHECKED_CAST")
