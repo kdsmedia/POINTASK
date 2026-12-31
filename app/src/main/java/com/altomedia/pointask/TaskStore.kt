@@ -7,6 +7,8 @@ import com.google.firebase.database.MutableData
 import com.google.firebase.database.ServerValue
 import com.google.firebase.database.Transaction
 
+internal const val VIDEO_TASK_COOLDOWN_MS = 24L * 60 * 60 * 1000
+
 sealed interface TaskClaimResult {
     data class Success(val points: Long, val awarded: Long) : TaskClaimResult
     data object AlreadyClaimed : TaskClaimResult
@@ -37,9 +39,15 @@ object TaskStore {
         var outcome: TaskClaimResult? = null
         ref.runTransaction(object : Transaction.Handler {
             override fun doTransaction(current: MutableData): Transaction.Result {
-                if (current.child("taskClaims").child(task.id).value != null) {
-                    outcome = TaskClaimResult.AlreadyClaimed
-                    return Transaction.abort()
+                val existing = current.child("taskClaims").child(task.id)
+                if (existing.value != null) {
+                    val lastAt = (existing.child("at").value as? Number)?.toLong() ?: 0L
+                    val canRepeat = task.category == "video" &&
+                        (lastAt <= 0L || System.currentTimeMillis() - lastAt >= VIDEO_TASK_COOLDOWN_MS)
+                    if (!canRepeat) {
+                        outcome = TaskClaimResult.AlreadyClaimed
+                        return Transaction.abort()
+                    }
                 }
                 val next = ((current.child("points").value as? Number)?.toLong() ?: 0L) + awarded
                 current.child("points").value = next

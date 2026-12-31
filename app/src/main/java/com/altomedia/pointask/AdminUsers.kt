@@ -1,5 +1,8 @@
 package com.altomedia.pointask
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -455,6 +458,24 @@ private fun AdminUserCard(
 }
 
 @Composable
+private fun AdminCopyIdButton(uid: String) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(9.dp)
+    Box(
+        Modifier.size(28.dp).clip(shape).background(Color.White)
+            .border(1.dp, AdminStroke, shape)
+            .clickable {
+                context.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("ID pengguna", uid))
+                Toast.makeText(context, "ID pengguna disalin", Toast.LENGTH_SHORT).show()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.admin_ic_copy), "Salin ID pengguna", Modifier.size(18.dp))
+    }
+}
+
+@Composable
 private fun AdminUserStatusPill(user: AdminUser) {
     val active = user.active
     Box(
@@ -610,7 +631,13 @@ private fun AdminUserDetailDialog(
                     Column(Modifier.weight(1f).padding(horizontal = 9.dp)) {
                         Text(user.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Text(user.email, color = Ink.copy(alpha = .74f), fontSize = 9.sp)
-                        Text("ID ${user.uid}", color = AdminBlue, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "ID ${user.uid}", Modifier.weight(1f), color = AdminBlue,
+                                fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            AdminCopyIdButton(user.uid)
+                        }
                     }
                     AdminChip("Tutup", false, onClose)
                 }
@@ -817,6 +844,9 @@ private fun AdminEditUserDialog(user: AdminUser, onClose: () -> Unit, onDone: (S
                 AdminChip(level.uppercase(), vip == level) { vip = level }
             }
         }
-        Text("ID pengguna: ${user.uid}", color = AdminBlue, fontSize = 8.5.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ID pengguna: ${user.uid}", Modifier.weight(1f), color = AdminBlue, fontSize = 8.5.sp)
+            AdminCopyIdButton(user.uid)
+        }
     }
 }

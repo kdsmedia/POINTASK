@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.google.firebase.database.*
+import kotlinx.coroutines.delay
 
 @Immutable
 data class Task(
@@ -131,6 +132,37 @@ fun TaskScreen(back: () -> Unit) {
     val pointHistory = rememberPointHistory(user?.uid)
     val taskHistory = remember(pointHistory.rows) { pointHistory.rows.filter { it.type == "task" } }
     val tasksDone = taskHistory.size
+    var videoClaims by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+
+    DisposableEffect(user?.uid) {
+        val uid = user?.uid
+        if (uid == null) {
+            videoClaims = emptyMap()
+            onDispose {}
+        } else {
+            val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards/taskClaims")
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    videoClaims = snapshot.children.mapNotNull { child ->
+                        val at = (child.child("at").value as? Number)?.toLong() ?: 0L
+                        if (at > 0L) child.key?.let { it to at } else null
+                    }.toMap()
+                }
+
+                override fun onCancelled(error: DatabaseError) = Unit
+            }
+            ref.addValueEventListener(listener)
+            onDispose { ref.removeEventListener(listener) }
+        }
+    }
 
     fun claimTask(completed: Task) {
         val uid = user?.uid
@@ -191,12 +223,15 @@ fun TaskScreen(back: () -> Unit) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    val filtered = remember(tasks, filter) {
-        tasks.orEmpty().filter {
-            when (filter) {
+    val filtered = remember(tasks, filter, videoClaims, nowMs) {
+        tasks.orEmpty().filter { task ->
+            val claimedAt = videoClaims[task.id] ?: 0L
+            val coolingDown = task.category == "video" && claimedAt > 0L &&
+                nowMs - claimedAt < VIDEO_TASK_COOLDOWN_MS
+            if (coolingDown) false else when (filter) {
                 "" -> true
-                "other" -> it.category !in listOf("video", "survey", "game")
-                else -> it.category == filter
+                "other" -> task.category !in listOf("video", "survey", "game")
+                else -> task.category == filter
             }
         }
     }
