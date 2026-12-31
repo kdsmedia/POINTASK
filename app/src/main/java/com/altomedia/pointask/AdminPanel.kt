@@ -284,8 +284,6 @@ private fun AdminHeader(
     }
 }
 
-    }
-}
 @Composable
 private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit, onLogout: () -> Unit) {
     val items = listOf(
@@ -308,24 +306,24 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
             items.forEach { (target, label, icon) ->
                 val active = target == selected
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                         .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))) else SolidColor(Color.Transparent))
-                        .clickable { onSelect(target) }.padding(vertical = 3.dp),
+                        .clickable { onSelect(target) }.padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        painterResource(icon), label, Modifier.size(21.dp),
+                        painterResource(icon), label, Modifier.size(24.dp),
                         colorFilter = ColorFilter.tint(if (active) AdminOnDark else Color(0xFFD9E4FF)),
                     )
-                    Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(label, color = if (active) AdminOnDark else Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onLogout).padding(vertical = 3.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onLogout).padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("🚪", fontSize = 19.sp)
-                Text("Logout", color = Color(0xFFD9E4FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                Text("🚪", fontSize = 22.sp)
+                Text("Logout", color = Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -704,7 +702,7 @@ private fun AdminDashboard(bundle: AdminBundle, period: Int, onPeriod: (Int) -> 
         item { AdminActivityCard(feed) { go(AdminSection.REPORTS) } }
         item {
             AdminDashboardCard {
-                Text("⚡ Pengelolaan Cepat", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("⚡ Pengelolaan Cepat", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     AdminQuickAction("Tambah Task", R.drawable.nav_task, Color(0xFF5B8DEF), Color(0xFFE8F0FF)) { go(AdminSection.TASKS) }
                     AdminQuickAction("Atur Bonus", R.drawable.nav_bonus, Color(0xFF35B96B), Color(0xFFE4FBEC)) { go(AdminSection.BONUSES) }
@@ -953,15 +951,15 @@ private fun relativeAdminTime(at: Long): String {
 private fun RowScope.AdminQuickAction(label: String, icon: Int?, color: Color, tint: Color, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f).shadow(4.dp, RoundedCornerShape(15.dp), spotColor = color.copy(alpha = .20f))
-            .clip(RoundedCornerShape(10.dp)).background(tint)
-            .border(1.dp, color.copy(alpha = .35f), RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick).padding(vertical = 5.dp, horizontal = 3.dp),
+            .clip(RoundedCornerShape(12.dp)).background(tint)
+            .border(1.dp, color.copy(alpha = .40f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        if (icon != null) Image(painterResource(icon), null, Modifier.size(25.dp))
-        else Text("⚙️", fontSize = 21.sp)
-        Text(label, color = color, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
+        if (icon != null) Image(painterResource(icon), null, Modifier.size(33.dp))
+        else Text("⚙️", fontSize = 27.sp)
+        Text(label, color = color, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
     }
 }
 

@@ -20,3 +20,4 @@
 • Panel admin 0.23.9: tema 3D modern disamakan dengan UI pengguna (header hero, kartu putih, nav ikon 3D, dialog Pointask).
 • Panel admin 0.23.10: dashboard/home dibuat persis desain referensi (hero robot, 4 KPI 3D, grafik 2 garis, aktivitas, aksi cepat, bottom nav gelap).
 • Panel admin 0.23.11: halaman Kelola Pengguna dan Kelola Task dibuat sesuai desain referensi (hero, statistik, kartu, filter, aksi, export).
+• Panel admin 0.23.12: perbaikan kompilasi dan penyempurnaan aksi cepat serta navigasi bawah.
