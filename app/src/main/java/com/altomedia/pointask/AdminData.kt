@@ -535,3 +535,5 @@ object AdminStore {
             else -> applyStatus()
         }
     }
+
+}
