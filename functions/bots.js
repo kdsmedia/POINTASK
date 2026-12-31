@@ -7,7 +7,7 @@ const { SecretManagerServiceClient } = require("@google-cloud/secret-manager");
 const secretManager = new SecretManagerServiceClient();
 
 const ADMIN_EMAIL = "appsidhanie@gmail.com";
-const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const BOT_EMAIL_DOMAIN = "bot.internal";
 const BOT_SECRET_ID = "pointask-gemini-api-key";
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;

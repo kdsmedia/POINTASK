@@ -524,6 +524,7 @@ private fun BotListCard(
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("semua") }
     var visible by remember { mutableIntStateOf(20) }
+    var bulkPermissionsOpen by remember { mutableStateOf(false) }
 
     val filtered = data.bots.filter { bot ->
         val matchesSearch = search.isBlank() ||
@@ -577,7 +578,16 @@ private fun BotListCard(
                 AdminOutlineButton("Nonaktifkan") { bulkBotUpdate(selected, "accountStatus", "inactive", onMessage, onError) }
                 AdminOutlineButton("Jeda") { bulkBotUpdate(selected, "activityStatus", "paused", onMessage, onError) }
                 AdminOutlineButton("Lanjutkan") { bulkBotUpdate(selected, "activityStatus", "idle", onMessage, onError) }
+                AdminOutlineButton("Izin") { bulkPermissionsOpen = true }
                 AdminOutlineButton("Hapus") { selected.forEach { id -> deleteBotAccount(id) {} }; onMessage("${selected.size} akun dihapus.") }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("VIP massal:", color = PointaskMuted, fontSize = 8.5.sp, modifier = Modifier.align(Alignment.CenterVertically))
+                (1..5).forEach { level ->
+                    AdminChip(botVipLabel(level), false) {
+                        bulkBotUpdate(selected, "vipLevel", level, onMessage, onError)
+                    }
+                }
             }
         }
         if (data.bots.isEmpty()) {
@@ -600,6 +610,24 @@ private fun BotListCard(
         if (filtered.size > shown.size) {
             AdminOutlineButton("Muat ${minOf(20, filtered.size - shown.size)} akun lagi") { visible += 20 }
         }
+    }
+
+    if (bulkPermissionsOpen) {
+        BulkPermissionsDialog(
+            global = global,
+            count = selected.size,
+            onClose = { bulkPermissionsOpen = false },
+            onSave = { perms ->
+                val updates: MutableMap<String, Any?> = mutableMapOf()
+                selected.forEach { id -> updates["botActivityPermissions/$id"] = perms.toMap(id) }
+                FirebaseDatabase.getInstance().reference.updateChildren(updates)
+                    .addOnSuccessListener {
+                        bulkPermissionsOpen = false
+                        onMessage("Izin ${selected.size} akun diperbarui.")
+                    }
+                    .addOnFailureListener { onError(it.message ?: "Gagal memperbarui izin massal.") }
+            },
+        )
     }
 }
 
@@ -1008,10 +1036,37 @@ private fun GeminiKeyDialog(
     }
 }
 
+@Composable
+private fun BulkPermissionsDialog(
+    global: BotPermissions,
+    count: Int,
+    onClose: () -> Unit,
+    onSave: (BotPermissions) -> Unit,
+) {
+    var perms by remember { mutableStateOf(global) }
+    AdminFormDialog(
+        title = "Izin $count akun terpilih",
+        onClose = onClose,
+        onSave = { onSave(perms) },
+        saveText = "Simpan Izin",
+    ) {
+        Text("Izin per akun tidak dapat melebihi batas global.", color = PointaskMuted, fontSize = 9.sp)
+        botActivityKeys.forEach { (key, label) ->
+            val allowed = global.allowed(key)
+            BotPermissionCheck(
+                label = label,
+                description = if (allowed) botActivityDescription(key) else "Dibatasi oleh pengaturan global.",
+                checked = allowed && perms.allowed(key),
+                enabled = allowed,
+            ) { perms = perms.with(key, it) }
+        }
+    }
+}
+
 private fun bulkBotUpdate(
     ids: Set<String>,
     field: String,
-    value: String,
+    value: Any,
     onMessage: (String) -> Unit,
     onError: (String) -> Unit,
 ) {
