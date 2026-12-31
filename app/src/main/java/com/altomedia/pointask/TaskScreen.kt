@@ -333,23 +333,46 @@ private fun TaskStatsBar(points: Long, done: Int, onHistory: () -> Unit) {
                 )
             }
         }
-        Row(
-            Modifier.height(46.dp).widthIn(min = 92.dp).clip(RoundedCornerShape(15.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFFB566FF), Color(0xFF4A16C8))))
-                .border(1.dp, Color.White.copy(alpha = .34f), RoundedCornerShape(15.dp))
-                .clickable(onClick = onHistory).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        TaskHistoryButton(onHistory)
+    }
+}
+
+@Composable
+private fun TaskHistoryButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.height(52.dp).widthIn(min = 104.dp)
+            .shadow(
+                6.dp, shape,
+                spotColor = Color(0xFF4A16C8).copy(alpha = .55f),
+                ambientColor = Color(0xFF8B35F0).copy(alpha = .25f),
+            )
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(Color(0xFFA855F7), Color(0xFF4A16C8))))
+            .border(1.2.dp, Color.White.copy(alpha = .45f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            Modifier.size(24.dp).clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = .16f)),
+            contentAlignment = Alignment.Center,
         ) {
             Image(
-                painterResource(R.drawable.admin_ic_clock), null, Modifier.size(18.dp),
+                painterResource(R.drawable.admin_ic_clock), null, Modifier.size(17.dp),
                 colorFilter = ColorFilter.tint(Color.White),
             )
-            Column {
-                Text("Riwayat", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Tugas ›", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
-            }
         }
+        Column {
+            Text("Riwayat", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(
+                "Tugas", color = Color.White.copy(alpha = .92f), fontSize = 9.5.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+        }
+        Text("›", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
