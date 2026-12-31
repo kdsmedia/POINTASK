@@ -225,6 +225,7 @@ fun UserAjaibScreen() {
         )
 
         GeneratorCard(
+            global = global,
             onMessage = { message = it; error = "" },
             onError = { error = it; message = "" },
         )
@@ -422,7 +423,11 @@ private fun GeminiSettingsCard(
 }
 
 @Composable
-private fun GeneratorCard(onMessage: (String) -> Unit, onError: (String) -> Unit) {
+private fun GeneratorCard(
+    global: BotPermissions,
+    onMessage: (String) -> Unit,
+    onError: (String) -> Unit,
+) {
     var count by remember { mutableStateOf("5") }
     var vip by remember { mutableIntStateOf(1) }
     var generating by remember { mutableStateOf(false) }
@@ -475,7 +480,7 @@ private fun GeneratorCard(onMessage: (String) -> Unit, onError: (String) -> Unit
                 generating = true
                 step = 0
                 resultText = ""
-                callBotFunction("generateBotUsers", mapOf("count" to n, "vipLevel" to vip)) { result ->
+                generateBotUsersWithFallback(n, vip, global) { result ->
                     generating = false
                     step = steps.lastIndex
                     result.onSuccess { payload ->
