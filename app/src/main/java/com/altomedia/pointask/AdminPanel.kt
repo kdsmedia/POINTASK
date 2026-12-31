@@ -625,11 +625,11 @@ private fun buildAdminBundle(
                 ownerUid = owner.key.orEmpty(),
                 ownerName = names[owner.key] ?: owner.key.orEmpty(),
                 inviteeUid = entry.key.orEmpty(),
-                inviteeName = entry.text("name").ifBlank { names[entry.key] ?: entry.key.orEmpty() },
-                email = entry.text("email"),
-                status = entry.text("status"),
-                bonus = entry.number("bonus"),
-                joinedAt = entry.number("joinedAt"),
+                inviteeName = entry.adminText("name").ifBlank { names[entry.key] ?: entry.key.orEmpty() },
+                email = entry.adminText("email"),
+                status = entry.adminText("status"),
+                bonus = entry.adminNumber("bonus"),
+                joinedAt = entry.adminNumber("joinedAt"),
             )
         }
     }
@@ -643,7 +643,7 @@ private fun buildAdminBundle(
     val dailyUsers = mutableMapOf<String, Long>()
     val dailyTransactions = mutableMapOf<String, Long>()
     usersSnap.children.forEach { user ->
-        val created = user.number("createdAt")
+        val created = user.adminNumber("createdAt")
         if (created > 0) dailyUsers[Rewards.wibDate(created)] = (dailyUsers[Rewards.wibDate(created)] ?: 0L) + 1L
         taskClaims += user.child("rewards/taskClaims").childrenCount
         user.child("rewards/taskClaims").children.forEach { claim ->
@@ -651,12 +651,12 @@ private fun buildAdminBundle(
         }
         user.child("transactions").children.forEach { tx ->
             transactions++
-            val points = tx.number("points")
-            val at = tx.number("at")
+            val points = tx.adminNumber("points")
+            val at = tx.adminNumber("at")
             if (at > 0) dailyTransactions[Rewards.wibDate(at)] = (dailyTransactions[Rewards.wibDate(at)] ?: 0L) + 1L
             if (points >= 0) {
                 earned += points
-                if (tx.text("type") != "task" && tx.text("type") != "admin") bonus += points
+                if (tx.adminText("type") != "task" && tx.adminText("type") != "admin") bonus += points
             } else redeemed += -points
         }
     }
@@ -668,7 +668,7 @@ private fun buildAdminBundle(
         referrals = referrals,
         categories = categories,
         config = configSnap?.toAdminConfig() ?: AdminConfig(),
-        totals = AdminTotals(earned, redeemed, bonus, transactions, taskClaims, users.count { it.createdAt > 0 }),
+        totals = AdminTotals(earned, redeemed, bonus, transactions, taskClaims, users.count { it.createdAt > 0 }.toLong()),
         taskCounts = taskCounts,
         dailyUsers = dailyUsers,
         dailyTransactions = dailyTransactions,

@@ -124,93 +124,93 @@ data class AdminConfig(
     val promoBonus: Long = 250,
 )
 
-internal fun DataSnapshot.text(key: String): String = child(key).getValue(String::class.java).orEmpty()
-internal fun DataSnapshot.number(key: String): Long = (child(key).value as? Number)?.toLong() ?: 0L
-internal fun DataSnapshot.flag(key: String): Boolean = child(key).value == true
+internal fun DataSnapshot.adminText(key: String): String = child(key).getValue(String::class.java).orEmpty()
+internal fun DataSnapshot.adminNumber(key: String): Long = (child(key).value as? Number)?.toLong() ?: 0L
+internal fun DataSnapshot.adminFlag(key: String): Boolean = child(key).value == true
 
 internal fun DataSnapshot.toAdminUser(): AdminUser {
     val profile = child("profile")
     val rewards = child("rewards")
     return AdminUser(
         uid = key.orEmpty(),
-        name = profile.text("name").ifBlank { "Pengguna" },
-        email = profile.text("email"),
-        photo = profile.text("photo"),
-        whatsapp = profile.text("whatsapp"),
-        points = if (rewards.child("points").exists()) rewards.number("points") else number("points"),
-        status = text("adminStatus").ifBlank { "active" },
-        vip = text("vip").ifBlank { "vip0" },
-        createdAt = number("createdAt"),
-        lastLoginAt = number("lastLoginAt"),
-        tasksDone = child("stats").number("tasksDone"),
-        referrals = if (child("referralCount").exists()) number("referralCount") else child("referrals").childrenCount,
-        checkins = if (rewards.child("checkinCount").exists()) rewards.number("checkinCount") else child("checkins").childrenCount,
+        name = profile.adminText("name").ifBlank { "Pengguna" },
+        email = profile.adminText("email"),
+        photo = profile.adminText("photo"),
+        whatsapp = profile.adminText("whatsapp"),
+        points = if (rewards.child("points").exists()) rewards.adminNumber("points") else adminNumber("points"),
+        status = adminText("adminStatus").ifBlank { "active" },
+        vip = adminText("vip").ifBlank { "vip0" },
+        createdAt = adminNumber("createdAt"),
+        lastLoginAt = adminNumber("lastLoginAt"),
+        tasksDone = child("stats").adminNumber("tasksDone"),
+        referrals = if (child("referralCount").exists()) adminNumber("referralCount") else child("referrals").childrenCount,
+        checkins = if (rewards.child("checkinCount").exists()) rewards.adminNumber("checkinCount") else child("checkins").childrenCount,
         redeemed = child("redemptions").childrenCount,
     )
 }
 
 internal fun DataSnapshot.toAdminTask(): AdminTask = AdminTask(
     id = key.orEmpty(),
-    title = text("title"),
-    desc = text("desc"),
-    category = text("category"),
-    points = number("points"),
-    url = text("url"),
+    title = adminText("title"),
+    desc = adminText("desc"),
+    category = adminText("category"),
+    points = adminNumber("points"),
+    url = adminText("url"),
     durationSeconds = ((child("durationSeconds").value as? Number)?.toInt() ?: 0),
-    thumbnail = text("thumbnail"),
-    packageName = text("packageName"),
+    thumbnail = adminText("thumbnail"),
+    packageName = adminText("packageName"),
     durationDays = ((child("durationDays").value as? Number)?.toInt() ?: 0),
-    active = flag("active"),
-    icon = text("icon"),
-    terms = text("terms"),
-    verification = text("verification"),
-    startAt = number("startAt"),
-    endAt = number("endAt"),
-    limit = number("limit"),
-    order = number("order"),
-    createdAt = number("createdAt"),
+    active = adminFlag("active"),
+    icon = adminText("icon"),
+    terms = adminText("terms"),
+    verification = adminText("verification"),
+    startAt = adminNumber("startAt"),
+    endAt = adminNumber("endAt"),
+    limit = adminNumber("limit"),
+    order = adminNumber("order"),
+    createdAt = adminNumber("createdAt"),
 )
 
 internal fun DataSnapshot.toAdminLog(): AdminLog = AdminLog(
     id = key.orEmpty(),
-    action = text("action"),
-    detail = text("detail"),
-    target = text("target"),
-    admin = text("admin"),
-    at = number("at"),
+    action = adminText("action"),
+    detail = adminText("detail"),
+    target = adminText("target"),
+    admin = adminText("admin"),
+    at = adminNumber("at"),
 )
 
 internal fun DataSnapshot.toAdminRedemption(): AdminRedemption = AdminRedemption(
     id = key.orEmpty(),
-    uid = text("uid"),
-    name = text("name"),
-    points = number("points"),
-    value = text("value"),
-    method = text("method"),
-    destination = text("destination"),
-    status = text("status").ifBlank { "pending" },
-    at = number("at"),
+    uid = adminText("uid"),
+    name = adminText("name"),
+    points = adminNumber("points"),
+    value = adminText("value"),
+    method = adminText("method"),
+    destination = adminText("destination"),
+    status = adminText("status").ifBlank { "pending" },
+    at = adminNumber("at"),
 )
 
 internal fun DataSnapshot.toAdminCategory(): AdminCategory = AdminCategory(
     id = key.orEmpty(),
-    name = text("name"),
-    active = flag("active"),
-    order = number("order"),
+    name = adminText("name"),
+    active = adminFlag("active"),
+    order = adminNumber("order"),
 )
 
 internal fun DataSnapshot.toAdminConfig(): AdminConfig = AdminConfig(
-    pointValue = number("pointValue").takeIf { it > 0 } ?: 10000,
-    checkinBonus = number("checkinBonus").takeIf { it > 0 } ?: 50,
-    referralBonus = number("referralBonus").takeIf { it > 0 } ?: 500,
-    maxReferral = number("maxReferral").takeIf { it > 0 } ?: 50,
-    vipMultiplier = text("vipMultiplier").ifBlank { "1.0" },
-    maintenance = flag("maintenance"),
-    announcement = text("announcement"),
-    minRedeem = number("minRedeem").takeIf { it > 0 } ?: 10000,
-    eventBonus = number("eventBonus").takeIf { it > 0 } ?: 1000,
-    vipBonus = number("vipBonus").takeIf { it > 0 } ?: 500,
-    promoBonus = number("promoBonus").takeIf { it > 0 } ?: 250,
+    pointValue = adminNumber("pointValue").takeIf { it > 0 } ?: 10000,
+    checkinBonus = adminNumber("checkinBonus").takeIf { it > 0 } ?: 50,
+    referralBonus = adminNumber("referralBonus").takeIf { it > 0 } ?: 500,
+    maxReferral = adminNumber("maxReferral").takeIf { it > 0 } ?: 50,
+    vipMultiplier = adminText("vipMultiplier").ifBlank { "1.0" },
+    maintenance = adminFlag("maintenance"),
+    announcement = adminText("announcement"),
+    minRedeem = adminNumber("minRedeem").takeIf { it > 0 } ?: 10000,
+    eventBonus = adminNumber("eventBonus").takeIf { it > 0 } ?: 1000,
+    vipBonus = adminNumber("vipBonus").takeIf { it > 0 } ?: 500,
+    promoBonus = adminNumber("promoBonus").takeIf { it > 0 } ?: 250,
 )
 
 sealed interface AdminResult {

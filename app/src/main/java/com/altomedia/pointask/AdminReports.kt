@@ -157,7 +157,7 @@ private fun exportCsv(context: Context, bundle: AdminBundle, extension: String) 
     val file = File(context.cacheDir, "laporan-pointask-${System.currentTimeMillis()}.$extension")
     runCatching {
         file.writeText(content)
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = if (extension == "csv") "text/csv" else "application/vnd.ms-excel"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -185,7 +185,7 @@ private fun exportPdf(context: Context, bundle: AdminBundle) {
         val file = File(context.cacheDir, "laporan-pointask-${System.currentTimeMillis()}.pdf")
         file.outputStream().use { document.writeTo(it) }
         document.close()
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
