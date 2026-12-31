@@ -18,6 +18,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 private const val DAY_MS = 24L * 60L * 60L * 1000L
+private const val INSTALL_GRACE_MS = 10L * 60L * 1000L
 
 sealed interface AppInstallCheck {
     data object None : AppInstallCheck
@@ -145,9 +146,10 @@ class AppInstallCheckWorker(
             val days = (child.child("durationDays").value as? Number)?.toInt() ?: continue
             val due = startedAt + days * DAY_MS
             val installed = AppInstallStore.isInstalledAfter(applicationContext, packageName, startedAt)
+            val now = System.currentTimeMillis()
             val status = when {
-                !installed -> "failed"
-                System.currentTimeMillis() >= due -> "eligible"
+                !installed && now - startedAt > INSTALL_GRACE_MS -> "failed"
+                installed && now >= due -> "eligible"
                 else -> null
             } ?: continue
             child.ref.child("status").setValue(status)

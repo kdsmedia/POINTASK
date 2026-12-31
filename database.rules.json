@@ -290,6 +290,7 @@
           },
           "appInstalls": {
             "$taskId": {
+              ".write": "auth != null && auth.uid === $uid && (!data.exists() ? (newData.child('status').val() === 'pending' && newData.child('taskId').val() === $taskId && newData.child('startedAt').val() >= now - 120000 && newData.child('startedAt').val() <= now + 60000 && newData.child('durationDays').val() === root.child('tasks').child($taskId).child('durationDays').val() && newData.child('packageName').val() === root.child('tasks').child($taskId).child('packageName').val()) : (data.child('status').val() === 'pending' && (newData.child('status').val() === 'failed' || (newData.child('status').val() === 'eligible' && now >= data.child('startedAt').val() + data.child('durationDays').val() * 86400000))) || (data.child('status').val() === 'eligible' && (newData.child('status').val() === 'failed' || newData.child('status').val() === 'claimed') && now >= data.child('startedAt').val() + data.child('durationDays').val() * 86400000))",
               ".validate": "$taskId.matches(/^[A-Za-z0-9_-]+$/) && newData.hasChildren(['taskId','packageName','startedAt','durationDays','status','at'])",
               "taskId": {
                 ".validate": "newData.val() === $taskId"
