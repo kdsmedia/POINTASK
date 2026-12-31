@@ -366,7 +366,7 @@
         },
         "referralCount": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50 && newData.val() === root.child('referrals').child($uid).numChildren()"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50"
         },
         "spin": {
           ".read": "auth != null && auth.uid === $uid",
@@ -446,7 +446,7 @@
         "$inviteeUid": {
           ".read": "auth != null && (auth.uid === $ownerUid || auth.uid === $inviteeUid)",
           ".write": "auth != null && ((auth.uid === $inviteeUid && !data.exists() && newData.exists()) || (auth.uid === $ownerUid && newData.exists()))",
-          ".validate": "newData.hasChildren(['ownerUid','inviteeUid','code','name','email','status','bonus','joinedAt']) && $ownerUid === root.child('referralClaims').child($inviteeUid).child('ownerUid').val() && newData.child('code').val() === root.child('referralClaims').child($inviteeUid).child('code').val() && newData.parent().numChildren() <= 50 && (!data.exists() ? ($inviteeUid === auth.uid && (!root.child('referralCounts').child($ownerUid).exists() || root.child('referralCounts').child($ownerUid).val() < 50) && newData.child('status').val() === 'pending' && newData.child('bonus').val() === 0) : (root.child('users').child($ownerUid).child('rewards').child('referralPaid').child($inviteeUid).val() === true && newData.child('status').val() === 'success' && newData.child('bonus').val() === 500 && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('inviteeUid').val() === data.child('inviteeUid').val() && newData.child('code').val() === data.child('code').val() && newData.child('name').val() === data.child('name').val() && newData.child('email').val() === data.child('email').val() && newData.child('joinedAt').val() === data.child('joinedAt').val()))",
+          ".validate": "newData.hasChildren(['ownerUid','inviteeUid','code','name','email','status','bonus','joinedAt']) && $ownerUid === root.child('referralClaims').child($inviteeUid).child('ownerUid').val() && newData.child('code').val() === root.child('referralClaims').child($inviteeUid).child('code').val() && (!data.exists() ? ($inviteeUid === auth.uid && (!root.child('referralCounts').child($ownerUid).exists() || root.child('referralCounts').child($ownerUid).val() < 50) && newData.child('status').val() === 'pending' && newData.child('bonus').val() === 0) : (root.child('users').child($ownerUid).child('rewards').child('referralPaid').child($inviteeUid).val() === true && newData.child('status').val() === 'success' && newData.child('bonus').val() === 500 && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('inviteeUid').val() === data.child('inviteeUid').val() && newData.child('code').val() === data.child('code').val() && newData.child('name').val() === data.child('name').val() && newData.child('email').val() === data.child('email').val() && newData.child('joinedAt').val() === data.child('joinedAt').val()))",
           "ownerUid": {
             ".validate": "newData.val() === $ownerUid"
           },
@@ -484,7 +484,7 @@
       "$uid": {
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50 && newData.val() === root.child('referrals').child($uid).numChildren()"
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50"
       }
     }
   }
