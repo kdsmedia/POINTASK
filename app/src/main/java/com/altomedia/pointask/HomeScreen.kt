@@ -100,6 +100,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
         }
     }
     Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
+        WithdrawalTicker()
         if (config.announcement.isNotBlank()) {
             WhiteCard {
                 Bold("📢 Pengumuman", 14)
@@ -118,8 +119,8 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                     Image(painterResource(when (task.category) {
                         "video" -> R.drawable.task_video
                         "survey" -> R.drawable.task_survey
-                        "game" -> R.drawable.task_game
-                        "share" -> R.drawable.task_share
+                        "game", "app" -> R.drawable.task_game
+                        "share", "referral", "social" -> R.drawable.task_share
                         else -> R.drawable.task_event
                     }), null, Modifier.size(44.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {

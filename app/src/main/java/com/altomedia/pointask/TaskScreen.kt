@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.google.firebase.database.*
 import kotlinx.coroutines.delay
 
@@ -523,19 +522,18 @@ private fun TaskThumb(task: Task, size: androidx.compose.ui.unit.Dp) {
     val icon = when (task.category) {
         "video" -> R.drawable.task_video
         "survey" -> R.drawable.task_survey
-        "game" -> R.drawable.task_game
-        "share" -> R.drawable.task_share
+        "game", "app" -> R.drawable.task_game
+        "share", "referral", "social" -> R.drawable.task_share
         else -> R.drawable.task_event
     }
     val colors = when (task.category) {
         "video" -> listOf(Color(0xFFFF7A8A), Color(0xFFD91F3D))
         "survey" -> listOf(Color(0xFF6FC7FF), Color(0xFF1667D8))
-        "game" -> listOf(Color(0xFF67E8FF), Color(0xFF1667D8))
-        "share" -> listOf(Color(0xFF5CC8FF), Color(0xFF0B5BE8))
+        "game", "app" -> listOf(Color(0xFF67E8FF), Color(0xFF1667D8))
+        "share", "referral", "social" -> listOf(Color(0xFF5CC8FF), Color(0xFF0B5BE8))
         else -> listOf(Color(0xFFFFB86B), Color(0xFFD91F8A))
     }
     val shape = RoundedCornerShape(14.dp)
-    val thumbnail = if (task.category == "video") null else task.thumbnail.takeIf { it.isNotBlank() }
     Box(
         Modifier.size(size)
             .shadow(5.dp, shape, spotColor = colors.last().copy(alpha = .45f))
@@ -544,16 +542,7 @@ private fun TaskThumb(task: Task, size: androidx.compose.ui.unit.Dp) {
             .border(1.5.dp, Color.White.copy(alpha = .78f), shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (thumbnail != null) {
-            AsyncImage(
-                model = thumbnail,
-                contentDescription = task.title,
-                modifier = Modifier.fillMaxSize().clip(shape),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Image(painterResource(icon), null, Modifier.size(size * .80f), contentScale = ContentScale.Fit)
-        }
+        Image(painterResource(icon), null, Modifier.size(size * .80f), contentScale = ContentScale.Fit)
     }
 }
 

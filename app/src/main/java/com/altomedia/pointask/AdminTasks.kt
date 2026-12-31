@@ -23,11 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 private val defaultCategories = listOf("video", "survey", "game", "app", "website", "social", "referral", "event", "custom")
 
@@ -259,20 +254,11 @@ private fun AdminTaskCard(
                 .background(Brush.verticalGradient(listOf(Color(0xFF1C92FF), Color(0xFF0A4FE3)))),
             contentAlignment = Alignment.Center,
         ) {
-            if (task.thumbnail.isNotBlank()) {
-                AsyncImage(
-                    model = task.thumbnail,
-                    contentDescription = task.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                )
-            } else {
-                Image(
-                    painterResource(taskImage(task.category)), null,
-                    Modifier.size(46.dp),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                )
-            }
+            Image(
+                painterResource(taskImage(task.category)), null,
+                Modifier.size(46.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
         }
         Column(Modifier.weight(1f).padding(horizontal = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(task.title.ifBlank { "Task tanpa nama" }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -442,20 +428,12 @@ private fun AdminTaskFormDialog(
     var category by remember { mutableStateOf(task.category.ifBlank { "video" }) }
     var points by remember { mutableStateOf(task.points.takeIf { it > 0 }?.toString().orEmpty()) }
     var url by remember { mutableStateOf(task.url) }
-    var thumbnail by remember { mutableStateOf(task.thumbnail) }
-    var icon by remember { mutableStateOf(task.icon) }
     var durationSeconds by remember { mutableStateOf(task.durationSeconds.takeIf { it > 0 }?.toString().orEmpty()) }
     var durationMinutes by remember {
         mutableStateOf(task.durationSeconds.takeIf { it > 0 }?.let { ((it + 59) / 60).coerceAtLeast(1) } ?: 1)
     }
     var packageName by remember { mutableStateOf(task.packageName) }
     var durationDays by remember { mutableStateOf(task.durationDays.takeIf { it > 0 }?.toString().orEmpty()) }
-    var terms by remember { mutableStateOf(task.terms) }
-    var verification by remember { mutableStateOf(task.verification) }
-    var startAt by remember { mutableStateOf(if (task.startAt > 0) adminDate(task.startAt) else "") }
-    var endAt by remember { mutableStateOf(if (task.endAt > 0) adminDate(task.endAt) else "") }
-    var limit by remember { mutableStateOf(task.limit.takeIf { it > 0 }?.toString().orEmpty()) }
-    var order by remember { mutableStateOf(task.order.toString()) }
     var active by remember { mutableStateOf(task.active) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -487,19 +465,22 @@ private fun AdminTaskFormDialog(
                         desc = desc,
                         category = category,
                         points = reward,
-                        url = if (isVideo) url.trim() else url,
-                        thumbnail = if (isVideo) "" else thumbnail,
-                        icon = if (isVideo) "" else icon,
-                        durationSeconds = if (isVideo) videoMinutes * 60
-                        else durationSeconds.toIntOrNull()?.coerceIn(0, 7200) ?: 0,
-                        packageName = if (isVideo) "" else packageName,
-                        durationDays = if (isVideo) 0 else durationDays.toIntOrNull()?.coerceIn(1, 365) ?: 0,
-                        terms = if (isVideo) "" else terms,
-                        verification = if (isVideo) "" else verification,
-                        startAt = if (isVideo) 0L else parseAdminDate(startAt),
-                        endAt = if (isVideo) 0L else parseAdminDate(endAt),
-                        limit = if (isVideo) 0 else limit.toLongOrNull() ?: 0,
-                        order = order.toLongOrNull() ?: 0,
+                        url = if (category == "share" || category == "app") task.url else url.trim(),
+                        thumbnail = "",
+                        icon = "",
+                        durationSeconds = when {
+                            isVideo -> videoMinutes * 60
+                            category == "share" || category == "app" -> task.durationSeconds
+                            else -> durationSeconds.toIntOrNull()?.coerceIn(0, 7200) ?: 0
+                        },
+                        packageName = if (category == "app") packageName else "",
+                        durationDays = if (category == "app") durationDays.toIntOrNull()?.coerceIn(1, 365) ?: 0 else 0,
+                        terms = if (isVideo) "" else task.terms,
+                        verification = if (isVideo) "" else task.verification,
+                        startAt = if (isVideo) 0L else task.startAt,
+                        endAt = if (isVideo) 0L else task.endAt,
+                        limit = if (isVideo) 0 else task.limit,
+                        order = task.order,
                         active = active,
                     )
                     AdminStore.saveTask(item) { result ->
@@ -536,20 +517,14 @@ private fun AdminTaskFormDialog(
             AdminField("Nama task", title, { title = it })
             AdminField("Deskripsi", desc, { desc = it }, singleLine = false)
             AdminField("Hadiah poin", points, { points = it.filter(Char::isDigit) })
-            AdminField("Link tujuan / URL", url, { url = it })
-            AdminField("URL thumbnail / gambar", thumbnail, { thumbnail = it })
-            AdminField("URL ikon (opsional)", icon, { icon = it })
-            AdminField("Durasi pengerjaan (detik)", durationSeconds, { durationSeconds = it.filter(Char::isDigit) })
+            if (category != "share" && category != "app") {
+                AdminField("Link tujuan / URL", url, { url = it })
+                AdminField("Durasi pengerjaan (detik)", durationSeconds, { durationSeconds = it.filter(Char::isDigit) })
+            }
             if (category == "app") {
                 AdminField("Package name aplikasi", packageName, { packageName = it })
                 AdminField("Durasi install (hari)", durationDays, { durationDays = it.filter(Char::isDigit) })
             }
-            AdminField("Ketentuan pengerjaan", terms, { terms = it }, singleLine = false)
-            AdminField("Metode verifikasi", verification, { verification = it })
-            AdminField("Jadwal mulai (dd MMM HH:mm, opsional)", startAt, { startAt = it })
-            AdminField("Jadwal berakhir (dd MMM HH:mm, opsional)", endAt, { endAt = it })
-            AdminField("Batas penyelesaian / kuota", limit, { limit = it.filter(Char::isDigit) })
-            AdminField("Urutan tampil", order, { order = it.filter(Char::isDigit) })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Status aktif", Modifier.weight(1f), color = Ink.copy(alpha = .78f), fontSize = 9.sp)
@@ -558,17 +533,6 @@ private fun AdminTaskFormDialog(
     }
 }
 
-private fun parseAdminDate(value: String): Long {
-    if (value.isBlank()) return 0L
-    return runCatching {
-        val parsed = SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).apply { isLenient = true }.parse(value) ?: return@runCatching 0L
-        val calendar = Calendar.getInstance().apply {
-            time = parsed
-            set(Calendar.YEAR, Calendar.getInstance().get(Calendar.YEAR))
-        }
-        calendar.timeInMillis
-    }.getOrDefault(0L)
-}
 
 @Composable
 private fun AdminCategoryDialog(categories: List<AdminCategory>, onClose: () -> Unit, onMessage: (String) -> Unit) {
