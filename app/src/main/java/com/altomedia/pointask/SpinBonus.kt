@@ -4,6 +4,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,13 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,7 +59,7 @@ internal fun spinTarget(current: Float, index: Int): Float {
     val desired = (360f - safeIndex * 45f) % 360f
     var delta = desired - normalized
     if (delta < 0f) delta += 360f
-    return current + 360f * 6 + delta
+    return current + 360f * 7 + delta
 }
 
 @Composable
@@ -128,25 +127,45 @@ fun SpinBonusBlock() {
         spinning = true
         outcome = null
         message = ""
+        val startAngle = rotation.value
+        // Tarik tuas segera agar sentuhan terasa responsif selama menunggu server.
+        scope.launch {
+            rotation.animateTo(
+                targetValue = startAngle - 7f,
+                animationSpec = tween(
+                    durationMillis = 160,
+                    easing = CubicBezierEasing(0.25f, 0f, 0.1f, 1f),
+                ),
+            )
+        }
         SpinStore.spin { result ->
             when (result) {
                 is SpinResult.Success -> scope.launch {
                     try {
-                        // Sedikit tarikan balik memberi kesan roda benar-benar dilepas.
+                        // Tarik sedikit lagi, lalu lepas roda dengan putaran panjang.
                         rotation.animateTo(
-                            targetValue = rotation.value - 7f,
+                            targetValue = rotation.value - 8f,
                             animationSpec = tween(
                                 durationMillis = 180,
-                                easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f),
+                                easing = CubicBezierEasing(0.25f, 0f, 0.1f, 1f),
                             ),
                         )
                         val target = spinTarget(rotation.value, result.outcome.index)
                         rotation.animateTo(
                             targetValue = target,
                             animationSpec = tween(
-                                durationMillis = 5200,
-                                easing = CubicBezierEasing(0.16f, 0f, 0.06f, 1f),
+                                durationMillis = 6200,
+                                easing = CubicBezierEasing(0.12f, 0f, 0.08f, 1f),
                             ),
+                        )
+                        // Getaran kecil saat berhenti agar tidak terasa seperti animasi kaku.
+                        rotation.animateTo(
+                            targetValue = target + 2f,
+                            animationSpec = tween(90, easing = LinearOutSlowInEasing),
+                        )
+                        rotation.animateTo(
+                            targetValue = target,
+                            animationSpec = tween(140, easing = FastOutSlowInEasing),
                         )
                     } finally {
                         spinning = false
@@ -157,16 +176,25 @@ fun SpinBonusBlock() {
 
                 SpinResult.NoChance -> {
                     spinning = false
+                    scope.launch {
+                        rotation.animateTo(startAngle, tween(180, easing = FastOutSlowInEasing))
+                    }
                     message = "Kesempatan habis. Tonton video untuk +1."
                 }
 
                 SpinResult.AlreadySpun -> {
                     spinning = false
+                    scope.launch {
+                        rotation.animateTo(startAngle, tween(180, easing = FastOutSlowInEasing))
+                    }
                     message = "Spin tidak dapat diproses. Coba lagi."
                 }
 
                 is SpinResult.Error -> {
                     spinning = false
+                    scope.launch {
+                        rotation.animateTo(startAngle, tween(180, easing = FastOutSlowInEasing))
+                    }
                     message = result.message
                 }
             }
@@ -266,28 +294,18 @@ private fun SpinWheel(
     onSpin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val wheelImage = ImageBitmap.imageResource(R.drawable.spin_wheel)
+    val rotor = ImageBitmap.imageResource(R.drawable.spin_rotor)
+    val staticLayer = ImageBitmap.imageResource(R.drawable.spin_static)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val side = size.minDimension
             val center = Offset(size.width / 2f, size.height / 2f)
-            val srcSize = IntSize(wheelImage.width, wheelImage.height)
+            val srcSize = IntSize(rotor.width, rotor.height)
             val dstSize = IntSize(size.width.toInt(), size.height.toInt())
 
-            fun circlePath(radius: Float) = Path().apply {
-                addOval(
-                    Rect(
-                        left = center.x - radius,
-                        top = center.y - radius,
-                        right = center.x + radius,
-                        bottom = center.y + radius,
-                    ),
-                )
-            }
-
-            clipPath(circlePath(side * 0.455f)) {
+            // Seluruh roda berputar; jarum dan tombol tengah digambar statis di atasnya.
+            rotate(degrees = rotation, pivot = center) {
                 drawImage(
-                    image = wheelImage,
+                    image = rotor,
                     srcOffset = IntOffset.Zero,
                     srcSize = srcSize,
                     dstOffset = IntOffset.Zero,
@@ -295,28 +313,14 @@ private fun SpinWheel(
                     filterQuality = FilterQuality.High,
                 )
             }
-            clipPath(circlePath(side * 0.385f)) {
-                rotate(degrees = rotation, pivot = center) {
-                    drawImage(
-                        image = wheelImage,
-                        srcOffset = IntOffset.Zero,
-                        srcSize = srcSize,
-                        dstOffset = IntOffset.Zero,
-                        dstSize = dstSize,
-                        filterQuality = FilterQuality.High,
-                    )
-                }
-            }
-            clipPath(circlePath(side * 0.108f)) {
-                drawImage(
-                    image = wheelImage,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = srcSize,
-                    dstOffset = IntOffset.Zero,
-                    dstSize = dstSize,
-                    filterQuality = FilterQuality.High,
-                )
-            }
+            drawImage(
+                image = staticLayer,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(staticLayer.width, staticLayer.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = dstSize,
+                filterQuality = FilterQuality.High,
+            )
         }
         Box(
             Modifier.fillMaxSize(0.23f)

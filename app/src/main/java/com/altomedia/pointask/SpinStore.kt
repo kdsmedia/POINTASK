@@ -56,7 +56,9 @@ sealed interface GrantResult {
 }
 
 object SpinStore {
-    private val validPrizes = setOf(0L, 10L, 20L, 30L, 40L, 50L)
+    /** Urutan hadiah mengikuti sektor roda searah jarum jam dari posisi jarum. */
+    internal val sectorPrizes = longArrayOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L)
+    private val validPrizes = sectorPrizes.toSet()
 
     fun spin(onResult: (SpinResult) -> Unit) {
         if (FirebaseAuth.getInstance().currentUser == null) {
@@ -74,7 +76,7 @@ object SpinStore {
                 val date = data?.get("date") as? String
                 val at = (data?.get("at") as? Number)?.toLong() ?: 0L
                 val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
-                if (index !in 0..7 || prize !in validPrizes || points < 0 || date.isNullOrBlank()) {
+                if (index !in sectorPrizes.indices || prize !in validPrizes || prize != sectorPrizes[index] || points < 0 || date.isNullOrBlank()) {
                     onResult(SpinResult.Error("Hasil spin tidak valid. Coba lagi."))
                 } else {
                     onResult(SpinResult.Success(SpinOutcome(index, prize, points, date, at, chances)))

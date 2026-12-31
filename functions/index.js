@@ -9,12 +9,12 @@ const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 // Urutan mengikuti posisi sektor pada gambar roda, mulai dari sektor paling atas lalu searah jarum jam.
 const PRIZES = [
   { index: 0, prize: 10, tier: "small" },
-  { index: 1, prize: 20, tier: "small" },
-  { index: 2, prize: 30, tier: "big" },
-  { index: 3, prize: 0, tier: "small" },
-  { index: 4, prize: 40, tier: "big" },
-  { index: 5, prize: 50, tier: "big" },
-  { index: 6, prize: 0, tier: "small" },
+  { index: 1, prize: 0, tier: "small" },
+  { index: 2, prize: 20, tier: "small" },
+  { index: 3, prize: 30, tier: "big" },
+  { index: 4, prize: 0, tier: "small" },
+  { index: 5, prize: 40, tier: "big" },
+  { index: 6, prize: 50, tier: "big" },
   { index: 7, prize: 0, tier: "small" },
 ];
 const SMALL = PRIZES.filter((p) => p.tier === "small");

@@ -51,4 +51,8 @@ class RewardsTest {
         assertEquals(true, spinTarget(1_000f, 3) > 1_000f)
         assertEquals(225f, spinTarget(1_000f, 3) % 360f, 0.001f)
     }
+
+    @Test fun urutanHadiahRodaSesuaiGambar() {
+        assertEquals(listOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L), SpinStore.sectorPrizes.toList())
+    }
 }

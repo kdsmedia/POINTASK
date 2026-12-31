@@ -1,7 +1,5 @@
-• Bonus Events Weekly Airdrop aktif dengan 3 kategori
-• Biaya partisipasi dipotong dari saldo poin utama
-• Pemenang mingguan, daftar peserta, dan riwayat undian
-• Tiga kartu Airdrop ditampilkan dalam satu baris
-• Banner AdMob di halaman Weekly Airdrop
-• Tampilan Bonus Referral dibuat lebih modern dan 3D
-• Lucky Box dan hadiah poin tetap aktif
+• Roda spin kini berputar penuh dengan jarum dan tombol tengah tetap di tempat
+• Animasi tarikan, putaran cepat, dan getaran berhenti dibuat lebih natural
+• Hadiah roda diselaraskan dengan urutan sektor pada gambar
+• Aturan Firebase diperketat untuk reward, leaderboard, dan referral
+• Fitur lama tetap dipertahankan
