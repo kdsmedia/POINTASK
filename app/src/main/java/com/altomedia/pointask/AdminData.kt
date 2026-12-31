@@ -339,7 +339,16 @@ object AdminStore {
         }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui profil.")) }
     }
 
-    fun changePoints(uid: String, delta: Long, reason: String, onResult: (AdminResult) -> Unit) {
+    fun changePoints(uid: String, delta: Long, reason: String, onResult: (AdminResult) -> Unit) =
+        changePoints(uid, delta, reason, true, onResult)
+
+    fun changePoints(
+        uid: String,
+        delta: Long,
+        reason: String,
+        logTransaction: Boolean,
+        onResult: (AdminResult) -> Unit,
+    ) {
         if (delta == 0L) {
             onResult(AdminResult.Error("Nominal perubahan tidak boleh 0."))
             return
@@ -360,26 +369,28 @@ object AdminStore {
                     onResult(AdminResult.Error(error?.message ?: "Perubahan saldo gagal."))
                     return
                 }
-                val key = "admin-${System.currentTimeMillis()}"
-                db.getReference("users/$uid/transactions/$key").setValue(
-                    mapOf(
-                        "type" to "admin",
-                        "points" to (after - before),
-                        "before" to before,
-                        "after" to after,
-                        "reason" to reason.ifBlank { "Penyesuaian admin" },
-                        "admin" to adminEmail,
-                        "at" to ServerValue.TIMESTAMP,
-                    ),
-                )
+                if (logTransaction) {
+                    val key = "admin-${System.currentTimeMillis()}"
+                    db.getReference("users/$uid/transactions/$key").setValue(
+                        mapOf(
+                            "type" to "admin",
+                            "points" to (after - before),
+                            "before" to before,
+                            "after" to after,
+                            "reason" to reason.ifBlank { "Koreksi saldo" },
+                            "admin" to adminEmail,
+                            "at" to ServerValue.TIMESTAMP,
+                        ),
+                    )
+                }
                 val actualDelta = after - before
                 UserNotificationStore.push(
                     uid,
                     "Saldo poin diperbarui",
-                    "${if (actualDelta >= 0) "+" else ""}${Rewards.formatPoints(actualDelta)} poin · ${reason.ifBlank { "Penyesuaian admin" }}",
+                    "${if (actualDelta >= 0) "+" else ""}${Rewards.formatPoints(actualDelta)} poin · ${reason.ifBlank { "Koreksi saldo" }}",
                     sender = adminEmail,
                 )
-                log("Ubah saldo", "$actualDelta poin · ${reason.ifBlank { "Penyesuaian admin" }}", uid)
+                log("Ubah saldo", "$actualDelta poin · ${reason.ifBlank { "Koreksi saldo" }}", uid)
                 onResult(AdminResult.Success("Saldo diperbarui: ${Rewards.formatPoints(after)} poin."))
             }
         })
@@ -590,7 +601,32 @@ object AdminStore {
             return
         }
         fun applyStatus() {
-            db.getReference("redemptions/${redemption.id}/status").setValue(status)
+            val title = when (status) {
+                "pending" -> "PENGAJUAN PENARIKAN: PENDING"
+                "approved", "processing" -> "PENGAJUAN PENARIKAN: PROSES"
+                "rejected" -> "PENGAJUAN PENARIKAN: REJECT"
+                "done" -> "PENGAJUAN PENARIKAN: SELESAI"
+                else -> "PENGAJUAN PENARIKAN: ${status.uppercase()}"
+            }
+            val reason = when (status) {
+                "pending" -> "Menunggu persetujuan admin"
+                "approved" -> "Poin dipotong, penukaran sedang diproses"
+                "processing" -> "Penukaran sedang diproses"
+                "rejected" -> "Penukaran ditolak, poin dikembalikan"
+                "done" -> "Penukaran selesai"
+                else -> status
+            }
+            val historyPoints = when (status) {
+                "approved", "processing", "done" -> -redemption.points
+                else -> 0L
+            }
+            val updates = mapOf(
+                "redemptions/${redemption.id}/status" to status,
+                "users/${redemption.uid}/transactions/redeem-${redemption.id}/title" to title,
+                "users/${redemption.uid}/transactions/redeem-${redemption.id}/reason" to reason,
+                "users/${redemption.uid}/transactions/redeem-${redemption.id}/points" to historyPoints,
+            )
+            db.reference.updateChildren(updates)
                 .addOnSuccessListener {
                     UserNotificationStore.push(
                         redemption.uid,
@@ -612,7 +648,7 @@ object AdminStore {
                         if (balance < redemption.points) {
                             onResult(AdminResult.Error("Saldo pengguna tidak cukup untuk penukaran ini."))
                         } else {
-                            changePoints(redemption.uid, -redemption.points, "Penukaran poin #${redemption.id}") { result ->
+                            changePoints(redemption.uid, -redemption.points, "Penukaran poin #${redemption.id}", false) { result ->
                                 if (result is AdminResult.Success) applyStatus() else onResult(result)
                             }
                         }
@@ -620,7 +656,7 @@ object AdminStore {
                     .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memeriksa saldo.")) }
             }
             status == "rejected" && alreadyDeducted && redemption.points > 0 ->
-                changePoints(redemption.uid, redemption.points, "Pengembalian poin penukaran #${redemption.id}") { result ->
+                changePoints(redemption.uid, redemption.points, "Pengembalian poin penukaran #${redemption.id}", false) { result ->
                     if (result is AdminResult.Success) applyStatus() else onResult(result)
                 }
             status == "approved" && redemption.points <= 0 ->

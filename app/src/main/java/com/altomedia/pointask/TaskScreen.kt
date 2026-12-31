@@ -714,7 +714,7 @@ private fun TaskHistoryDialog(rows: List<PointTransaction>, onClose: () -> Unit)
                         Image(painterResource(R.drawable.task_event), null, Modifier.size(26.dp))
                         Column(Modifier.weight(1f).padding(horizontal = 7.dp)) {
                             Text(
-                                row.label.ifBlank { pointTransactionTitle(row.type) },
+                                pointHistoryText(row.label.ifBlank { pointTransactionTitle(row.type) }),
                                 color = Ink, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )

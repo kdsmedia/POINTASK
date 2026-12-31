@@ -280,6 +280,8 @@ fun UserAjaibScreen() {
             onToggleSelected = { id ->
                 selected = if (id in selected) selected - id else selected + id
             },
+            onSelectAll = { ids -> selected = ids },
+            onClearSelection = { selected = emptySet() },
             onDetail = { detailBot = it },
             onRun = { runBot = it },
             onDelete = { deleteBot = it },
@@ -594,6 +596,8 @@ private fun BotListCard(
     selected: Set<String>,
     onToggleSelectMode: () -> Unit,
     onToggleSelected: (String) -> Unit,
+    onSelectAll: (Set<String>) -> Unit,
+    onClearSelection: () -> Unit,
     onDetail: (BotUser) -> Unit,
     onRun: (BotUser) -> Unit,
     onDelete: (BotUser) -> Unit,
@@ -650,6 +654,20 @@ private fun BotListCard(
                     },
                     filter == key,
                 ) { filter = key; visible = 20 }
+            }
+        }
+        if (selectMode) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                val allFilteredSelected = filtered.isNotEmpty() && filtered.all { it.id in selected }
+                AdminOutlineButton(if (allFilteredSelected) "Batal semua" else "Pilih semua") {
+                    if (allFilteredSelected) onClearSelection()
+                    else onSelectAll(filtered.map { it.id }.toSet())
+                }
+                Text(
+                    "${selected.size} dipilih",
+                    color = PointaskMuted, fontSize = 8.5.sp,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
             }
         }
         if (selectMode && selected.isNotEmpty()) {

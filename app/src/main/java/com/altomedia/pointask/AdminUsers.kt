@@ -782,7 +782,7 @@ private fun AdminPointDialog(user: AdminUser, onClose: () -> Unit, onDone: (Stri
                     "atur" -> value - user.points
                     else -> value
                 }
-                AdminStore.changePoints(user.uid, delta, reason.ifBlank { "Penyesuaian admin" }) { result ->
+                AdminStore.changePoints(user.uid, delta, reason.ifBlank { "Koreksi saldo" }) { result ->
                     saving = false
                     when (result) {
                         is AdminResult.Success -> { onDone(result.message); onClose() }

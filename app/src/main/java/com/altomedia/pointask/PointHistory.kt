@@ -48,9 +48,12 @@ internal fun pointTransactionTitle(type: String): String = when (type) {
     "referral" -> "Bonus Referral"
     "task" -> "Bonus Task"
     "redeem", "payout" -> "Penukaran poin"
-    "admin" -> "Penyesuaian admin"
+    "admin" -> "Koreksi saldo"
     else -> "Bonus poin"
 }
+
+internal fun pointHistoryText(value: String): String =
+    value.replace("Penyesuaian admin", "Koreksi saldo", ignoreCase = true)
 
 internal fun pointTransactionIcon(type: String): String = when (type) {
     "checkin" -> "📅"

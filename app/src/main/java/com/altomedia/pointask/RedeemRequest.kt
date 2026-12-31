@@ -70,7 +70,7 @@ fun RedeemRequestDialog(
                                 mapOf(
                                     "type" to "redeem",
                                     "points" to 0L,
-                                    "title" to "Pengajuan penukaran",
+                                    "title" to "PENGAJUAN PENARIKAN: PENDING",
                                     "reason" to "Menunggu persetujuan admin",
                                     "at" to ServerValue.TIMESTAMP,
                                 ),

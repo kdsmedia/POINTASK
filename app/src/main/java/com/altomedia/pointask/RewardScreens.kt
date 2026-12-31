@@ -42,6 +42,7 @@ fun CheckInContent() {
     var today by remember { mutableStateOf(Rewards.today()) }
     var clockReady by remember { mutableStateOf(false) }
     var rewardPopup by remember { mutableStateOf<Rewards.ClaimResult.Success?>(null) }
+    val ad = rememberRewardedAd()
     val config = AppConfig.current
 
     LaunchedEffect(Unit) {
@@ -65,6 +66,25 @@ fun CheckInContent() {
     val nextDay = Rewards.claimableStreakDay(state.lastCheckin, state.streakDay, today)
     val nextPoints = Rewards.checkinPoints(nextDay)
     val broken = Rewards.streakBroken(state.lastCheckin, today)
+
+    fun claim() {
+        claiming = true
+        message = ""
+        Rewards.claimCheckIn { result ->
+            claiming = false
+            today = Rewards.today()
+            message = when (result) {
+                is Rewards.ClaimResult.Success -> buildString {
+                    append("Berhasil! +${Rewards.formatPoints(result.awarded)} poin (Hari ${result.day}). Total poin: ${Rewards.formatPoints(result.points)}.")
+                    result.warning?.let { append(" ").append(it) }
+                }
+                Rewards.ClaimResult.AlreadyCheckedIn -> "Anda sudah check-in hari ini. Streak berlanjut besok pukul 00.00 WIB."
+                Rewards.ClaimResult.WatchLimitReached -> "Batas klaim hari ini sudah tercapai."
+                is Rewards.ClaimResult.Error -> result.message
+            }
+            if (result is Rewards.ClaimResult.Success) rewardPopup = result
+        }
+    }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Art(R.drawable.art_calendar, 92.dp)
@@ -101,29 +121,31 @@ fun CheckInContent() {
                 !state.loaded -> "Memuat data..."
                 claiming -> "Memproses..."
                 checked -> "Sudah Check-in Hari Ini"
-                else -> "Check-in Hari $nextDay • +${Rewards.formatPoints(nextPoints)} poin"
+                ad.loading -> "Menyiapkan Iklan..."
+                ad.ready -> "Tonton Iklan & Check-in • +${Rewards.formatPoints(nextPoints)} poin"
+                else -> "Muat Iklan Check-in"
             },
-            enabled = state.loaded && clockReady && !checked && !claiming && config.checkinActive,
-            loading = claiming,
+            enabled = state.loaded && clockReady && !checked && !claiming && config.checkinActive && !ad.loading,
+            loading = claiming || ad.loading,
             onClick = {
-                claiming = true
-                message = ""
-                Rewards.claimCheckIn { result ->
-                    claiming = false
-                    today = Rewards.today()
-                    message = when (result) {
-                        is Rewards.ClaimResult.Success -> buildString {
-                            append("Berhasil! +${Rewards.formatPoints(result.awarded)} poin (Hari ${result.day}). Total poin: ${Rewards.formatPoints(result.points)}.")
-                            result.warning?.let { append(" ").append(it) }
-                        }
-                        Rewards.ClaimResult.AlreadyCheckedIn -> "Anda sudah check-in hari ini. Streak berlanjut besok pukul 00.00 WIB."
-                        Rewards.ClaimResult.WatchLimitReached -> "Batas klaim hari ini sudah tercapai."
-                        is Rewards.ClaimResult.Error -> result.message
-                    }
-                    if (result is Rewards.ClaimResult.Success) rewardPopup = result
+                if (ad.ready) {
+                    ad.show(
+                        onReward = { claim() },
+                        onUnavailable = { message = it },
+                    )
+                } else {
+                    message = "Menyiapkan iklan check-in..."
+                    ad.load()
                 }
             },
         )
+        Text(
+            "Tonton iklan hadiah sampai selesai. Poin check-in diberikan setelah iklan selesai.",
+            color = PointaskMuted, fontSize = 9.sp, textAlign = TextAlign.Center,
+        )
+        if (ad.error.isNotEmpty() && !ad.ready) {
+            Text("Iklan gagal dimuat. Ketuk Muat Iklan Check-in untuk mencoba lagi.", color = Color(0xFFC62828), fontSize = 10.sp)
+        }
         if (message.isNotEmpty()) Text(
             message,
             color = when {
