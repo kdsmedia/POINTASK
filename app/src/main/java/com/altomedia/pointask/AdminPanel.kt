@@ -100,13 +100,18 @@ fun AdminPanel(back: () -> Unit) {
     var notifications by remember { mutableStateOf(false) }
     val bundle = rememberAdminBundle()
     val pendingRedemptions = bundle?.redemptions?.count { it.status == "pending" } ?: 0
-    BackHandler {
-        if (section == AdminSection.DASHBOARD) back() else section = AdminSection.DASHBOARD
+    val goBack = {
+        when (section) {
+            AdminSection.DASHBOARD -> back()
+            AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> section = AdminSection.SETTINGS
+            else -> section = AdminSection.DASHBOARD
+        }
     }
+    BackHandler { goBack() }
     Column(Modifier.fillMaxSize().background(if (section == AdminSection.DASHBOARD) Color(0xFF061B72) else Page_)) {
         AdminHeader(
             section = section,
-            back = back,
+            back = { goBack() },
             home = { section = AdminSection.DASHBOARD },
             settings = { section = AdminSection.SETTINGS },
             notifications = pendingRedemptions,
@@ -122,7 +127,7 @@ fun AdminPanel(back: () -> Unit) {
                         AdminSection.USERS -> AdminUsersScreen(bundle.users)
                         AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories) { section = AdminSection.REPORTS }
                         AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
-                        AdminSection.SETTINGS -> AdminSettingsScreen(bundle)
+                        AdminSection.SETTINGS -> AdminSettingsScreen(bundle) { section = it }
                         AdminSection.BONUSES -> AdminBonusesScreen(bundle)
                         AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
                         AdminSection.REFERRALS -> AdminReferralsScreen(bundle)

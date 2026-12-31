@@ -21,3 +21,4 @@
 • Panel admin 0.23.10: dashboard/home dibuat persis desain referensi (hero robot, 4 KPI 3D, grafik 2 garis, aktivitas, aksi cepat, bottom nav gelap).
 • Panel admin 0.23.11: halaman Kelola Pengguna dan Kelola Task dibuat sesuai desain referensi (hero, statistik, kartu, filter, aksi, export).
 • Panel admin 0.23.12: perbaikan kompilasi dan penyempurnaan aksi cepat serta navigasi bawah.
+• Panel admin 0.23.13: navigasi kembali, akses modul bonus/penukaran/referral, dan sinkronisasi seluruh aksi admin.

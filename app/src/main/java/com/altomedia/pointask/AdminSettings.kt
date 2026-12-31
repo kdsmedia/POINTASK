@@ -26,7 +26,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-fun AdminSettingsScreen(bundle: AdminBundle) {
+fun AdminSettingsScreen(bundle: AdminBundle, go: (AdminSection) -> Unit = {}) {
     var config by remember(bundle.config) { mutableStateOf(bundle.config) }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
@@ -51,6 +51,17 @@ fun AdminSettingsScreen(bundle: AdminBundle) {
         contentPadding = PaddingValues(vertical = 9.dp),
     ) {
         item { AdminSectionTitle("Pengaturan Admin", "Konfigurasi sistem poin, bonus, keamanan, dan akses") }
+        item {
+            AdminGlassCard {
+                Text("Modul Admin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AdminChip("Kelola Bonus", false) { go(AdminSection.BONUSES) }
+                    AdminChip("Penukaran", false) { go(AdminSection.REDEMPTIONS) }
+                    AdminChip("Referral", false) { go(AdminSection.REFERRALS) }
+                    AdminChip("Laporan", false) { go(AdminSection.REPORTS) }
+                }
+            }
+        }
         if (message.isNotBlank()) item {
             AdminGlassCard { Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 10.sp) }
         }
