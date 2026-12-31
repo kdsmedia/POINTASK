@@ -77,6 +77,7 @@ enum class AdminSection(val label: String) {
     REFERRALS("Referral"),
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminPanel(back: () -> Unit) {
     val user = rememberUser()
