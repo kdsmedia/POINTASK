@@ -1032,17 +1032,31 @@ private fun relativeAdminTime(at: Long): String {
 
 @Composable
 private fun RowScope.AdminQuickAction(label: String, icon: Int?, color: Color, tint: Color, onClick: () -> Unit) {
-    Column(
-        Modifier.weight(1f).shadow(4.dp, RoundedCornerShape(15.dp), spotColor = color.copy(alpha = .20f))
-            .clip(RoundedCornerShape(12.dp)).background(tint)
-            .border(1.dp, color.copy(alpha = .40f), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        Modifier.weight(1f)
+            .shadow(8.dp, shape, spotColor = color.copy(alpha = .32f), ambientColor = color.copy(alpha = .12f))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(color.copy(alpha = .45f), color.copy(alpha = .85f))))
+            .padding(bottom = 2.dp),
     ) {
-        if (icon != null) Image(painterResource(icon), null, Modifier.size(33.dp))
-        else Text("⚙️", fontSize = 27.sp)
-        Text(label, color = color, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
+        Column(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(Brush.verticalGradient(listOf(Color.White, tint)))
+                .border(1.dp, Color.White.copy(alpha = .90f), shape)
+                .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            if (icon != null) Image(painterResource(icon), null, Modifier.size(33.dp))
+            else Text("⚙️", fontSize = 27.sp)
+            Text(label, color = color, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 10.sp)
+        }
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(10.dp)
+                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .50f), Color.Transparent))),
+        )
     }
 }
 
