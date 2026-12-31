@@ -179,6 +179,7 @@ internal fun generateBotUsersDirect(
                     "botUserId" to botId,
                     "checkin" to global.checkin,
                     "task" to global.task,
+                    "watch" to global.watch,
                     "bonus" to global.bonus,
                     "exchangePoints" to global.exchangePoints,
                     "editProfile" to global.editProfile,

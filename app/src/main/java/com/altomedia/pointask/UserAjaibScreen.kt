@@ -565,6 +565,7 @@ private fun GlobalPermissionsCard(
                     mapOf(
                         "checkin" to draft.checkin,
                         "task" to draft.task,
+                        "watch" to draft.watch,
                         "bonus" to draft.bonus,
                         "exchangePoints" to draft.exchangePoints,
                         "editProfile" to draft.editProfile,
@@ -581,6 +582,7 @@ private fun GlobalPermissionsCard(
 private fun botActivityDescription(key: String): String = when (key) {
     "checkin" -> "Bot boleh menjalankan check-in sesuai aturan aplikasi."
     "task" -> "Bot boleh membuka dan menguji alur tugas internal."
+    "watch" -> "Bot boleh melakukan task nonton video dan iklan seperti pengguna nyata."
     "bonus" -> "Bot boleh membuka halaman bonus untuk pengujian tampilan."
     "exchangePoints" -> "Bot boleh menguji alur tukar poin dalam simulasi internal."
     "editProfile" -> "Bot boleh memperbarui profil internalnya."

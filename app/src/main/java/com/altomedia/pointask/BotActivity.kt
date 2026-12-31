@@ -169,6 +169,7 @@ private fun botActivityPrompt(activity: String, bot: BotUser): String {
     val prompt = when (activity) {
         "checkin" -> "Buat catatan singkat untuk simulasi check-in internal. Sebutkan bahwa ini hanya pengujian internal dan tidak menghasilkan hadiah nyata."
         "task" -> "Buat rencana singkat untuk menguji alur halaman tugas internal. Jangan mengklaim menyelesaikan tugas berhadiah atau mendapatkan poin nyata."
+        "watch" -> "Buat catatan simulasi task nonton video dan iklan seperti pengguna nyata. Tegaskan ini pengujian internal dan tidak menghasilkan hadiah nyata."
         "bonus" -> "Jelaskan hasil pengujian tampilan halaman bonus internal. Jangan mengklaim bonus nyata."
         "exchangePoints" -> "Buat catatan simulasi alur tukar poin internal. Tegaskan tidak ada penukaran uang atau aset nyata."
         "editProfile" -> "Buat saran pembaruan profil internal yang aman dan tidak menyinggung data pengguna manusia."
@@ -198,6 +199,7 @@ private fun logBotActivity(
             "permissionSnapshot" to mapOf(
                 "checkin" to permissions.checkin,
                 "task" to permissions.task,
+                "watch" to permissions.watch,
                 "bonus" to permissions.bonus,
                 "exchangePoints" to permissions.exchangePoints,
                 "editProfile" to permissions.editProfile,

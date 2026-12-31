@@ -25,6 +25,7 @@ internal const val DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 internal val botActivityKeys = listOf(
     "checkin" to "CHECK-IN",
     "task" to "TASK / TUGAS",
+    "watch" to "TASK NONTON (VIDEO/IKLAN)",
     "bonus" to "HALAMAN BONUS",
     "exchangePoints" to "TUKAR POIN",
     "editProfile" to "EDIT PROFIL",
@@ -34,6 +35,7 @@ internal val botActivityKeys = listOf(
 data class BotPermissions(
     val checkin: Boolean = true,
     val task: Boolean = true,
+    val watch: Boolean = true,
     val bonus: Boolean = true,
     val exchangePoints: Boolean = true,
     val editProfile: Boolean = true,
@@ -42,6 +44,7 @@ data class BotPermissions(
     fun allowed(key: String): Boolean = when (key) {
         "checkin" -> checkin
         "task" -> task
+        "watch" -> watch
         "bonus" -> bonus
         "exchangePoints" -> exchangePoints
         "editProfile" -> editProfile
@@ -52,6 +55,7 @@ data class BotPermissions(
     fun with(key: String, value: Boolean): BotPermissions = when (key) {
         "checkin" -> copy(checkin = value)
         "task" -> copy(task = value)
+        "watch" -> copy(watch = value)
         "bonus" -> copy(bonus = value)
         "exchangePoints" -> copy(exchangePoints = value)
         "editProfile" -> copy(editProfile = value)
@@ -59,12 +63,13 @@ data class BotPermissions(
         else -> this
     }
 
-    fun all(value: Boolean): BotPermissions = BotPermissions(value, value, value, value, value, value)
+    fun all(value: Boolean): BotPermissions = BotPermissions(value, value, value, value, value, value, value)
 
     fun toMap(botId: String): Map<String, Any?> = mapOf(
         "botUserId" to botId,
         "checkin" to checkin,
         "task" to task,
+        "watch" to watch,
         "bonus" to bonus,
         "exchangePoints" to exchangePoints,
         "editProfile" to editProfile,
@@ -160,6 +165,7 @@ data class BotAdminData(
 internal fun DataSnapshot.toBotPermissions(): BotPermissions = BotPermissions(
     checkin = child("checkin").value == true,
     task = child("task").value == true,
+    watch = if (child("watch").exists()) child("watch").value == true else true,
     bonus = child("bonus").value == true,
     exchangePoints = child("exchangePoints").value == true,
     editProfile = child("editProfile").value == true,
@@ -547,6 +553,7 @@ internal fun effectivePermissions(global: BotPermissions, perBot: BotPermissions
     return BotPermissions(
         checkin = global.checkin && perBot.checkin,
         task = global.task && perBot.task,
+        watch = global.watch && perBot.watch,
         bonus = global.bonus && perBot.bonus,
         exchangePoints = global.exchangePoints && perBot.exchangePoints,
         editProfile = global.editProfile && perBot.editProfile,
