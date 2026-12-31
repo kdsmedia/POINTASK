@@ -1,0 +1,62 @@
+package com.altomedia.pointask
+
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.ServerValue
+import com.google.firebase.database.Transaction
+
+sealed interface TaskClaimResult {
+    data class Success(val points: Long, val awarded: Long) : TaskClaimResult
+    data object AlreadyClaimed : TaskClaimResult
+    data class Error(val message: String) : TaskClaimResult
+}
+
+object TaskStore {
+    fun claim(uid: String, task: Task, onResult: (TaskClaimResult) -> Unit) {
+        if (task.id.isBlank() || task.points <= 0L) {
+            onResult(TaskClaimResult.Error("Hadiah task belum diatur admin."))
+            return
+        }
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards")
+        var outcome: TaskClaimResult? = null
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(current: MutableData): Transaction.Result {
+                if (current.child("taskClaims").child(task.id).value != null) {
+                    outcome = TaskClaimResult.AlreadyClaimed
+                    return Transaction.abort()
+                }
+                val next = ((current.child("points").value as? Number)?.toLong() ?: 0L) + task.points
+                current.child("points").value = next
+                current.child("lastTaskId").value = task.id
+                current.child("lastTaskPoints").value = task.points
+                current.child("taskClaims").child(task.id).value = mapOf(
+                    "taskId" to task.id,
+                    "points" to task.points,
+                    "at" to ServerValue.TIMESTAMP,
+                )
+                outcome = TaskClaimResult.Success(next, task.points)
+                return Transaction.success(current)
+            }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed && outcome is TaskClaimResult.Success) {
+                    FirebaseDatabase.getInstance()
+                        .getReference("users/$uid/transactions/task-${task.id}")
+                        .setValue(mapOf(
+                            "type" to "task",
+                            "points" to task.points,
+                            "at" to ServerValue.TIMESTAMP,
+                        ))
+                }
+                when {
+                    error != null -> onResult(TaskClaimResult.Error("Gagal menyimpan poin: ${error.message}"))
+                    outcome is TaskClaimResult.Success && !committed ->
+                        onResult(TaskClaimResult.Error("Task tidak dapat diklaim."))
+                    else -> onResult(outcome ?: TaskClaimResult.Error("Task tidak dapat diklaim."))
+                }
+            }
+        })
+    }
+}

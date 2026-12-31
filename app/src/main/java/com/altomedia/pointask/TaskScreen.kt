@@ -1,7 +1,6 @@
 package com.altomedia.pointask
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,35 +21,68 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.google.firebase.database.*
 
 @Immutable
-data class Task(val title: String, val desc: String, val category: String, val points: Long, val url: String)
+data class Task(
+    val id: String = "",
+    val title: String,
+    val desc: String,
+    val category: String,
+    val points: Long,
+    val url: String,
+    val durationSeconds: Int = 0,
+    val thumbnail: String = "",
+)
 
 private const val PAGE_SIZE = 20
 
 internal fun DataSnapshot.toTask(): Task {
     fun text(key: String) = child(key).value?.toString().orEmpty()
+    val duration = (child("durationSeconds").value as? Number)?.toInt()
+        ?: (child("duration").value as? Number)?.toInt()
+        ?: 0
     return Task(
+        id = key.orEmpty(),
         title = text("title"),
         desc = text("desc"),
         category = text("category"),
         points = (child("points").value as? Long) ?: 0,
         url = text("url"),
+        durationSeconds = duration,
+        thumbnail = text("thumbnail"),
     )
 }
 
 private const val ADMIN = "appsidhanie@gmail.com"
 private val Round = RoundedCornerShape(20.dp)
+private val TaskActionShape = RoundedCornerShape(14.dp)
 private val filters = listOf("" to "⭐ Semua", "video" to "▶ Video", "survey" to "📋 Survey", "game" to "🎮 Game", "other" to "🎁 Lainnya")
 
-private fun seed(title: String, desc: String, category: String, points: Int) =
-    mapOf("title" to title, "desc" to desc, "category" to category, "points" to points, "url" to "", "active" to true)
+private fun seed(
+    title: String,
+    desc: String,
+    category: String,
+    points: Int,
+    durationSeconds: Int = 0,
+    url: String = "",
+) =
+    mapOf(
+        "title" to title,
+        "desc" to desc,
+        "category" to category,
+        "points" to points,
+        "url" to url,
+        "durationSeconds" to durationSeconds,
+        "active" to true,
+    )
 
 private val samples = mapOf(
-    "video" to seed("Tonton Video YouTube", "Tonton video minimal 2 menit.", "video", 50),
+    "video" to seed("Tonton Video YouTube", "Tonton video minimal 2 menit.", "video", 50, 120, "https://www.youtube.com/watch?v=aqz-KE-bpKQ"),
     "survey" to seed("Isi Survey Kepuasan", "Isi survey untuk meningkatkan layanan kami.", "survey", 100),
     "game" to seed("Main Game Seru", "Main game dan selesaikan levelnya.", "game", 75),
     "share" to seed("Bagikan Aplikasi", "Bagikan PoinTask ke teman Anda.", "share", 150),
@@ -70,9 +102,50 @@ fun TaskScreen(back: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf("") }
     var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
+    var videoTask by remember { mutableStateOf<Task?>(null) }
+    var browserTask by remember { mutableStateOf<Task?>(null) }
+    var rewardPopup by remember { mutableStateOf<TaskClaimResult.Success?>(null) }
+    var claimingTask by remember { mutableStateOf(false) }
     val user = rememberUser()
     val admin = user?.email == ADMIN
     val rewardState = rememberRewardState(user?.uid)
+
+    fun claimTask(completed: Task) {
+        val uid = user?.uid
+        if (uid == null) {
+            dialog = "Silakan login terlebih dahulu."
+            return
+        }
+        if (claimingTask) return
+        claimingTask = true
+        TaskStore.claim(uid, completed) { result ->
+            claimingTask = false
+            when (result) {
+                is TaskClaimResult.Success -> rewardPopup = result
+                TaskClaimResult.AlreadyClaimed -> dialog = "Task ini sudah pernah diklaim."
+                is TaskClaimResult.Error -> dialog = result.message
+            }
+        }
+    }
+
+    fun openTask(task: Task) {
+        when {
+            task.category == "video" -> {
+                if (youtubeVideoId(task.url) == null) dialog = "URL video YouTube belum diatur admin."
+                else videoTask = task
+            }
+            task.category == "share" -> {
+                val intent = Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, "PoinTask: https://play.google.com/store/apps/details?id=${context.packageName}"),
+                    "Bagikan",
+                )
+                runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
+            }
+            task.url.startsWith("https://") || task.url.startsWith("http://") -> browserTask = task
+            else -> dialog = "Tautan tugas ini belum tersedia."
+        }
+    }
 
     LaunchedEffect(filter) { visibleCount = PAGE_SIZE }
 
@@ -143,28 +216,35 @@ fun TaskScreen(back: () -> Unit) {
                 "share" -> R.drawable.task_share
                 else -> R.drawable.task_event
             }
+            val thumbnail = if (task.category == "video") taskVideoThumbnail(task) else null
             Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(icon), null, Modifier.size(48.dp))
+                if (thumbnail != null) {
+                    AsyncImage(
+                        model = thumbnail,
+                        contentDescription = task.title,
+                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Image(painterResource(icon), null, Modifier.size(48.dp))
+                }
                 Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                     Bold(task.title, 13)
-                    Text(task.desc, color = Ink, fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Bold("🪙 +${task.points}", 12, Color(0xFF8A5A00))
-                    Button({
-                        val intent = when {
-                            task.category == "share" -> Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "PoinTask: https://play.google.com/store/apps/details?id=${context.packageName}"), "Bagikan")
-                            task.url.startsWith("https://") -> Intent(Intent.ACTION_VIEW, Uri.parse(task.url))
-                            else -> null
-                        }
-                        if (intent == null) dialog = "Tautan tugas ini belum tersedia."
-                        else runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
-                    }, Modifier.height(30.dp)
-                        .shadow(7.dp, RoundedCornerShape(20.dp), spotColor = Brand.copy(alpha = .65f), ambientColor = Violet.copy(alpha = .3f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
-                        Text(if (task.category == "share") "Bagikan" else "Mulai", fontSize = 12.sp)
+                    Text(task.desc, color = Ink, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (task.category == "video" && task.durationSeconds > 0) {
+                        Text("Durasi ${task.durationSeconds} detik", color = PointaskMuted, fontSize = 9.sp)
                     }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Bold("🪙 +${task.points}", 12, Color(0xFF8A5A00))
+                    Image(
+                        painterResource(R.drawable.btn_lets_go),
+                        contentDescription = "Let's Go",
+                        modifier = Modifier.height(34.dp).aspectRatio(551f / 172f)
+                            .shadow(7.dp, TaskActionShape, spotColor = Gold.copy(alpha = .65f), ambientColor = Violet.copy(alpha = .3f))
+                            .clip(TaskActionShape).clickable { openTask(task) },
+                        contentScale = ContentScale.Fit,
+                    )
                 }
             }
         }
@@ -187,6 +267,29 @@ fun TaskScreen(back: () -> Unit) {
         }
         AdBanner()
     }
+    videoTask?.let { task ->
+        TaskVideoDialog(
+            task = task,
+            onClose = { videoTask = null },
+            onCompleted = { completed ->
+                videoTask = null
+                claimTask(completed)
+            },
+        )
+    }
+    browserTask?.let { task ->
+        TaskBrowserDialog(
+            task = task,
+            onClose = { browserTask = null },
+            onCompleted = { completed ->
+                browserTask = null
+                claimTask(completed)
+            },
+        )
+    }
+    rewardPopup?.let { result ->
+        TaskRewardDialog(result) { rewardPopup = null }
+    }
     dialog?.let { message ->
         PointaskDialog(
             title = "Informasi",
@@ -195,5 +298,36 @@ fun TaskScreen(back: () -> Unit) {
             onDismiss = { dialog = null },
             cancelText = null,
         ) { Text(message) }
+    }
+}
+
+@Composable
+private fun TaskRewardDialog(result: TaskClaimResult.Success, onDismiss: () -> Unit) {
+    PointaskDialog(
+        title = "Hadiah Task",
+        confirmText = "Ambil",
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        cancelText = null,
+    ) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Art(R.drawable.art_coins, 92.dp)
+            Text(
+                "+${Rewards.formatPoints(result.awarded)} Poin",
+                color = Brand,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+            Text(
+                "Total poin: ${Rewards.formatPoints(result.points)}",
+                color = PointaskMuted,
+                fontSize = 11.sp,
+            )
+            Text("Hadiah sudah masuk ke saldo utama.", color = PointaskMuted, fontSize = 12.sp)
+        }
     }
 }
