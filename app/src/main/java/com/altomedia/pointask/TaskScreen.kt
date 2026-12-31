@@ -376,23 +376,23 @@ private fun TaskStatsBar(points: Long, done: Int, onHistory: () -> Unit) {
 private fun TaskHistoryButton(onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.height(52.dp).widthIn(min = 104.dp)
+        Modifier.width(112.dp).height(52.dp)
             .shadow(
-                6.dp, shape,
-                spotColor = Color(0xFF4A16C8).copy(alpha = .55f),
-                ambientColor = Color(0xFF8B35F0).copy(alpha = .25f),
+                8.dp, shape,
+                spotColor = Color(0xFF4A16C8).copy(alpha = .38f),
+                ambientColor = Color(0xFF8B35F0).copy(alpha = .18f),
             )
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFFA855F7), Color(0xFF4A16C8))))
-            .border(1.2.dp, Color.White.copy(alpha = .45f), shape)
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF4F1FF))))
+            .border(1.dp, Color.White.copy(alpha = .95f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = .16f)),
+            Modifier.size(30.dp).clip(RoundedCornerShape(10.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF9B4DFF), Color(0xFF4A16C8)))),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -400,14 +400,22 @@ private fun TaskHistoryButton(onClick: () -> Unit) {
                 colorFilter = ColorFilter.tint(Color.White),
             )
         }
-        Column {
-            Text("Riwayat", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                "Tugas", color = Color.White.copy(alpha = .92f), fontSize = 9.5.sp,
+                "Riwayat", color = Color(0xFF24145C), fontSize = 9.5.sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1,
             )
+            Text(
+                "Tugas", color = Color(0xFF6B5B95), fontSize = 8.5.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1,
+            )
         }
-        Text("›", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        Box(
+            Modifier.size(18.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEDE6FF)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("›", color = Color(0xFF4A16C8), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
     }
 }
 
@@ -595,19 +603,31 @@ private fun TaskActionButton(task: Task, onClick: () -> Unit) {
         "event" -> "Ikuti Event"
         else -> "Mulai"
     }
-    Row(
-        Modifier.height(42.dp).widthIn(min = 68.dp).clip(RoundedCornerShape(14.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFF9B4DFF), Color(0xFF4A16C8))))
-            .border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            label, color = Color.White, fontSize = 10.5.sp,
-            fontWeight = FontWeight.ExtraBold, maxLines = 1,
+    if (label == "Mulai") {
+        val shape = RoundedCornerShape(14.dp)
+        Image(
+            painterResource(R.drawable.btn_lets_go),
+            contentDescription = "Mulai task",
+            modifier = Modifier.height(34.dp).aspectRatio(551f / 172f)
+                .shadow(7.dp, shape, spotColor = Gold.copy(alpha = .65f), ambientColor = Violet.copy(alpha = .30f))
+                .clip(shape).clickable(onClick = onClick),
+            contentScale = ContentScale.Fit,
         )
-        Text("▶", color = Color.White, fontSize = 9.sp)
+    } else {
+        Row(
+            Modifier.height(42.dp).widthIn(min = 68.dp).clip(RoundedCornerShape(14.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF9B4DFF), Color(0xFF4A16C8))))
+                .border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(14.dp))
+                .clickable(onClick = onClick).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                label, color = Color.White, fontSize = 10.5.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+            Text("▶", color = Color.White, fontSize = 9.sp)
+        }
     }
 }
 
