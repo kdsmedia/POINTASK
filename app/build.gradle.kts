@@ -9,6 +9,8 @@ val admobAppId = System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-6881903056221433~4
 val admobBannerId = System.getenv("ADMOB_BANNER_ID") ?: "ca-app-pub-6881903056221433/8069248895"
 val admobBanner2Id = System.getenv("ADMOB_BANNER_ID_2") ?: admobBannerId
 val admobRewardId = System.getenv("ADMOB_REWARD_ID") ?: "ca-app-pub-6881903056221433/8277966603"
+val offerUserId = System.getenv("OFFER_USER_ID") ?: "306926"
+val offerApiKey = System.getenv("OFFER_API_KEY") ?: "286eef0a2d3df7797ec47feaea3017d1"
 
 android {
     namespace = "com.altomedia.pointask"
@@ -18,11 +20,13 @@ android {
         buildConfigField("String", "BANNER_ID", "\"$admobBannerId\"")
         buildConfigField("String", "BANNER_ID_2", "\"$admobBanner2Id\"")
         buildConfigField("String", "REWARD_ID", "\"$admobRewardId\"")
+        buildConfigField("String", "OFFER_USER_ID", "\"$offerUserId\"")
+        buildConfigField("String", "OFFER_API_KEY", "\"$offerApiKey\"")
         applicationId = "com.altomedia.pointask"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.24.0"
+        versionName = "0.24.1"
         buildConfigField("boolean", "OTA", System.getenv("OTA") ?: "true")
     }
     val store = System.getenv("KEYSTORE_FILE")

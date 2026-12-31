@@ -23,6 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 
 private val defaultCategories = listOf("video", "survey", "game", "app", "website", "social", "referral", "event", "custom")
 
@@ -37,6 +41,24 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, on
     var managingCategories by remember { mutableStateOf(false) }
     var categoryPicker by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var offerEnabled by remember { mutableStateOf(false) }
+    var offerLoaded by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        val ref = FirebaseDatabase.getInstance().getReference("offerSettings/enabled")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                offerEnabled = snapshot.value == true
+                offerLoaded = true
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                offerLoaded = true
+            }
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
 
     val categoryNames = (categories.filter { it.active }.map { it.name } + defaultCategories).distinct()
     val filtered = tasks.filter { task ->
@@ -57,6 +79,24 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, on
     ) {
         item { AdminTasksHero() }
         item { AdminTasksStats(tasks) }
+        item {
+            OfferTaskToggleCard(
+                enabled = offerEnabled,
+                loaded = offerLoaded,
+                onToggle = { next ->
+                    FirebaseDatabase.getInstance().getReference("offerSettings").setValue(
+                        mapOf(
+                            "enabled" to next,
+                            "updatedAt" to System.currentTimeMillis(),
+                        ),
+                    ).addOnSuccessListener {
+                        message = if (next) "Task offer diaktifkan. Offer otomatis tampil di halaman Tugas." else "Task offer dinonaktifkan."
+                    }.addOnFailureListener {
+                        message = "Gagal: ${it.message ?: "tidak dapat mengubah task offer"}"
+                    }
+                },
+            )
+        }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 AdminTaskAddButton(Modifier.weight(1f)) { creating = true }
@@ -142,6 +182,40 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, on
     }
     if (managingCategories) {
         AdminCategoryDialog(categories, onClose = { managingCategories = false }) { message = it }
+    }
+}
+
+@Composable
+private fun OfferTaskToggleCard(
+    enabled: Boolean,
+    loaded: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    AdminGlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.task_survey), null, Modifier.size(38.dp))
+            Column(Modifier.weight(1f).padding(start = 7.dp)) {
+                Text("TASK OFFER / SURVEY OTOMATIS", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Offer diambil langsung dari feed. Tidak perlu menambah task offer manual.", color = PointaskMuted, fontSize = 9.sp)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("STATUS: ", color = PointaskMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (enabled) "AKTIF" else "NONAKTIF",
+                color = if (enabled) AdminGreen else AdminRed,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        }
+        Text(
+            "Saat aktif, hingga 10 offer terbaru otomatis tampil di halaman Tugas kategori Survey. Saat nonaktif, offer tidak ditampilkan.",
+            color = PointaskMuted, fontSize = 8.5.sp,
+        )
+        AdminPrimaryButton(
+            if (enabled) "NONAKTIFKAN TASK OFFER" else "AKTIFKAN TASK OFFER",
+            enabled = loaded,
+        ) { onToggle(!enabled) }
     }
 }
 

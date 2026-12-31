@@ -133,6 +133,10 @@ fun TaskScreen(back: () -> Unit) {
     val tasksDone = taskHistory.size
     var videoClaims by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var offerEnabled by remember { mutableStateOf(false) }
+    var offerTasks by remember { mutableStateOf<List<Task>>(emptyList()) }
+    var offerLoading by remember { mutableStateOf(false) }
+    var offerError by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -161,6 +165,34 @@ fun TaskScreen(back: () -> Unit) {
             ref.addValueEventListener(listener)
             onDispose { ref.removeEventListener(listener) }
         }
+    }
+
+    DisposableEffect(Unit) {
+        val offerRef = FirebaseDatabase.getInstance().getReference("offerSettings/enabled")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                offerEnabled = snapshot.value == true
+            }
+
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        offerRef.addValueEventListener(listener)
+        onDispose { offerRef.removeEventListener(listener) }
+    }
+
+    LaunchedEffect(offerEnabled) {
+        if (!offerEnabled) {
+            offerTasks = emptyList()
+            offerError = ""
+            offerLoading = false
+            return@LaunchedEffect
+        }
+        offerLoading = true
+        offerError = ""
+        runCatching { OfferFeed.fetch() }
+            .onSuccess { offers -> offerTasks = OfferFeed.toTasks(offers) }
+            .onFailure { offerError = "Offer gagal dimuat: ${it.localizedMessage ?: "koneksi bermasalah"}" }
+        offerLoading = false
     }
 
     fun claimTask(completed: Task) {
@@ -222,8 +254,11 @@ fun TaskScreen(back: () -> Unit) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    val filtered = remember(tasks, filter, videoClaims, nowMs) {
-        tasks.orEmpty().filter { task ->
+    val allTasks = remember(tasks, offerTasks) {
+        (tasks.orEmpty() + offerTasks).distinctBy { it.id }
+    }
+    val filtered = remember(allTasks, filter, videoClaims, nowMs) {
+        allTasks.filter { task ->
             val claimedAt = videoClaims[task.id] ?: 0L
             val coolingDown = task.category == "video" && claimedAt > 0L &&
                 nowMs - claimedAt < VIDEO_TASK_COOLDOWN_MS
@@ -247,10 +282,11 @@ fun TaskScreen(back: () -> Unit) {
         TaskFilterBar(filter) { filter = it }
         when {
             error.isNotEmpty() -> Text(error, color = Ink)
-            tasks == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            tasks == null || offerLoading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             filtered.isEmpty() -> WhiteCard { Headline("Belum ada tugas", "Tugas dari admin akan tampil di sini.") }
         }
-        if (admin && tasks?.isEmpty() == true) Button({
+        if (offerError.isNotBlank()) Text(offerError, color = PointaskMuted, fontSize = 10.sp)
+        if (admin && allTasks.isEmpty()) Button({
             ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
         }, Modifier.fillMaxWidth()) { Text("Admin: isi 5 contoh tugas") }
 
