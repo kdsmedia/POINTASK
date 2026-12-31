@@ -173,12 +173,18 @@ private fun AdminHeader(
     if (section == AdminSection.DASHBOARD) {
         Box(
             Modifier.fillMaxWidth().height(78.dp)
+                .shadow(14.dp, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), spotColor = Color(0xFF00124D).copy(alpha = .55f))
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF071D86), Color(0xFF0B2CB8), Color(0xFF4712B8)),
+                        listOf(Color(0xFF0B2FA8), Color(0xFF1347E0), Color(0xFF3210A8), Color(0xFF5A13C9)),
                     ),
                 ).statusBarsPadding(),
         ) {
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(22.dp)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .18f), Color.Transparent))),
+            )
             Canvas(Modifier.fillMaxSize()) {
                 drawCircle(Color(0xFF35E0FF).copy(alpha = .12f), radius = size.width * .55f, center = Offset(size.width * .12f, size.height * .1f))
                 drawCircle(Color(0xFF8B35F0).copy(alpha = .18f), radius = size.width * .35f, center = Offset(size.width * .98f, size.height * .35f))
@@ -258,8 +264,18 @@ private fun AdminHeader(
         return
     }
     Box(
-        Modifier.fillMaxWidth().height(78.dp).background(Hero, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).statusBarsPadding(),
+        Modifier.fillMaxWidth().height(78.dp)
+            .shadow(14.dp, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), spotColor = Color(0xFF00124D).copy(alpha = .55f))
+            .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF0B2FA8), Color(0xFF1347E0), Color(0xFF3210A8), Color(0xFF5A13C9))),
+                RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp),
+            ).statusBarsPadding(),
     ) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(18.dp)
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .16f), Color.Transparent))),
+        )
         Column(
             Modifier.align(Alignment.Center).padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -301,10 +317,18 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
         AdminSection.BONUSES, AdminSection.REDEMPTIONS, AdminSection.REFERRALS -> AdminSection.SETTINGS
         else -> section
     }
-    Box(Modifier.fillMaxWidth().background(Color(0xFF04145C)), Alignment.Center) {
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(16.dp, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp), spotColor = Color(0xFF00124D).copy(alpha = .60f))
+            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B2B86), Color(0xFF05175E), Color(0xFF020A31))))
+            .border(1.dp, Color(0xFF4F8CFF).copy(alpha = .35f), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)),
+        Alignment.Center,
+    ) {
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .28f)))
         Row(
             Modifier.widthIn(max = 620.dp).fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -312,8 +336,13 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
                 val active = target == selected
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                        .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))) else SolidColor(Color.Transparent))
-                        .clickable { onSelect(target) }.padding(vertical = 5.dp),
+                        .shadow(if (active) 7.dp else 0.dp, RoundedCornerShape(16.dp), spotColor = Color(0xFF0066FF).copy(alpha = .55f))
+                        .background(
+                            if (active) Brush.verticalGradient(listOf(Color(0xFF43A7FF), Color(0xFF0B6BFF), Color(0xFF0241CF)))
+                            else SolidColor(Color.Transparent),
+                        )
+                        .border(1.dp, if (active) Color.White.copy(alpha = .50f) else Color.Transparent, RoundedCornerShape(16.dp))
+                        .clickable { onSelect(target) }.padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
@@ -346,16 +375,29 @@ private fun AdminLoading() {
 
 @Composable
 fun AdminGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
+    Box(
         modifier.fillMaxWidth()
-            .shadow(7.dp, AdminShape, spotColor = Brand.copy(alpha = .13f), ambientColor = Color(0xFF7B2FF0).copy(alpha = .10f))
+            .shadow(13.dp, AdminShape, spotColor = Color(0xFF34206B).copy(alpha = .20f), ambientColor = Color(0xFF7B2FF0).copy(alpha = .12f))
             .clip(AdminShape)
-            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFAF9FF))))
-            .border(1.dp, Color.White, AdminShape)
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-        content = content,
-    )
+            .background(Brush.verticalGradient(listOf(Color(0xFFB9C4EE), Color(0xFF7C8BC9))))
+            .padding(bottom = 2.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(AdminShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color.White, Color(0xFFFDFCFF), Color(0xFFF2F2FF)),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = .95f), AdminShape)
+                .padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) { content() }
+        Box(
+            Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f), Color.Transparent))),
+        )
+    }
 }
 
 @Composable
@@ -386,10 +428,13 @@ fun AdminChip(text: String, active: Boolean, onClick: () -> Unit) {
         fontSize = 9.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .shadow(if (active) 5.dp else 2.dp, shape, spotColor = if (active) Brand.copy(alpha = .35f) else Color.Black.copy(alpha = .10f))
+            .shadow(if (active) 7.dp else 3.dp, shape, spotColor = if (active) Brand.copy(alpha = .45f) else Color.Black.copy(alpha = .12f))
             .clip(shape)
-            .background(if (active) AdminActiveBrush else SolidColor(Color.White))
-            .border(1.dp, if (active) AdminOnDark.copy(alpha = .25f) else AdminBorder, shape)
+            .background(
+                if (active) Brush.verticalGradient(listOf(Color(0xFF4DA8FF), AdminBlue, Color(0xFF3D10B0)))
+                else Brush.verticalGradient(listOf(Color.White, Color(0xFFF1F2FB))),
+            )
+            .border(1.dp, if (active) Color.White.copy(alpha = .55f) else Color.White, shape)
             .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 5.dp),
     )
 }
@@ -399,14 +444,23 @@ fun AdminPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Uni
     val shape = RoundedCornerShape(15.dp)
     Box(
         Modifier
-            .shadow(8.dp, shape, spotColor = AdminBlue.copy(alpha = .38f), ambientColor = AdminPurple.copy(alpha = .25f))
+            .shadow(11.dp, shape, spotColor = AdminBlue.copy(alpha = .45f), ambientColor = AdminPurple.copy(alpha = .30f))
             .clip(shape)
-            .background(if (enabled) Brush.horizontalGradient(listOf(AdminBlue, AdminPurple)) else SolidColor(AdminBorder))
-            .border(1.dp, AdminOnDark.copy(alpha = .25f), shape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = AdminOnDark, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold) }
+            .background(Brush.verticalGradient(listOf(Color(0xFF0A1E63), Color(0xFF040C2E))))
+            .padding(bottom = 3.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(
+                    if (enabled) Brush.horizontalGradient(listOf(Color(0xFF3D9BFF), AdminBlue, Color(0xFF6E22DA)))
+                    else SolidColor(AdminBorder),
+                )
+                .border(1.dp, Color.White.copy(alpha = .40f), shape)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(text, color = AdminOnDark, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold) }
+    }
 }
 
 @Composable
@@ -496,20 +550,32 @@ fun AdminStatGrid(stats: List<Triple<String, String, Color>>) {
             stats.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     row.forEach { (label, value, color) ->
-                        Column(
+                        val shape = RoundedCornerShape(17.dp)
+                        Box(
                             Modifier.weight(1f)
-                                .shadow(6.dp, RoundedCornerShape(17.dp), spotColor = color.copy(alpha = .24f))
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(Brush.verticalGradient(listOf(Color.White, color.copy(alpha = .14f))))
-                                .border(1.dp, Color.White, RoundedCornerShape(17.dp))
-                                .padding(10.dp),
+                                .shadow(9.dp, shape, spotColor = color.copy(alpha = .35f), ambientColor = color.copy(alpha = .15f))
+                                .clip(shape)
+                                .background(Brush.verticalGradient(listOf(color.copy(alpha = .55f), color.copy(alpha = .90f))))
+                                .padding(bottom = 2.dp),
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                                Spacer(Modifier.width(5.dp))
-                                Text(value, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                            Column(
+                                Modifier.fillMaxWidth().clip(shape)
+                                    .background(Brush.verticalGradient(listOf(Color.White, color.copy(alpha = .18f))))
+                                    .border(1.dp, Color.White.copy(alpha = .90f), shape)
+                                    .padding(10.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(value, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                                Text(label, color = PointaskMuted, fontSize = 8.5.sp, maxLines = 2)
                             }
-                            Text(label, color = PointaskMuted, fontSize = 8.5.sp, maxLines = 2)
+                            Box(
+                                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(12.dp)
+                                    .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp))
+                                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.Transparent))),
+                            )
                         }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -897,15 +963,27 @@ private fun compactAdminNumber(value: Float): String = when {
 
 @Composable
 private fun AdminDashboardCard(content: @Composable ColumnScope.() -> Unit) {
-    Column(
+    val shape = RoundedCornerShape(14.dp)
+    Box(
         Modifier.fillMaxWidth()
-            .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .30f))
-            .clip(RoundedCornerShape(14.dp)).background(Color.White)
-            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-        content = content,
-    )
+            .shadow(10.dp, shape, spotColor = Color(0xFF00124D).copy(alpha = .38f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .16f))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFFC5CFF2), Color(0xFF8793CE))))
+            .padding(bottom = 2.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFDFCFF), Color(0xFFF2F3FF))))
+                .border(1.dp, Color.White.copy(alpha = .95f), shape)
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) { content() }
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(15.dp)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .50f), Color.Transparent))),
+        )
+    }
 }
 
 @Composable

@@ -41,16 +41,17 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spi
         }
         Bold("Bonus", 22, Color.White)
     }
+    val config = AppConfig.current
     Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
-        BonusCard("📅 Check-in 7 Hari", "Check-in 7 hari berturut-turut. Bonus 50–500 poin.",
+        if (config.checkinActive) BonusCard("📅 Check-in 7 Hari", "Check-in 7 hari berturut-turut. Bonus ${Rewards.checkinPoints(1)}–${Rewards.checkinPoints(7)} poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
-        BonusCard("👥 Bonus Referral", "Ajak teman bergabung. Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.",
+        if (config.referralActive) BonusCard("👥 Bonus Referral", "Ajak teman bergabung. Anda dan teman masing-masing mendapat ${PointRules.REFERRAL_BONUS} poin, maksimal ${PointRules.MAX_REFERRALS} teman.",
             R.drawable.bonus_friends, "Mulai Referral ›", referral)
         BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan dan menangkan poin.",
             R.drawable.bonus_wheel, "Let's Go ›", spin)
         AdBanner()
-        BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›", lucky)
-        BonusCard("📣 Weekly Airdrop", "Ikuti undian mingguan dan menangkan hadiah poin besar.", R.drawable.bonus_event, "Ikuti Airdrop ›", airdrop)
+        if (config.promoActive) BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›", lucky)
+        if (config.eventActive) BonusCard("📣 Weekly Airdrop", "Ikuti undian mingguan dan menangkan hadiah poin besar.", R.drawable.bonus_event, "Ikuti Airdrop ›", airdrop)
     }
 }
 

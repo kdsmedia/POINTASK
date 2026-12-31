@@ -19,6 +19,20 @@ object TaskStore {
             onResult(TaskClaimResult.Error("Hadiah task belum diatur admin."))
             return
         }
+        val base = task.points
+        FirebaseDatabase.getInstance().getReference("users/$uid/vip").get()
+            .addOnSuccessListener { snapshot ->
+                val vip = snapshot.getValue(String::class.java).orEmpty()
+                val multiplier = if (vip.isNotBlank() && vip != "vip0") {
+                    AppConfig.current.vipMultiplier.toDoubleOrNull()?.coerceIn(1.0, 10.0) ?: 1.0
+                } else 1.0
+                val awarded = (base * multiplier).toLong().coerceAtLeast(base)
+                claimAward(uid, task, awarded, onResult)
+            }
+            .addOnFailureListener { claimAward(uid, task, base, onResult) }
+    }
+
+    private fun claimAward(uid: String, task: Task, awarded: Long, onResult: (TaskClaimResult) -> Unit) {
         val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards")
         var outcome: TaskClaimResult? = null
         ref.runTransaction(object : Transaction.Handler {
@@ -27,19 +41,19 @@ object TaskStore {
                     outcome = TaskClaimResult.AlreadyClaimed
                     return Transaction.abort()
                 }
-                val next = ((current.child("points").value as? Number)?.toLong() ?: 0L) + task.points
+                val next = ((current.child("points").value as? Number)?.toLong() ?: 0L) + awarded
                 current.child("points").value = next
                 current.child("lastTaskId").value = task.id
-                current.child("lastTaskPoints").value = task.points
+                current.child("lastTaskPoints").value = awarded
                 if (task.category == "app") {
                     current.child("appInstalls").child(task.id).child("status").value = "claimed"
                 }
                 current.child("taskClaims").child(task.id).value = mapOf(
                     "taskId" to task.id,
-                    "points" to task.points,
+                    "points" to awarded,
                     "at" to ServerValue.TIMESTAMP,
                 )
-                outcome = TaskClaimResult.Success(next, task.points)
+                outcome = TaskClaimResult.Success(next, awarded)
                 return Transaction.success(current)
             }
 
@@ -49,7 +63,7 @@ object TaskStore {
                         .getReference("users/$uid/transactions/task-${task.id}")
                         .setValue(mapOf(
                             "type" to "task",
-                            "points" to task.points,
+                            "points" to awarded,
                             "at" to ServerValue.TIMESTAMP,
                         ))
                 }

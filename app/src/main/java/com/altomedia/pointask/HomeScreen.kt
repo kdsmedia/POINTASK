@@ -67,6 +67,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
     val tasks = latestTasks()
     val rewardState = rememberRewardState(user?.uid)
     var notice by remember { mutableStateOf(false) }
+    val config = AppConfig.current
 
     Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -92,6 +93,12 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
         }
     }
     Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
+        if (config.announcement.isNotBlank()) {
+            WhiteCard {
+                Bold("📢 Pengumuman", 14)
+                Text(config.announcement, color = Ink, fontSize = 11.sp)
+            }
+        }
         WhiteCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Bold("⚡ Tugas Terbaru", 16) }
@@ -124,7 +131,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
             Image(painterResource(R.drawable.home_gift), null, Modifier.weight(.8f).height(62.dp), contentScale = ContentScale.Fit)
             Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Bold("Check-in Harian!", 16, Color.White)
-                Bold("Bonus 50–500 poin", 12, Gold)
+                Bold("Bonus ${Rewards.checkinPoints(1)}–${Rewards.checkinPoints(7)} poin", 12, Gold)
                 Pill("Check-in Sekarang ›", Gold, Ink) { open(Sub.CHECKIN) }
             }
             Image(painterResource(R.drawable.home_calendar), null, Modifier.weight(.4f).height(62.dp), contentScale = ContentScale.Fit)

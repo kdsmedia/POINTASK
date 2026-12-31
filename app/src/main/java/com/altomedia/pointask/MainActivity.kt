@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         Thread { com.google.android.gms.ads.MobileAds.initialize(applicationContext) }.start()
         AppInstallStore.schedule(applicationContext)
         Rewards.startClock()
+        AppConfig.start()
         setContent { Responsive { PoinTaskApp() } }
     }
 }
@@ -48,10 +49,12 @@ fun PoinTaskApp() {
     LaunchedEffect(Unit) { delay(1200); splash = false }
     val user = rememberUser()
     val accountStatus = rememberAccountStatus(user?.uid)
+    val config = AppConfig.current
+    val adminAccess = rememberAdminAccess(user?.uid)
     if (user != null) {
         LeaderboardSync(user)
         ReferralSync(user)
-        LaunchedEffect(user.uid) { UserStore.ensure(user) }
+        LaunchedEffect(user.uid) { AppConfig.start(); UserStore.ensure(user) }
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Brand, background = Page_, surface = Color.White)) {
@@ -59,8 +62,32 @@ fun PoinTaskApp() {
         when {
             splash -> SplashScreen(1100)
             user == null -> LoginScreen()
+            config.maintenance && !adminAccess -> MaintenanceScreen()
             accountStatus == "blocked" || accountStatus == "deleted" || accountStatus == "inactive" -> AccountBlockedScreen(accountStatus)
             else -> Main()
+        }
+    }
+}
+
+@Composable
+private fun rememberAdminAccess(uid: String?): Boolean {
+    var admin by remember(uid) { mutableStateOf(FirebaseAuth.getInstance().currentUser?.email == ADMIN_EMAIL) }
+    LaunchedEffect(uid) {
+        if (uid == null) return@LaunchedEffect
+        FirebaseDatabase.getInstance().getReference("admins/$uid").get()
+            .addOnSuccessListener { admin = it.value == true }
+    }
+    return admin
+}
+
+@Composable
+private fun MaintenanceScreen() {
+    Box(Modifier.fillMaxSize().background(Page_).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("🛠️", fontSize = 52.sp)
+            Text("Sedang Maintenance", color = Ink, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+            Text("PoinTask sedang diperbarui. Silakan kembali beberapa saat lagi.", color = PointaskMuted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Button(onClick = { FirebaseAuth.getInstance().signOut() }) { Text("Keluar") }
         }
     }
 }

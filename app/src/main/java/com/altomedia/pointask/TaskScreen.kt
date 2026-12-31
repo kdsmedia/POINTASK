@@ -118,6 +118,7 @@ fun TaskScreen(back: () -> Unit) {
     var tasks by remember { mutableStateOf<List<Task>?>(null) }
     var error by remember { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
+    var customCategories by remember { mutableStateOf<List<String>>(emptyList()) }
     var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var videoTask by remember { mutableStateOf<Task?>(null) }
@@ -127,6 +128,23 @@ fun TaskScreen(back: () -> Unit) {
     var claimingTask by remember { mutableStateOf(false) }
     val user = rememberUser()
     val admin = user?.email == ADMIN
+    DisposableEffect(Unit) {
+        val categoryRef = FirebaseDatabase.getInstance().getReference("taskCategories")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                customCategories = snapshot.children.filter { it.child("active").value == true }
+                    .mapNotNull { it.child("name").getValue(String::class.java)?.trim() }
+                    .filter { it.isNotBlank() }
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        categoryRef.addValueEventListener(listener)
+        onDispose { categoryRef.removeEventListener(listener) }
+    }
+    val taskFilters = remember(customCategories) {
+        filters + customCategories.filterNot { name -> filters.any { it.second.contains(name, true) } }
+            .map { name -> name to "📁 $name" }
+    }
     val rewardState = rememberRewardState(user?.uid)
 
     fun claimTask(completed: Task) {
@@ -211,7 +229,7 @@ fun TaskScreen(back: () -> Unit) {
     }
     Column(Modifier.padding(9.dp), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).background(Color.White, Round).padding(4.dp)) {
-            filters.forEach { (key, label) ->
+            taskFilters.forEach { (key, label) ->
                 val on = key == filter
                 Box(Modifier.clip(Round).background(if (on) Brand else Color.White).clickable { filter = key }
                     .padding(horizontal = 12.dp, vertical = 7.dp)) { Bold(label, 12, if (on) Color.White else Ink) }

@@ -2,12 +2,12 @@ package com.altomedia.pointask
 
 /** Ketetapan bisnis (Brief.txt bagian 6-9). Hanya untuk tampilan; saldo wajib dihitung di server. */
 object PointRules {
-    const val POINTS_PER_USD = 10_000L
-    const val MIN_REDEEM = 10_000L
-    const val DAILY_CHECKIN = 50L
-    const val REFERRAL_BONUS = 500L
-    const val REFERRAL_JOIN_BONUS = 500L
-    const val MAX_REFERRALS = 50
+    val POINTS_PER_USD: Long get() = AppConfig.current.pointValue.coerceAtLeast(1)
+    val MIN_REDEEM: Long get() = AppConfig.current.minRedeem.coerceAtLeast(1)
+    val DAILY_CHECKIN: Long get() = AppConfig.current.checkinBonus.coerceAtLeast(1)
+    val REFERRAL_BONUS: Long get() = AppConfig.current.referralBonus.coerceAtLeast(1)
+    val REFERRAL_JOIN_BONUS: Long get() = AppConfig.current.referralBonus.coerceAtLeast(1)
+    val MAX_REFERRALS: Int get() = AppConfig.current.maxReferral.coerceIn(1, 1000).toInt()
 
     /** 08.., 628.., +628.. menjadi +628..; null jika tidak valid. */
     fun normalizeWhatsapp(input: String): String? {

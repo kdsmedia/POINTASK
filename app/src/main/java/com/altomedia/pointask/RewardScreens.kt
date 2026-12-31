@@ -42,6 +42,7 @@ fun CheckInContent() {
     var today by remember { mutableStateOf(Rewards.today()) }
     var clockReady by remember { mutableStateOf(false) }
     var rewardPopup by remember { mutableStateOf<Rewards.ClaimResult.Success?>(null) }
+    val config = AppConfig.current
 
     LaunchedEffect(Unit) {
         Rewards.startClock()
@@ -67,7 +68,7 @@ fun CheckInContent() {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Art(R.drawable.art_calendar, 92.dp)
-        Headline("Check-in 7 Hari", "Bonus makin besar setiap hari: 50 → 500 poin. Reset pukul 00.00 WIB.")
+        Headline("Check-in 7 Hari", "Bonus makin besar setiap hari: ${Rewards.checkinPoints(1)} → ${Rewards.checkinPoints(7)} poin. Reset pukul 00.00 WIB.")
         StreakBoard(claimedDays = claimedDays, todayDay = nextDay, checked = checked)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Poin Anda", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -80,6 +81,7 @@ fun CheckInContent() {
         Text(
             text = when {
                 !clockReady -> "Menyinkronkan waktu server. Tunggu sebentar..."
+                !config.checkinActive -> "Check-in sedang dinonaktifkan oleh administrator."
                 checked -> "✅ Check-in hari ini selesai. Kembali besok untuk melanjutkan streak."
                 broken -> "⚠️ Satu hari terlewat. Streak dimulai lagi dari Hari 1."
                 else -> "Check-in sekali sehari. Jangan lewatkan agar bonus terus naik."
@@ -95,12 +97,13 @@ fun CheckInContent() {
         GlowButton(
             text = when {
                 !clockReady -> "Menyinkronkan waktu..."
+                !config.checkinActive -> "Check-in Dinonaktifkan"
                 !state.loaded -> "Memuat data..."
                 claiming -> "Memproses..."
                 checked -> "Sudah Check-in Hari Ini"
                 else -> "Check-in Hari $nextDay • +${Rewards.formatPoints(nextPoints)} poin"
             },
-            enabled = state.loaded && clockReady && !checked && !claiming,
+            enabled = state.loaded && clockReady && !checked && !claiming && config.checkinActive,
             loading = claiming,
             onClick = {
                 claiming = true
@@ -344,7 +347,7 @@ private fun CheckInCalendar(checkedDates: Set<String>, today: String) {
             }
         }
         Text(
-            "Hijau = sudah check-in • Bonus harian 50–500 poin • reset 00.00 WIB",
+            "Hijau = sudah check-in • Bonus harian ${Rewards.checkinPoints(1)}–${Rewards.checkinPoints(7)} poin • reset 00.00 WIB",
             color = PointaskMuted, fontSize = 9.sp,
         )
     }

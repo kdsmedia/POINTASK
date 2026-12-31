@@ -211,8 +211,16 @@ private fun AdminUsersHero() {
             )
             .border(1.dp, Color(0xFF63C7FF).copy(alpha = .45f), RoundedCornerShape(16.dp)),
     ) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(18.dp)
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.Transparent))),
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp)
+                .background(Color(0xFF62D8FF).copy(alpha = .55f)),
+        )
         Image(
-            painterResource(R.drawable.nav_profil), null,
+            painterResource(R.drawable.bonus_friends), null,
             Modifier.align(Alignment.CenterStart).padding(start = 5.dp).size(53.dp),
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
         )
@@ -226,7 +234,7 @@ private fun AdminUsersHero() {
 @Composable
 private fun AdminUsersStats(users: List<AdminUser>) {
     val stats = listOf(
-        AdminSmallStat(users.size.toString(), "Total Pengguna", R.drawable.nav_profil, Color(0xFF0A5BFF), Color(0xFF062DAA)),
+        AdminSmallStat(users.size.toString(), "Total Pengguna", R.drawable.bonus_friends, Color(0xFF0A5BFF), Color(0xFF062DAA)),
         AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.admin_check_green, Color(0xFF15B94A), Color(0xFF087A35)),
         AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(users.count { it.vip != "vip0" }.toString(), "User VIP", R.drawable.art_crown, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
@@ -240,19 +248,39 @@ data class AdminSmallStat(val value: String, val label: String, val icon: Int, v
 
 @Composable
 fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
-    Column(
+    val shape = RoundedCornerShape(13.dp)
+    Box(
         modifier.height(70.dp)
-            .shadow(5.dp, RoundedCornerShape(13.dp), spotColor = stat.end.copy(alpha = .45f))
-            .clip(RoundedCornerShape(13.dp))
-            .background(Brush.verticalGradient(listOf(stat.start, stat.end)))
-            .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
-            .padding(horizontal = 3.dp, vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .shadow(8.dp, shape, spotColor = stat.end.copy(alpha = .55f), ambientColor = stat.start.copy(alpha = .25f))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(stat.end, Color(0xFF04113D))))
+            .padding(bottom = 3.dp),
     ) {
-        Image(painterResource(stat.icon), null, Modifier.size(22.dp))
-        Text(stat.value, color = AdminOnDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(stat.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Column(
+            Modifier.fillMaxSize().clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = .22f),
+                            stat.start,
+                            stat.end,
+                        ),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = .45f), shape)
+                .padding(horizontal = 3.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Image(painterResource(stat.icon), null, Modifier.size(22.dp))
+            Text(stat.value, color = AdminOnDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(stat.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(13.dp)
+                .clip(RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .48f), Color.Transparent))),
+        )
     }
 }
 
@@ -352,25 +380,38 @@ private fun AdminUserCard(
     onDetail: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    Row(
+    Box(
         Modifier.fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .18f))
-            .clip(RoundedCornerShape(14.dp)).background(Color.White)
-            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .shadow(9.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .28f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .12f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFFC9D2F5), Color(0xFF8B97D0))))
+            .padding(bottom = 3.dp),
     ) {
-        Box {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFDFCFF), Color(0xFFF0F2FF))))
+                .border(1.dp, Color.White.copy(alpha = .95f), RoundedCornerShape(14.dp))
+                .padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+        Box(
+            Modifier.size(60.dp)
+                .shadow(7.dp, CircleShape, spotColor = Color(0xFF1C45A8).copy(alpha = .35f))
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(Color.White, Color(0xFFD8DDF5))))
+                .border(1.dp, Color.White, CircleShape)
+                .padding(2.dp),
+        ) {
             if (user.photo.isNotBlank()) {
                 AsyncImage(
                     model = user.photo,
                     contentDescription = user.name,
-                    modifier = Modifier.size(56.dp).clip(CircleShape),
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 )
             } else {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AdminBlue, AdminPurple))),
+                    Modifier.fillMaxSize().clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF46A6FF), AdminBlue, AdminPurple))),
                     contentAlignment = Alignment.Center,
                 ) { Text(user.name.take(1).uppercase(), color = AdminOnDark, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
             }
@@ -399,6 +440,12 @@ private fun AdminUserCard(
             if (user.active) AdminUserAction("Nonaktifkan", "🚫", Color(0xFFFFD7DB), Color(0xFFD63737), onToggle)
             else AdminUserAction("Aktifkan", "✅", Color(0xFFBFF5D2), Color(0xFF0B9B4B), onToggle)
         }
+        }
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(18.dp)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .40f), Color.Transparent))),
+        )
     }
 }
 
@@ -447,9 +494,9 @@ private fun AdminVipPill(user: AdminUser) {
 private fun AdminUserAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(22.dp)
-            .shadow(2.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .25f))
-            .clip(RoundedCornerShape(7.dp)).background(background)
-            .border(1.dp, Color.White.copy(alpha = .65f), RoundedCornerShape(7.dp))
+            .shadow(4.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .40f))
+            .clip(RoundedCornerShape(7.dp)).background(Brush.verticalGradient(listOf(background.copy(alpha = .82f), background)))
+            .border(1.dp, Color.White.copy(alpha = .80f), RoundedCornerShape(7.dp))
             .clickable(onClick = onClick).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -477,9 +524,10 @@ private fun AdminUsersSummary(total: Int, onExport: () -> Unit) {
             Text("Kelola akun dengan aman dan mudah.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.5.sp, maxLines = 1)
         }
         Row(
-            Modifier.shadow(5.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .45f))
+            Modifier.shadow(8.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .55f))
                 .clip(RoundedCornerShape(11.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFD34D), Color(0xFFFFB21C))))
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFE58A), Color(0xFFFFC533), Color(0xFFFF9D00))))
+                .border(1.dp, Color.White.copy(alpha = .70f), RoundedCornerShape(11.dp))
                 .clickable(onClick = onExport).padding(horizontal = 7.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),

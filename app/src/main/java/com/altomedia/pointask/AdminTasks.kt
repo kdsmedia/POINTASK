@@ -162,8 +162,16 @@ private fun AdminTasksHero() {
             )
             .border(1.dp, Color(0xFF63C7FF).copy(alpha = .45f), RoundedCornerShape(16.dp)),
     ) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(18.dp)
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.Transparent))),
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp)
+                .background(Color(0xFF62D8FF).copy(alpha = .55f)),
+        )
         Image(
-            painterResource(R.drawable.nav_task), null,
+            painterResource(R.drawable.task_survey), null,
             Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(52.dp),
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
         )
@@ -177,7 +185,7 @@ private fun AdminTasksHero() {
 @Composable
 private fun AdminTasksStats(tasks: List<AdminTask>) {
     val stats = listOf(
-        AdminSmallStat(tasks.size.toString(), "Total Task", R.drawable.nav_task, Color(0xFF0A5BFF), Color(0xFF062DAA)),
+        AdminSmallStat(tasks.size.toString(), "Total Task", R.drawable.task_survey, Color(0xFF0A5BFF), Color(0xFF062DAA)),
         AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.admin_play_green, Color(0xFF15B94A), Color(0xFF087A35)),
         AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.admin_alert_orange, Color(0xFFFFB21C), Color(0xFFE77800)),
         AdminSmallStat(Rewards.formatPoints(tasks.sumOf { it.points }), "Total Hadiah", R.drawable.nav_bonus, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
@@ -228,14 +236,20 @@ private fun AdminTaskCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Row(
+    Box(
         Modifier.fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .18f))
-            .clip(RoundedCornerShape(14.dp)).background(Color.White)
-            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .shadow(9.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .28f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .12f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFFC9D2F5), Color(0xFF8B97D0))))
+            .padding(bottom = 3.dp),
     ) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFDFCFF), Color(0xFFF0F2FF))))
+                .border(1.dp, Color.White.copy(alpha = .95f), RoundedCornerShape(14.dp))
+                .padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         Box(
             Modifier.size(58.dp)
                 .shadow(4.dp, RoundedCornerShape(12.dp), spotColor = Color(0xFF2B5BC7).copy(alpha = .30f))
@@ -292,6 +306,12 @@ private fun AdminTaskCard(
             AdminTaskAction("Duplikat", "📋", Color(0xFFB58BFF), Color(0xFF6A35D8), onDuplicate)
             AdminTaskAction("Hapus", "🗑", Color(0xFFFFD7DB), Color(0xFFD63737), onDelete)
         }
+        }
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(18.dp)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .40f), Color.Transparent))),
+        )
     }
 }
 
@@ -306,9 +326,9 @@ private fun AdminTaskTag(text: String, background: Color, content: Color) {
 private fun AdminTaskAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(22.dp)
-            .shadow(2.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .25f))
-            .clip(RoundedCornerShape(7.dp)).background(background)
-            .border(1.dp, Color.White.copy(alpha = .65f), RoundedCornerShape(7.dp))
+            .shadow(4.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .40f))
+            .clip(RoundedCornerShape(7.dp)).background(Brush.verticalGradient(listOf(background.copy(alpha = .82f), background)))
+            .border(1.dp, Color.White.copy(alpha = .80f), RoundedCornerShape(7.dp))
             .clickable(onClick = onClick).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -368,9 +388,10 @@ private fun AdminTasksSummary(onStats: () -> Unit) {
             Text("Tambah, edit atau nonaktifkan task sesuai kebutuhan Anda.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.2.sp, maxLines = 2)
         }
         Row(
-            Modifier.shadow(5.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .45f))
+            Modifier.shadow(8.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .55f))
                 .clip(RoundedCornerShape(11.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFD34D), Color(0xFFFFB21C))))
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFE58A), Color(0xFFFFC533), Color(0xFFFF9D00))))
+                .border(1.dp, Color.White.copy(alpha = .70f), RoundedCornerShape(11.dp))
                 .clickable(onClick = onStats).padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),

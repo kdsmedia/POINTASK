@@ -156,7 +156,8 @@ private fun ReferralInputSection() {
     var message by remember(user.uid) { mutableStateOf("") }
     var claiming by remember(user.uid) { mutableStateOf(false) }
     val claimed = state.referralClaimed
-    val canClaim = !claimed && !claiming && state.loaded && code.length == 6
+    val config = AppConfig.current
+    val canClaim = !claimed && !claiming && state.loaded && code.length == 6 && config.referralActive
 
     Column(
         Modifier.fillMaxWidth()
@@ -191,7 +192,7 @@ private fun ReferralInputSection() {
             value = code,
             onValueChange = { input -> code = input.filter { it.isDigit() }.take(6) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !claimed && !claiming && state.loaded,
+            enabled = !claimed && !claiming && state.loaded && config.referralActive,
             label = { Text("Kode referral") },
             placeholder = { Text("Contoh: 123456") },
             singleLine = true,
@@ -243,6 +244,7 @@ private fun ReferralInputSection() {
         ) {
             Text(
                 when {
+                    !config.referralActive -> "Referral Dinonaktifkan"
                     claimed -> "Sudah Diklaim"
                     claiming -> "Memproses..."
                     !state.loaded -> "Memuat..."

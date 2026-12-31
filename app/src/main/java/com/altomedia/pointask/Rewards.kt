@@ -40,7 +40,11 @@ object Rewards {
     const val DAILY_WATCH_LIMIT = 20
     const val WATCH_POINTS = 50L
     const val CHECKIN_MAX_DAY = 7
-    val CHECKIN_BONUS = longArrayOf(50, 100, 150, 200, 250, 300, 500)
+    val CHECKIN_BONUS: LongArray
+        get() {
+            val base = AppConfig.current.checkinBonus.coerceAtLeast(1)
+            return longArrayOf(base, base * 2, base * 3, base * 4, base * 5, base * 6, base * 10)
+        }
 
     private val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
     @Volatile private var serverTimeOffsetMs = 0L

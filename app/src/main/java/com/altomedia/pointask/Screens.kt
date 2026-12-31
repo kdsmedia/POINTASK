@@ -67,7 +67,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
                     Sub.REFERRAL -> Unit
                     Sub.REDEEM -> {
                         Art(R.drawable.art_prize, 140.dp)
-                        Headline("Tukar Poin Anda", "Minimum 10.000 poin (setara 1 USD).")
+                        Headline("Tukar Poin Anda", "Minimum ${Rewards.formatPoints(PointRules.MIN_REDEEM)} poin (setara 1 USD).")
                         RedeemPayoutCard(onEdit = { go(Menu.PROFIL) })
                     }
                     Sub.SPIN, Sub.LUCKY, Sub.AIRDROP, Sub.RANKING -> Unit
@@ -155,7 +155,7 @@ private fun RedeemPayoutCard(onEdit: () -> Unit) {
         if (payout.isConfigured) {
             Button(
                 onClick = {
-                    if (points < 10_000) message = "Saldo minimal 10.000 poin untuk penukaran."
+                    if (points < PointRules.MIN_REDEEM) message = "Saldo minimal ${Rewards.formatPoints(PointRules.MIN_REDEEM)} poin untuk penukaran."
                     else request = true
                 },
                 Modifier.fillMaxWidth().height(38.dp),
