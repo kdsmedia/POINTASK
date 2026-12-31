@@ -60,7 +60,7 @@ jobs:
             exit 0
           fi
           PROJECT_ID=$(python3 -c "import json;print(json.load(open('app/google-services.json'))['project_info']['project_id'])")
-          if ! npx --yes firebase-tools@latest deploy --only database,firestore --project "$PROJECT_ID" --non-interactive; then
+          if ! npx --yes firebase-tools@13 deploy --only database,firestore --project "$PROJECT_ID" --non-interactive; then
             echo "::warning title=Firebase deploy gagal::Deploy aturan Firebase gagal, tetapi APK tetap disimpan."
           fi
       - name: Simpan APK dan AAB ke folder ALTOMEDIA
