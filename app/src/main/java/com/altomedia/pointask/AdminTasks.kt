@@ -1,5 +1,6 @@
 package com.altomedia.pointask
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,11 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -27,8 +31,7 @@ import java.util.Locale
 private val defaultCategories = listOf("video", "survey", "game", "app", "website", "social", "referral", "event", "custom")
 
 @Composable
-fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>) {
-    var query by remember { mutableStateOf("") }
+fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, onStats: () -> Unit = {}) {
     var category by remember { mutableStateOf("semua") }
     var status by remember { mutableStateOf("semua") }
     var limit by remember { mutableIntStateOf(20) }
@@ -36,59 +39,42 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>) {
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<AdminTask?>(null) }
     var managingCategories by remember { mutableStateOf(false) }
+    var categoryPicker by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
     val categoryNames = (categories.filter { it.active }.map { it.name } + defaultCategories).distinct()
     val filtered = tasks.filter { task ->
-        val matchesQuery = query.isBlank() || task.title.contains(query, true) || task.desc.contains(query, true)
         val matchesCategory = category == "semua" || task.category == category
         val matchesStatus = when (status) {
             "active" -> task.active
             "inactive" -> !task.active
             else -> true
         }
-        matchesQuery && matchesCategory && matchesStatus
+        matchesCategory && matchesStatus
     }.sortedWith(compareBy({ it.order }, { -it.createdAt }))
     val shown = filtered.take(limit)
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        Modifier.fillMaxSize().background(Color(0xFFF3F4FD)).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
-        contentPadding = PaddingValues(vertical = 9.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 10.dp),
     ) {
-        item { AdminSectionTitle("Kelola Task", "Buat, atur, dan pantau seluruh misi PoinTask") }
+        item { AdminTasksHero() }
+        item { AdminTasksStats(tasks) }
         item {
-            AdminStatGrid(
-                listOf(
-                    Triple("Total Task", tasks.size.toString(), AdminBlue),
-                    Triple("Task Aktif", tasks.count { it.active }.toString(), AdminGreen),
-                    Triple("Task Nonaktif", tasks.count { !it.active }.toString(), AdminRed),
-                    Triple("Total Hadiah", Rewards.formatPoints(tasks.sumOf { it.points }), AdminGold),
-                ),
-            )
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AdminPrimaryButton("+ Tambah Task") { creating = true }
-                AdminOutlineButton("Kategori") { managingCategories = true }
-            }
-        }
-        item {
-            AdminGlassCard {
-                AdminField("Cari task", query, { query = it; limit = 20 })
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    AdminChip("Semua", status == "semua") { status = "semua"; limit = 20 }
-                    AdminChip("Aktif", status == "active") { status = "active"; limit = 20 }
-                    AdminChip("Nonaktif", status == "inactive") { status = "inactive"; limit = 20 }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    AdminChip("Semua Kategori", category == "semua") { category = "semua"; limit = 20 }
-                    categoryNames.forEach { name -> AdminChip(name, category == name) { category = name; limit = 20 } }
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                AdminTaskAddButton(Modifier.weight(1f)) { creating = true }
+                AdminTaskCategoryButton(if (category == "semua") "Semua Kategori" else category.uppercase()) { categoryPicker = true }
             }
         }
         if (message.isNotBlank()) item {
-            AdminGlassCard { Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 10.sp) }
+            Text(
+                message,
+                color = if (message.startsWith("Gagal")) AdminRed else AdminGreen,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp),
+            )
         }
         if (shown.isEmpty()) item { AdminEmpty("Belum ada task. Tambahkan task pertama.") }
         items(shown) { task ->
@@ -115,9 +101,18 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>) {
             )
         }
         if (filtered.size > shown.size) item { AdminPrimaryButton("Muat lagi") { limit += 20 } }
-        item { Spacer(Modifier.height(8.dp)) }
+        item { AdminTasksSummary(onStats) }
     }
 
+    if (categoryPicker) AdminTaskCategoryPicker(
+        categories = categoryNames,
+        selected = category,
+        status = status,
+        onSelectCategory = { category = it; limit = 20 },
+        onSelectStatus = { status = it; limit = 20 },
+        onManage = { categoryPicker = false; managingCategories = true },
+        onClose = { categoryPicker = false },
+    )
     if (creating || editing != null) {
         AdminTaskFormDialog(
             task = editing ?: AdminTask(),
@@ -154,6 +149,77 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>) {
 }
 
 @Composable
+private fun AdminTasksHero() {
+    Box(
+        Modifier.fillMaxWidth().height(64.dp)
+            .shadow(7.dp, RoundedCornerShape(16.dp), spotColor = Color(0xFF00124D).copy(alpha = .45f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF071D86), Color(0xFF0B2CB8), Color(0xFF4B10B8), Color(0xFF8C28D6)),
+                ),
+            )
+            .border(1.dp, Color(0xFF63C7FF).copy(alpha = .45f), RoundedCornerShape(16.dp)),
+    ) {
+        Image(
+            painterResource(R.drawable.nav_task), null,
+            Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(52.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 66.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Kelola Task", color = AdminOnDark, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Atur tugas, hadiah dan kategori task.", color = AdminOnDark.copy(alpha = .85f), fontSize = 8.5.sp)
+        }
+    }
+}
+
+@Composable
+private fun AdminTasksStats(tasks: List<AdminTask>) {
+    val stats = listOf(
+        AdminSmallStat(tasks.size.toString(), "Total Task", R.drawable.nav_task, Color(0xFF0A5BFF), Color(0xFF062DAA)),
+        AdminSmallStat(tasks.count { it.active }.toString(), "Task Aktif", R.drawable.task_video, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(tasks.count { !it.active }.toString(), "Task Nonaktif", R.drawable.prof_bell, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(Rewards.formatPoints(tasks.sumOf { it.points }), "Total Hadiah", R.drawable.nav_bonus, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        stats.forEach { stat -> AdminSmallStatCard(stat, Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun AdminTaskAddButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(38.dp).shadow(6.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .38f))
+            .clip(RoundedCornerShape(13.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))))
+            .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text("＋", color = AdminOnDark, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.width(4.dp))
+        Text("Tambah Task Baru", color = AdminOnDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun AdminTaskCategoryButton(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.height(38.dp).shadow(4.dp, RoundedCornerShape(13.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .20f))
+            .clip(RoundedCornerShape(13.dp)).background(Color.White)
+            .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp))
+            .clickable(onClick = onClick).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text("▦", color = Color(0xFF2B5BC7), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = Ink, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text("⌄", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
 private fun AdminTaskCard(
     task: AdminTask,
     onEdit: () -> Unit,
@@ -161,28 +227,173 @@ private fun AdminTaskCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    AdminGlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(task.title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${task.category} · ${Rewards.formatPoints(task.points)} poin", color = AdminBlue, fontSize = 8.5.sp)
-                Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(
+        Modifier.fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .18f))
+            .clip(RoundedCornerShape(14.dp)).background(Color.White)
+            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(58.dp)
+                .shadow(4.dp, RoundedCornerShape(12.dp), spotColor = Color(0xFF2B5BC7).copy(alpha = .30f))
+                .clip(RoundedCornerShape(12.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF1C92FF), Color(0xFF0A4FE3)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (task.thumbnail.isNotBlank()) {
+                AsyncImage(
+                    model = task.thumbnail,
+                    contentDescription = task.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+            } else {
+                Image(
+                    painterResource(taskImage(task.category)), null,
+                    Modifier.size(46.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
             }
-            Text(if (task.active) "AKTIF" else "NONAKTIF", color = if (task.active) AdminGreen else AdminRed, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            AdminChip("Edit", false, onEdit)
-            AdminChip(if (task.active) "Nonaktifkan" else "Aktifkan", false, onToggle)
-            AdminChip("Duplikat", false, onDuplicate)
-            AdminChip("Hapus", false, onDelete)
+        Column(Modifier.weight(1f).padding(horizontal = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(task.title.ifBlank { "Task tanpa nama" }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = PointaskMuted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AdminTaskTag("▶ ${task.category.replaceFirstChar { it.uppercase() }}", Color(0xFFE7F0FF), Color(0xFF2B5BC7))
+                AdminTaskTag("◷ ${taskDurationLabel(task)}", Color(0xFFE7F0FF), Color(0xFF2B5BC7))
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (task.durationSeconds > 0) Text("Durasi ${task.durationSeconds}s", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
-            if (task.durationDays > 0) Text("Install ${task.durationDays} hari", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
-            if (task.limit > 0) Text("Limit ${task.limit}", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
-            Text("Order ${task.order}", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp), modifier = Modifier.width(52.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.art_coins), null, Modifier.size(22.dp))
+                Text("+${Rewards.formatPoints(task.points)}", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+            Text("Poin", color = PointaskMuted, fontSize = 7.sp)
+            Box(
+                Modifier.clip(RoundedCornerShape(7.dp))
+                    .background(if (task.active) Color(0xFFDDFBE8) else Color(0xFFFFE1E1))
+                    .clickable(onClick = onToggle).padding(horizontal = 5.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    if (task.active) "✓ Aktif" else "! Nonaktif",
+                    color = if (task.active) Color(0xFF0B9B4B) else Color(0xFFD63737),
+                    fontSize = 6.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                )
+            }
+        }
+        Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(66.dp).background(Color(0xFFE8EAF5)))
+        Column(Modifier.width(78.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AdminTaskAction("Edit", "✏️", Color(0xFF0B7BFF), Color.White, onEdit)
+            AdminTaskAction("Duplikat", "📋", Color(0xFFB58BFF), Color(0xFF6A35D8), onDuplicate)
+            AdminTaskAction("Hapus", "🗑", Color(0xFFFFD7DB), Color(0xFFD63737), onDelete)
         }
     }
+}
+
+@Composable
+private fun AdminTaskTag(text: String, background: Color, content: Color) {
+    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(background).padding(horizontal = 5.dp, vertical = 2.dp)) {
+        Text(text, color = content, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AdminTaskAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(22.dp)
+            .shadow(2.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .25f))
+            .clip(RoundedCornerShape(7.dp)).background(background)
+            .border(1.dp, Color.White.copy(alpha = .65f), RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(icon, fontSize = 8.sp)
+        Spacer(Modifier.width(2.dp))
+        Text(label, color = content, fontSize = 6.8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AdminTaskCategoryPicker(
+    categories: List<String>,
+    selected: String,
+    status: String,
+    onSelectCategory: (String) -> Unit,
+    onSelectStatus: (String) -> Unit,
+    onManage: () -> Unit,
+    onClose: () -> Unit,
+) {
+    PointaskDialog(
+        title = "Pilih Kategori",
+        confirmText = "Terapkan",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = "Tutup",
+    ) {
+        Text("Kategori", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AdminChip("Semua Kategori", selected == "semua") { onSelectCategory("semua") }
+            categories.forEach { name -> AdminChip(name, selected == name) { onSelectCategory(name) } }
+        }
+        Text("Status", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AdminChip("Semua", status == "semua") { onSelectStatus("semua") }
+            AdminChip("Aktif", status == "active") { onSelectStatus("active") }
+            AdminChip("Nonaktif", status == "inactive") { onSelectStatus("inactive") }
+        }
+        AdminChip("Kelola Kategori", false, onManage)
+    }
+}
+
+@Composable
+private fun AdminTasksSummary(onStats: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(52.dp)
+            .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .35f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0B4FE8), Color(0xFF3A10B8), Color(0xFF7A18D0))))
+            .border(1.dp, Color(0xFF62B9FF).copy(alpha = .45f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.art_trophy), null, Modifier.size(40.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("Kelola Task dengan Mudah!", color = AdminOnDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("Tambah, edit atau nonaktifkan task sesuai kebutuhan Anda.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.2.sp, maxLines = 2)
+        }
+        Row(
+            Modifier.shadow(5.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .45f))
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFD34D), Color(0xFFFFB21C))))
+                .clickable(onClick = onStats).padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text("▥", color = AdminOnDark, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Lihat Statistik", color = AdminOnDark, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+private fun taskImage(category: String): Int = when (category.lowercase()) {
+    "video" -> R.drawable.task_video
+    "survey" -> R.drawable.task_survey
+    "game" -> R.drawable.task_game
+    "referral", "social", "share" -> R.drawable.task_share
+    "event" -> R.drawable.task_event
+    "app" -> R.drawable.task_game
+    else -> R.drawable.nav_task
+}
+
+private fun taskDurationLabel(task: AdminTask): String = when {
+    task.durationSeconds > 0 -> "${(task.durationSeconds / 60).coerceAtLeast(1)} Menit"
+    task.durationDays > 0 -> "${task.durationDays} Hari"
+    else -> "Tanpa Batas"
 }
 
 @Composable

@@ -120,7 +120,7 @@ fun AdminPanel(back: () -> Unit) {
                     when (current) {
                         AdminSection.DASHBOARD -> AdminDashboard(bundle, period, { period = it }) { section = it }
                         AdminSection.USERS -> AdminUsersScreen(bundle.users)
-                        AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories)
+                        AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories) { section = AdminSection.REPORTS }
                         AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
                         AdminSection.SETTINGS -> AdminSettingsScreen(bundle)
                         AdminSection.BONUSES -> AdminBonusesScreen(bundle)
@@ -252,28 +252,38 @@ private fun AdminHeader(
         }
         return
     }
-    Row(
-        Modifier.fillMaxWidth().background(Hero, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-            .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        Modifier.fillMaxWidth().height(78.dp).background(Hero, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).statusBarsPadding(),
     ) {
-        BackButton(back, Modifier.size(38.dp))
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.home_logo), "PoinTask", Modifier.height(28.dp))
-            Text("PANEL ADMIN · ${section.label.uppercase()}", color = AdminOnDark.copy(alpha = .78f), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier.align(Alignment.Center).padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painterResource(R.drawable.home_logo), "PoinTask",
+                Modifier.width(126.dp).height(29.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
-                    .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = home),
-                contentAlignment = Alignment.Center,
-            ) { Image(painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(21.dp), colorFilter = ColorFilter.tint(AdminOnDark)) }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
-                    .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = settings),
-                contentAlignment = Alignment.Center,
-            ) { Text("⚙️", fontSize = 18.sp) }
+                Modifier.padding(top = 2.dp)
+                    .shadow(5.dp, RoundedCornerShape(50), spotColor = Color(0xFF24005F).copy(alpha = .5f))
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFC25BFF), Color(0xFF6B1DE8))))
+                    .border(1.dp, AdminOnDark.copy(alpha = .35f), RoundedCornerShape(50))
+                    .padding(horizontal = 9.dp, vertical = 2.dp),
+            ) { Text("Panel Admin", color = AdminOnDark, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold) }
         }
+        BackButton(back, Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(38.dp))
+        Box(
+            Modifier.align(Alignment.CenterEnd).padding(end = 7.dp).size(38.dp)
+                .shadow(6.dp, CircleShape, spotColor = Color(0xFF00124D).copy(alpha = .55f))
+                .clip(CircleShape).background(AdminOnDark.copy(alpha = .16f))
+                .border(1.dp, AdminOnDark.copy(alpha = .35f), CircleShape).clickable(onClick = home),
+            contentAlignment = Alignment.Center,
+        ) { Image(painterResource(R.drawable.nav_home), "Dashboard", Modifier.size(23.dp), colorFilter = ColorFilter.tint(AdminOnDark)) }
+    }
+}
+
     }
 }
 @Composable

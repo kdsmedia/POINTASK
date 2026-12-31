@@ -9,13 +9,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
@@ -42,20 +49,15 @@ fun AdminUsersScreen(users: List<AdminUser>) {
     var confirm by remember { mutableStateOf<Pair<AdminUser, String>?>(null) }
     var deleteUser by remember { mutableStateOf<AdminUser?>(null) }
     var message by remember { mutableStateOf("") }
+    var filtersOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val filtered = users.filter { user ->
         val matchesQuery = query.isBlank() ||
             user.name.contains(query, true) ||
             user.email.contains(query, true) ||
             user.uid.contains(query, true)
-        val matchesStatus = when (status) {
-            "semua" -> true
-            "active" -> user.status == "active"
-            "inactive" -> user.status == "inactive"
-            "blocked" -> user.status == "blocked"
-            "deleted" -> user.status == "deleted"
-            else -> true
-        }
+        val matchesStatus = status == "semua" || user.status == status
         val matchesVip = vip == "semua" || user.vip == vip
         val matchesBalance = when (balance) {
             "low" -> user.points < 10000
@@ -68,7 +70,6 @@ fun AdminUsersScreen(users: List<AdminUser>) {
         when (sort) {
             "nama" -> it.sortedBy { user -> user.name.lowercase() }
             "terbaru" -> it.sortedByDescending { user -> user.createdAt }
-            "saldo" -> it.sortedByDescending { user -> user.points }
             else -> it.sortedByDescending { user -> user.points }
         }
     }
@@ -76,66 +77,64 @@ fun AdminUsersScreen(users: List<AdminUser>) {
     val selected = users.firstOrNull { it.uid == selectedUid }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        Modifier.fillMaxSize().background(Color(0xFFF3F4FD)).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
-        contentPadding = PaddingValues(vertical = 9.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 10.dp),
     ) {
-        item { AdminSectionTitle("Kelola Pengguna", "Cari, filter, dan kelola seluruh akun PoinTask") }
+        item { AdminUsersHero() }
+        item { AdminUsersStats(users) }
         item {
-            AdminGlassCard {
-                AdminField("Cari nama, email, atau ID pengguna", query, { query = it; limit = 20 })
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("semua" to "Semua", "active" to "Aktif", "inactive" to "Nonaktif", "blocked" to "Blokir", "deleted" to "Terhapus").forEach { (key, label) ->
-                        AdminChip(label, status == key) { status = key; limit = 20 }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("semua", "vip0", "vip1", "vip2", "vip3", "vip4", "vip5").forEach { key ->
-                        AdminChip(if (key == "semua") "Semua Level" else key.uppercase(), vip == key) { vip = key; limit = 20 }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("semua" to "Semua Saldo", "low" to "< 10rb", "mid" to "10rb–50rb", "high" to "> 50rb").forEach { (key, label) ->
-                        AdminChip(label, balance == key) { balance = key; limit = 20 }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("poin" to "Poin", "saldo" to "Saldo", "nama" to "Nama", "terbaru" to "Terbaru").forEach { (key, label) ->
-                        AdminChip("Urut: $label", sort == key) { sort = key }
-                    }
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                AdminSearchField(query, { query = it; limit = 20 }, Modifier.weight(1f))
+                AdminFilterButton { filtersOpen = true }
             }
         }
         if (message.isNotBlank()) item {
-            AdminGlassCard { Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 10.sp) }
-        }
-        item {
-            AdminGlassCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${filtered.size} pengguna", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Menampilkan ${shown.size}", color = AdminBlue, fontSize = 9.sp)
-                }
-            }
+            Text(
+                message,
+                color = if (message.startsWith("Gagal")) AdminRed else AdminGreen,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp),
+            )
         }
         if (shown.isEmpty()) item { AdminEmpty("Tidak ada pengguna yang cocok dengan filter.") }
         items(shown) { user ->
-            Column {
-                AdminUserRow(user) { selectedUid = user.uid }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AdminChip("Detail", false) { selectedUid = user.uid }
-                    AdminChip("Poin", false) { pointUser = user }
-                    AdminChip(if (user.active) "Nonaktifkan" else "Aktifkan", false) {
-                        confirm = user to if (user.active) "inactive" else "active"
-                    }
-                }
-            }
+            AdminUserCard(
+                user = user,
+                onEdit = { editUser = user },
+                onDetail = { selectedUid = user.uid },
+                onToggle = { confirm = user to if (user.active) "inactive" else "active" },
+            )
         }
         if (filtered.size > shown.size) item {
             AdminPrimaryButton("Muat ${minOf(20, filtered.size - shown.size)} pengguna lagi") { limit += 20 }
         }
-        item { Spacer(Modifier.height(8.dp)) }
+        item {
+            AdminUsersSummary(
+                total = filtered.size,
+                onExport = {
+                    exportAdminUsers(context, filtered)
+                    message = "Data pengguna dibagikan."
+                },
+            )
+        }
     }
 
+    if (filtersOpen) AdminUserFilterDialog(
+        status = status,
+        vip = vip,
+        balance = balance,
+        sort = sort,
+        onStatus = { status = it; limit = 20 },
+        onVip = { vip = it; limit = 20 },
+        onBalance = { balance = it; limit = 20 },
+        onSort = { sort = it },
+        onReset = {
+            status = "semua"; vip = "semua"; balance = "semua"; sort = "poin"; limit = 20
+        },
+        onClose = { filtersOpen = false },
+    )
     selected?.let { user ->
         AdminUserDetailDialog(
             user = user,
@@ -193,6 +192,320 @@ fun AdminUsersScreen(users: List<AdminUser>) {
             },
             onDismiss = { deleteUser = null },
         )
+    }
+}
+
+@Composable
+private fun AdminUsersHero() {
+    Box(
+        Modifier.fillMaxWidth().height(64.dp)
+            .shadow(7.dp, RoundedCornerShape(16.dp), spotColor = Color(0xFF00124D).copy(alpha = .45f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF071D86), Color(0xFF0B2CB8), Color(0xFF4B10B8), Color(0xFF8C28D6)),
+                ),
+            )
+            .border(1.dp, Color(0xFF63C7FF).copy(alpha = .45f), RoundedCornerShape(16.dp)),
+    ) {
+        Image(
+            painterResource(R.drawable.nav_profil), null,
+            Modifier.align(Alignment.CenterStart).padding(start = 5.dp).size(53.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 65.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Kelola Pengguna", color = AdminOnDark, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Lihat, cari, dan kelola akun pengguna.", color = AdminOnDark.copy(alpha = .85f), fontSize = 8.5.sp)
+        }
+    }
+}
+
+@Composable
+private fun AdminUsersStats(users: List<AdminUser>) {
+    val stats = listOf(
+        AdminSmallStat(users.size.toString(), "Total Pengguna", R.drawable.nav_profil, Color(0xFF0A5BFF), Color(0xFF062DAA)),
+        AdminSmallStat(users.count { it.active }.toString(), "Aktif", R.drawable.task_survey, Color(0xFF15B94A), Color(0xFF087A35)),
+        AdminSmallStat(users.count { !it.active && !it.deleted }.toString(), "Nonaktif", R.drawable.prof_bell, Color(0xFFFFB21C), Color(0xFFE77800)),
+        AdminSmallStat(users.count { it.vip != "vip0" }.toString(), "User VIP", R.drawable.art_crown, Color(0xFF8B1FFF), Color(0xFF5B10C9)),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        stats.forEach { stat -> AdminSmallStatCard(stat, Modifier.weight(1f)) }
+    }
+}
+
+data class AdminSmallStat(val value: String, val label: String, val icon: Int, val start: Color, val end: Color)
+
+@Composable
+fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
+    Column(
+        modifier.height(70.dp)
+            .shadow(5.dp, RoundedCornerShape(13.dp), spotColor = stat.end.copy(alpha = .45f))
+            .clip(RoundedCornerShape(13.dp))
+            .background(Brush.verticalGradient(listOf(stat.start, stat.end)))
+            .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
+            .padding(horizontal = 3.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Image(painterResource(stat.icon), null, Modifier.size(22.dp))
+        Text(stat.value, color = AdminOnDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(stat.label, color = AdminOnDark.copy(alpha = .95f), fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AdminSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
+            .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp)).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("🔍", fontSize = 16.sp)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Medium),
+            cursorBrush = SolidColor(AdminBlue),
+            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isBlank()) Text("Cari nama, email atau ID pengguna...", color = PointaskMuted, fontSize = 10.sp)
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AdminFilterButton(onClick: () -> Unit) {
+    Row(
+        Modifier.height(40.dp).shadow(5.dp, RoundedCornerShape(13.dp), spotColor = AdminBlue.copy(alpha = .35f))
+            .clip(RoundedCornerShape(13.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0B7BFF), Color(0xFF034FE8))))
+            .border(1.dp, AdminOnDark.copy(alpha = .30f), RoundedCornerShape(13.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("▼", color = AdminOnDark, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Filter", color = AdminOnDark, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun AdminUserFilterDialog(
+    status: String,
+    vip: String,
+    balance: String,
+    sort: String,
+    onStatus: (String) -> Unit,
+    onVip: (String) -> Unit,
+    onBalance: (String) -> Unit,
+    onSort: (String) -> Unit,
+    onReset: () -> Unit,
+    onClose: () -> Unit,
+) {
+    PointaskDialog(
+        title = "Filter Pengguna",
+        confirmText = "Terapkan",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = "Reset",
+        onCancel = { onReset(); onClose() },
+    ) {
+        Text("Status akun", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("semua" to "Semua", "active" to "Aktif", "inactive" to "Nonaktif", "blocked" to "Blokir", "deleted" to "Terhapus").forEach { (key, label) ->
+                AdminChip(label, status == key) { onStatus(key) }
+            }
+        }
+        Text("Level pengguna", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("semua", "vip0", "vip1", "vip2", "vip3", "vip4", "vip5").forEach { key ->
+                AdminChip(if (key == "semua") "Semua" else key.uppercase(), vip == key) { onVip(key) }
+            }
+        }
+        Text("Saldo poin", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("semua" to "Semua", "low" to "< 10rb", "mid" to "10rb–50rb", "high" to "> 50rb").forEach { (key, label) ->
+                AdminChip(label, balance == key) { onBalance(key) }
+            }
+        }
+        Text("Urutkan", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("poin" to "Poin", "nama" to "Nama", "terbaru" to "Terbaru").forEach { (key, label) ->
+                AdminChip(label, sort == key) { onSort(key) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminUserCard(
+    user: AdminUser,
+    onEdit: () -> Unit,
+    onDetail: () -> Unit,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .18f))
+            .clip(RoundedCornerShape(14.dp)).background(Color.White)
+            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            if (user.photo.isNotBlank()) {
+                AsyncImage(
+                    model = user.photo,
+                    contentDescription = user.name,
+                    modifier = Modifier.size(56.dp).clip(CircleShape),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    Modifier.size(56.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AdminBlue, AdminPurple))),
+                    contentAlignment = Alignment.Center,
+                ) { Text(user.name.take(1).uppercase(), color = AdminOnDark, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
+            }
+            if (user.vip != "vip0") Text("👑", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(user.name.ifBlank { "Pengguna" }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                AdminUserStatusPill(user)
+            }
+            Text(user.email.ifBlank { "-" }, color = PointaskMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("ID: ${adminMemberId(user)}", color = PointaskMuted, fontSize = 7.5.sp, maxLines = 1)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.art_coins), null, Modifier.size(25.dp))
+                Text(Rewards.formatPoints(user.points), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("Poin", color = PointaskMuted, fontSize = 7.5.sp)
+            AdminVipPill(user)
+        }
+        Box(Modifier.padding(horizontal = 5.dp).width(1.dp).height(66.dp).background(Color(0xFFE8EAF5)))
+        Column(Modifier.width(84.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AdminUserAction("Edit", "✏️", Color(0xFF0B7BFF), Color.White, onEdit)
+            AdminUserAction("Detail", "📋", Color(0xFFB58BFF), Color(0xFF6A35D8), onDetail)
+            if (user.active) AdminUserAction("Nonaktifkan", "🚫", Color(0xFFFFD7DB), Color(0xFFD63737), onToggle)
+            else AdminUserAction("Aktifkan", "✅", Color(0xFFBFF5D2), Color(0xFF0B9B4B), onToggle)
+        }
+    }
+}
+
+@Composable
+private fun AdminUserStatusPill(user: AdminUser) {
+    val active = user.active
+    Box(
+        Modifier.clip(RoundedCornerShape(8.dp))
+            .background(if (active) Color(0xFFDDFBE8) else Color(0xFFFFE1E1))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    ) {
+        Text(
+            if (active) "● Aktif" else "● Nonaktif",
+            color = if (active) Color(0xFF0B9B4B) else Color(0xFFD63737),
+            fontSize = 6.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun AdminVipPill(user: AdminUser) {
+    val isVip = user.vip != "vip0"
+    val label = when {
+        isVip -> "VIP"
+        user.points < 1000 -> "Basic"
+        else -> "Reguler"
+    }
+    Box(
+        Modifier.clip(RoundedCornerShape(7.dp))
+            .background(if (isVip) Color(0xFFE6C9FF) else Color(0xFFD9E8FF))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            if (isVip) "♛ $label" else "★ $label",
+            color = if (isVip) Color(0xFF8B1FFF) else Color(0xFF2B5BC7),
+            fontSize = 6.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun AdminUserAction(label: String, icon: String, background: Color, content: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(22.dp)
+            .shadow(2.dp, RoundedCornerShape(7.dp), spotColor = background.copy(alpha = .25f))
+            .clip(RoundedCornerShape(7.dp)).background(background)
+            .border(1.dp, Color.White.copy(alpha = .65f), RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(icon, fontSize = 8.sp)
+        Spacer(Modifier.width(2.dp))
+        Text(label, color = content, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AdminUsersSummary(total: Int, onExport: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(43.dp)
+            .shadow(5.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF00124D).copy(alpha = .35f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0B4FE8), Color(0xFF3A10B8), Color(0xFF7A18D0))))
+            .border(1.dp, Color(0xFF62B9FF).copy(alpha = .45f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("ℹ️", fontSize = 18.sp)
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("Total $total pengguna terdaftar", color = AdminOnDark, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("Kelola akun dengan aman dan mudah.", color = AdminOnDark.copy(alpha = .82f), fontSize = 7.5.sp, maxLines = 1)
+        }
+        Row(
+            Modifier.shadow(5.dp, RoundedCornerShape(11.dp), spotColor = Color(0xFFE7A500).copy(alpha = .45f))
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFD34D), Color(0xFFFFB21C))))
+                .clickable(onClick = onExport).padding(horizontal = 7.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text("⬇", color = AdminOnDark, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Export Data", color = AdminOnDark, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+private fun adminMemberId(user: AdminUser): String {
+    val digits = user.uid.filter(Char::isDigit).takeLast(7)
+    if (digits.length >= 4) return "PT$digits"
+    val fallback = (user.uid.hashCode().toLong() and 0xFFFFFF).toString().padStart(7, '0')
+    return "PT$fallback"
+}
+
+private fun exportAdminUsers(context: android.content.Context, users: List<AdminUser>) {
+    val content = buildString {
+        appendLine("Nama;Email;ID;Poin;Status;VIP")
+        users.forEach { appendLine("${it.name};${it.email};${it.uid};${it.points};${it.status};${it.vip}") }
+    }
+    runCatching {
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(android.content.Intent.EXTRA_SUBJECT, "Data pengguna PoinTask")
+            putExtra(android.content.Intent.EXTRA_TEXT, content)
+        }
+        context.startActivity(android.content.Intent.createChooser(intent, "Bagikan data pengguna"))
     }
 }
 
