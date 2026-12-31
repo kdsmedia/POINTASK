@@ -32,7 +32,11 @@
         },
         "at": {
           ".validate": "newData.isNumber() && newData.val() > 0"
-        }
+        },
+        "payoutMethod": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "payoutBank": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "payoutNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "payoutName": { ".validate": "newData.isString() && newData.val().length <= 120" }
       }
     },
     "taskCategories": {
