@@ -15,7 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -304,6 +306,14 @@ fun AdminRedemptionsScreen(bundle: AdminBundle) {
         if (message.isNotBlank()) item { AdminGlassCard { Text(message, color = AdminGreen, fontSize = 9.sp) } }
         if (bundle.redemptions.isEmpty()) item { AdminEmpty("Belum ada permintaan penukaran poin.") }
         items(bundle.redemptions) { redemption ->
+            val clipboard = LocalClipboardManager.current
+            val user = bundle.users.firstOrNull { it.uid == redemption.uid }
+            val account = PayoutAccount(
+                method = redemption.payoutMethod.ifBlank { user?.payoutMethod.orEmpty() },
+                bank = redemption.payoutBank.ifBlank { user?.payoutBank.orEmpty() },
+                number = redemption.payoutNumber.ifBlank { user?.payoutNumber.orEmpty() },
+                name = redemption.payoutName.ifBlank { user?.payoutName.orEmpty() },
+            )
             AdminGlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -312,6 +322,21 @@ fun AdminRedemptionsScreen(bundle: AdminBundle) {
                         Text("${redemption.destination} · ${adminDate(redemption.at)}", color = Ink.copy(alpha = .76f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(redemption.status.uppercase(), color = if (redemption.status == "done") AdminGreen else AdminGold, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                }
+                if (account.isConfigured) {
+                    Text("REKENING TUJUAN", color = AdminBlue, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(account.label, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "No. Rekening: ${account.displayNumber()}",
+                            color = Ink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AdminChip("SALIN", false) { clipboard.setText(AnnotatedString(account.number)) }
+                    }
+                    Text("Atas nama: ${account.name}", color = Ink.copy(alpha = .82f), fontSize = 9.sp)
+                } else {
+                    Text("Data rekening: ${redemption.destination.ifBlank { "belum tersedia" }}", color = AdminRed, fontSize = 9.sp)
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     AdminChip("Setujui", false) { confirm = redemption to "approved" }

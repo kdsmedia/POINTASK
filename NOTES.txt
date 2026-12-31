@@ -48,3 +48,4 @@
 • PoinTask 0.24.3: fungsi Gemini USER AJAIB memakai Interactions API v1beta (model gemini-4-hydrogen), parsing respons steps, batas token yang lebih aman, dan timeout 120 detik.
 • PoinTask 0.24.4: pesan error penyimpanan API Key Gemini diperjelas saat Cloud Function belum aktif (NOT_FOUND), dengan instruksi deploy functions.
 • PoinTask 0.25.0: mode gratis tanpa Cloud Functions — API Key Gemini disimpan di node admin-only `geminiSettings/current`, test koneksi langsung ke Interactions API dari aplikasi, status mode gratis ditampilkan di panel USER AJAIB, dan backend tetap kompatibel saat Blaze/Secret Manager aktif.
+• PoinTask 0.25.1: panel admin penukaran poin menampilkan data rekening tujuan lengkap (bank/e-wallet, nomor rekening, atas nama) dengan tombol salin; data rekening disimpan pada permintaan penukaran dan memakai data profil pengguna sebagai cadangan.

@@ -25,6 +25,10 @@ data class AdminUser(
     val referrals: Long = 0,
     val checkins: Long = 0,
     val redeemed: Long = 0,
+    val payoutMethod: String = "",
+    val payoutBank: String = "",
+    val payoutNumber: String = "",
+    val payoutName: String = "",
 ) {
     val active: Boolean get() = status == "active"
     val blocked: Boolean get() = status == "blocked"
@@ -72,6 +76,10 @@ data class AdminRedemption(
     val destination: String = "",
     val status: String = "pending",
     val at: Long = 0,
+    val payoutMethod: String = "",
+    val payoutBank: String = "",
+    val payoutNumber: String = "",
+    val payoutName: String = "",
 )
 
 data class AdminTransaction(
@@ -158,6 +166,7 @@ internal fun DataSnapshot.adminFlag(key: String): Boolean = child(key).value == 
 internal fun DataSnapshot.toAdminUser(): AdminUser {
     val profile = child("profile")
     val rewards = child("rewards")
+    val payout = child("payout")
     return AdminUser(
         uid = key.orEmpty(),
         name = profile.adminText("name").ifBlank { "Pengguna" },
@@ -173,6 +182,10 @@ internal fun DataSnapshot.toAdminUser(): AdminUser {
         referrals = if (child("referralCount").exists()) adminNumber("referralCount") else child("referrals").childrenCount,
         checkins = if (rewards.child("checkinCount").exists()) rewards.adminNumber("checkinCount") else child("checkins").childrenCount,
         redeemed = child("redemptions").childrenCount,
+        payoutMethod = payout.adminText("method"),
+        payoutBank = payout.adminText("bank"),
+        payoutNumber = payout.adminText("number"),
+        payoutName = payout.adminText("name"),
     )
 }
 
@@ -217,6 +230,10 @@ internal fun DataSnapshot.toAdminRedemption(): AdminRedemption = AdminRedemption
     destination = adminText("destination"),
     status = adminText("status").ifBlank { "pending" },
     at = adminNumber("at"),
+    payoutMethod = adminText("payoutMethod"),
+    payoutBank = adminText("payoutBank"),
+    payoutNumber = adminText("payoutNumber"),
+    payoutName = adminText("payoutName"),
 )
 
 internal fun DataSnapshot.toAdminCategory(): AdminCategory = AdminCategory(
