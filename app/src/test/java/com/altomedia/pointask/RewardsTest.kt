@@ -2,6 +2,7 @@ package com.altomedia.pointask
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RewardsTest {
@@ -55,6 +56,23 @@ class RewardsTest {
 
     @Test fun urutanHadiahRodaSesuaiGambar() {
         assertEquals(listOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L), SpinStore.sectorPrizes.toList())
+    }
+
+    @Test fun fallbackGratisSelaluZonk() {
+        val outcome = SpinStore.localZonkOutcome(now = 1_798_650_000_000L, index = 4)
+        assertEquals(4, outcome.index)
+        assertEquals(0L, outcome.prize)
+        assertEquals(0, outcome.chances)
+        assertEquals("2026-12-31", outcome.date)
+        assertTrue(outcome.local)
+    }
+
+    @Test fun fallbackGratisHanyaBerhentiDiSektorZonk() {
+        listOf(1, 4, 7).forEach { index ->
+            val outcome = SpinStore.localZonkOutcome(index = index)
+            assertEquals(0L, outcome.prize)
+            assertTrue(outcome.index in listOf(1, 4, 7))
+        }
     }
 
     @Test fun hasilServerLamaDipetakanKeSektorYangBenar() {

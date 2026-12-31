@@ -1,6 +1,7 @@
-• Roda spin kini berputar penuh dengan jarum dan tombol tengah tetap di tempat
-• Animasi tarikan, putaran cepat, dan getaran berhenti dibuat lebih natural
-• Hadiah roda diselaraskan dengan urutan sektor pada gambar
-• Hasil spin tetap kompatibel dengan Cloud Function versi lama
+• Roda spin tetap bisa diputar tanpa Cloud Functions (mode gratis)
+• Jika layanan spin belum aktif, roda berhenti di sektor ZONK tanpa menambah poin
+• Mode gratis memakai satu kesempatan per sesi dan tidak mengubah aturan poin
+• Animasi tarikan, putaran cepat, dan getaran berhenti tetap natural
+• Hadiah roda dari server tetap dipakai saat Cloud Functions aktif
 • Aturan Firebase diperketat untuk reward, leaderboard, dan referral
 • Fitur lama tetap dipertahankan

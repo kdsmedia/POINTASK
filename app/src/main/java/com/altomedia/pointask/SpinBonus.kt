@@ -75,6 +75,7 @@ fun SpinBonusBlock() {
     }
     var spinning by remember { mutableStateOf(false) }
     var granting by remember { mutableStateOf(false) }
+    var localSpun by remember(user?.uid) { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<SpinOutcome?>(null) }
     var message by remember { mutableStateOf("") }
 
@@ -94,8 +95,8 @@ fun SpinBonusBlock() {
         }
     }
 
-    val chances = spinState.chances
-    val enabled = user != null && spinState.loaded && !spinning && !granting && chances > 0
+    val chances = if (localSpun) 0 else spinState.chances
+    val enabled = user != null && spinState.loaded && !spinning && !granting && !localSpun && chances > 0
 
     fun beep(toneType: Int, durationMs: Int) {
         runCatching { tone?.startTone(toneType, durationMs) }
@@ -103,6 +104,10 @@ fun SpinBonusBlock() {
 
     fun watchVideo() {
         if (granting || spinning) return
+        if (localSpun) {
+            message = "Mode gratis: kesempatan spin sudah dipakai. Coba lagi besok."
+            return
+        }
         message = ""
         ad.show(
             onReward = {
@@ -140,38 +145,41 @@ fun SpinBonusBlock() {
         }
         SpinStore.spin { result ->
             when (result) {
-                is SpinResult.Success -> scope.launch {
-                    try {
-                        // Tarik sedikit lagi, lalu lepas roda dengan putaran panjang.
-                        rotation.animateTo(
-                            targetValue = rotation.value - 8f,
-                            animationSpec = tween(
-                                durationMillis = 180,
-                                easing = CubicBezierEasing(0.25f, 0f, 0.1f, 1f),
-                            ),
-                        )
-                        val target = spinTarget(rotation.value, result.outcome.index)
-                        rotation.animateTo(
-                            targetValue = target,
-                            animationSpec = tween(
-                                durationMillis = 6200,
-                                easing = CubicBezierEasing(0.12f, 0f, 0.08f, 1f),
-                            ),
-                        )
-                        // Getaran kecil saat berhenti agar tidak terasa seperti animasi kaku.
-                        rotation.animateTo(
-                            targetValue = target + 2f,
-                            animationSpec = tween(90, easing = LinearOutSlowInEasing),
-                        )
-                        rotation.animateTo(
-                            targetValue = target,
-                            animationSpec = tween(140, easing = FastOutSlowInEasing),
-                        )
-                    } finally {
-                        spinning = false
+                is SpinResult.Success -> {
+                    if (result.outcome.local) localSpun = true
+                    scope.launch {
+                        try {
+                            // Tarik sedikit lagi, lalu lepas roda dengan putaran panjang.
+                            rotation.animateTo(
+                                targetValue = rotation.value - 8f,
+                                animationSpec = tween(
+                                    durationMillis = 180,
+                                    easing = CubicBezierEasing(0.25f, 0f, 0.1f, 1f),
+                                ),
+                            )
+                            val target = spinTarget(rotation.value, result.outcome.index)
+                            rotation.animateTo(
+                                targetValue = target,
+                                animationSpec = tween(
+                                    durationMillis = 6200,
+                                    easing = CubicBezierEasing(0.12f, 0f, 0.08f, 1f),
+                                ),
+                            )
+                            // Getaran kecil saat berhenti agar tidak terasa seperti animasi kaku.
+                            rotation.animateTo(
+                                targetValue = target + 2f,
+                                animationSpec = tween(90, easing = LinearOutSlowInEasing),
+                            )
+                            rotation.animateTo(
+                                targetValue = target,
+                                animationSpec = tween(140, easing = FastOutSlowInEasing),
+                            )
+                        } finally {
+                            spinning = false
+                        }
+                        outcome = result.outcome
+                        beep(ToneGenerator.TONE_PROP_ACK, 160)
                     }
-                    outcome = result.outcome
-                    beep(ToneGenerator.TONE_PROP_ACK, 160)
                 }
 
                 SpinResult.NoChance -> {
@@ -233,7 +241,7 @@ fun SpinBonusBlock() {
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = ::watchVideo,
-                enabled = user != null && !granting && !spinning,
+                enabled = user != null && !granting && !spinning && !localSpun,
                 modifier = Modifier.height(30.dp).semantics {
                     contentDescription = "Tonton video untuk menambah kesempatan"
                 },
@@ -262,6 +270,7 @@ fun SpinBonusBlock() {
             when {
                 !spinState.loaded -> "Memuat data spin..."
                 spinning -> "Roda sedang berputar..."
+                localSpun -> "Mode gratis: hasil spin selalu ZONK. Coba lagi besok."
                 chances <= 0 -> "Kesempatan habis. Tonton video untuk +1."
                 else -> "Tekan PUTAR di tengah roda."
             },

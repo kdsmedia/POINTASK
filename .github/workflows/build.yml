@@ -60,7 +60,9 @@ jobs:
             exit 0
           fi
           PROJECT_ID=$(python3 -c "import json;print(json.load(open('app/google-services.json'))['project_info']['project_id'])")
-          npx --yes firebase-tools@13 deploy --only database,firestore,functions --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive
+          if ! npx --yes firebase-tools@13 deploy --only database,firestore,functions --project "$PROJECT_ID" --token "$FIREBASE_TOKEN" --non-interactive; then
+            echo "::warning title=Firebase deploy gagal::Deploy Firebase gagal, tetapi APK tetap disimpan. Spin memakai mode gratis ZONK sampai function aktif."
+          fi
       - name: Simpan APK dan AAB ke folder ALTOMEDIA
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)

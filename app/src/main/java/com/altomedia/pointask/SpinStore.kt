@@ -21,6 +21,7 @@ data class SpinOutcome(
     val date: String,
     val at: Long,
     val chances: Int,
+    val local: Boolean = false,
 )
 
 data class SpinHistoryEntry(
@@ -71,6 +72,28 @@ object SpinStore {
         return candidates.getOrNull(Math.floorMod(index, candidates.size))
     }
 
+    private val zonkSectors = listOf(1, 4, 7)
+
+    /**
+     * Mode gratis tanpa Cloud Functions: spin tetap berputar dan berhenti di
+     * sektor ZONK. Tidak ada poin yang ditulis, jadi aturan poin tetap aman.
+     */
+    internal fun localZonkOutcome(
+        now: Long = System.currentTimeMillis(),
+        index: Int = zonkSectors.random(),
+    ): SpinOutcome {
+        val sector = if (index in zonkSectors) index else zonkSectors.random()
+        return SpinOutcome(
+            index = sector,
+            prize = 0L,
+            points = 0L,
+            date = Rewards.wibDate(now),
+            at = now,
+            chances = 0,
+            local = true,
+        )
+    }
+
     fun spin(onResult: (SpinResult) -> Unit) {
         if (FirebaseAuth.getInstance().currentUser == null) {
             onResult(SpinResult.Error("Silakan login terlebih dahulu."))
@@ -107,7 +130,7 @@ object SpinStore {
                         onResult(SpinResult.Error("Data poin belum siap. Coba lagi."))
                     FirebaseFunctionsException.Code.NOT_FOUND,
                     FirebaseFunctionsException.Code.UNIMPLEMENTED ->
-                        onResult(SpinResult.Error("Layanan spin belum aktif. Hubungi admin."))
+                        onResult(SpinResult.Success(localZonkOutcome()))
                     FirebaseFunctionsException.Code.UNAVAILABLE ->
                         onResult(SpinResult.Error("Layanan spin sedang sibuk. Coba lagi."))
                     else -> onResult(SpinResult.Error("Spin gagal diproses. Coba lagi."))
