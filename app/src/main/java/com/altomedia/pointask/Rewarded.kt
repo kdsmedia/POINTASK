@@ -42,7 +42,7 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
 class RewardedAdController(
     private val context: Context,
-    private val adUnitId: String = BuildConfig.REWARD_ID,
+    private val adUnitId: String = AdIds.rewarded,
 ) {
     var ad by mutableStateOf<RewardedAd?>(null)
         private set
@@ -122,7 +122,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-fun rememberRewardedAd(adUnitId: String = BuildConfig.REWARD_ID): RewardedAdController {
+fun rememberRewardedAd(adUnitId: String = AdIds.rewarded): RewardedAdController {
     val context = LocalContext.current
     val controller = remember(context, adUnitId) { RewardedAdController(context, adUnitId) }
     DisposableEffect(controller) {

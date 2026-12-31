@@ -186,7 +186,14 @@ object Rewards {
             ),
         )
         FirebaseDatabase.getInstance().reference.updateChildren(updates)
-            .addOnSuccessListener { onResult(result) }
+            .addOnSuccessListener {
+                UserNotificationStore.push(
+                    uid,
+                    "Check-in berhasil",
+                    "+${Rewards.formatPoints(result.awarded)} poin dari check-in hari ke-$day.",
+                )
+                onResult(result)
+            }
             .addOnFailureListener {
                 onResult(result.copy(warning = "Poin sudah masuk. Riwayat detail belum tersimpan."))
             }
@@ -238,7 +245,14 @@ object Rewards {
         FirebaseDatabase.getInstance().reference
             .child("users/$uid/transactions/watch-$today-$count")
             .setValue(record)
-            .addOnSuccessListener { onResult(result) }
+            .addOnSuccessListener {
+                UserNotificationStore.push(
+                    uid,
+                    "Iklan selesai ditonton",
+                    "+${Rewards.formatPoints(WATCH_POINTS)} poin masuk ke saldo Anda.",
+                )
+                onResult(result)
+            }
             .addOnFailureListener {
                 onResult(result.copy(warning = "Poin sudah masuk. Riwayat belum tersimpan."))
             }

@@ -58,6 +58,25 @@ fun RedeemRequestDialog(
                         "at" to ServerValue.TIMESTAMP,
                     ),
                 ).addOnSuccessListener {
+                    val id = ref.key
+                    if (!id.isNullOrBlank()) {
+                        FirebaseDatabase.getInstance()
+                            .getReference("users/$uid/transactions/redeem-$id")
+                            .setValue(
+                                mapOf(
+                                    "type" to "redeem",
+                                    "points" to 0L,
+                                    "title" to "Pengajuan penukaran",
+                                    "reason" to "Menunggu persetujuan admin",
+                                    "at" to ServerValue.TIMESTAMP,
+                                ),
+                            )
+                    }
+                    UserNotificationStore.push(
+                        uid,
+                        "Pengajuan penukaran",
+                        "Penukaran ${Rewards.formatPoints(value)} poin sedang menunggu persetujuan admin.",
+                    )
                     onSubmitted("Permintaan penukaran dikirim. Tunggu persetujuan admin.")
                     onClose()
                 }.addOnFailureListener {

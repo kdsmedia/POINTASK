@@ -154,11 +154,22 @@ object SpinStore {
                 when {
                     noChance -> onResult(SpinResult.NoChance)
                     error != null || !committed -> onResult(SpinResult.Error("Spin tidak dapat diproses. Coba lagi."))
-                    prize <= 0L -> onResult(
-                        SpinResult.Success(
-                            SpinOutcome(sector, 0L, 0L, today, now, outcomeChances, local = true),
-                        ),
-                    )
+                    prize <= 0L -> {
+                        FirebaseDatabase.getInstance()
+                            .getReference("users/$uid/transactions/spin-$now")
+                            .setValue(mapOf(
+                                "type" to "spin",
+                                "points" to 0L,
+                                "day" to today,
+                                "at" to now,
+                                "index" to sector,
+                            ))
+                        onResult(
+                            SpinResult.Success(
+                                SpinOutcome(sector, 0L, 0L, today, now, outcomeChances, local = true),
+                            ),
+                        )
+                    }
                     else -> claimLocalPrize(uid, now, prize, today, outcomeChances, sector, onResult)
                 }
             }
@@ -206,6 +217,13 @@ object SpinStore {
                             "at" to at,
                             "index" to sector,
                         ))
+                    if (!alreadyCredited) {
+                        UserNotificationStore.push(
+                            uid,
+                            "Hadiah spin",
+                            "+${Rewards.formatPoints(prize)} poin dari Spin Bonus.",
+                        )
+                    }
                     onResult(SpinResult.Success(SpinOutcome(sector, prize, total, today, at, chances, local = true)))
                 }
             })

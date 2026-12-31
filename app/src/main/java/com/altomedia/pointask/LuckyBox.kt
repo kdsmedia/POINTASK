@@ -197,6 +197,12 @@ object LuckyBoxStore {
                                 "at" to ServerValue.TIMESTAMP,
                                 "box" to result.box,
                             ))
+                        UserNotificationStore.push(
+                            uid,
+                            "Lucky Box",
+                            if (result.prize.zonk) "Belum beruntung. Coba box lain besok."
+                            else "+${Rewards.formatPoints(result.prize.points)} poin dari Lucky Box.",
+                        )
                     }
                 }
                 onResult(

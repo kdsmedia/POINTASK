@@ -278,6 +278,7 @@ object AdminStore {
     fun setStatus(uid: String, status: String, onResult: (AdminResult) -> Unit) {
         db.getReference("users/$uid").updateChildren(mapOf("adminStatus" to status))
             .addOnSuccessListener {
+                UserNotificationStore.push(uid, "Status akun", "Status akun Anda sekarang: $status.", sender = adminEmail)
                 log("Status akun", "Status diubah menjadi $status", uid)
                 onResult(AdminResult.Success("Status akun diperbarui."))
             }
@@ -287,6 +288,7 @@ object AdminStore {
     fun setVip(uid: String, vip: String, onResult: (AdminResult) -> Unit) {
         db.getReference("users/$uid").updateChildren(mapOf("vip" to vip))
             .addOnSuccessListener {
+                UserNotificationStore.push(uid, "Level member", "Level member Anda diperbarui menjadi ${vip.uppercase()}.", sender = adminEmail)
                 log("Level member", "Level diubah menjadi $vip", uid)
                 onResult(AdminResult.Success("Level member diperbarui."))
             }
@@ -314,6 +316,7 @@ object AdminStore {
                 "updatedAt" to ServerValue.TIMESTAMP,
             ),
         ).addOnSuccessListener {
+            UserNotificationStore.push(uid, "Profil diperbarui", "Administrator memperbarui profil akun Anda.", sender = adminEmail)
             log("Edit pengguna", "Profil pengguna diperbarui", uid)
             onResult(AdminResult.Success("Profil pengguna diperbarui."))
         }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui profil.")) }
@@ -352,7 +355,14 @@ object AdminStore {
                         "at" to ServerValue.TIMESTAMP,
                     ),
                 )
-                log("Ubah saldo", "${after - before} poin · ${reason.ifBlank { "Penyesuaian admin" }}", uid)
+                val actualDelta = after - before
+                UserNotificationStore.push(
+                    uid,
+                    "Saldo poin diperbarui",
+                    "${if (actualDelta >= 0) "+" else ""}${Rewards.formatPoints(actualDelta)} poin · ${reason.ifBlank { "Penyesuaian admin" }}",
+                    sender = adminEmail,
+                )
+                log("Ubah saldo", "$actualDelta poin · ${reason.ifBlank { "Penyesuaian admin" }}", uid)
                 onResult(AdminResult.Success("Saldo diperbarui: ${Rewards.formatPoints(after)} poin."))
             }
         })
@@ -365,6 +375,7 @@ object AdminStore {
         db.getReference("users/$uid").updateChildren(
             mapOf("adminStatus" to "deleted", "accountDeleted" to true),
         ).addOnSuccessListener {
+            UserNotificationStore.push(uid, "Akun dinonaktifkan", "Akun Anda telah dihapus oleh administrator.", sender = adminEmail)
             log("Hapus akun", "Akun ditandai terhapus", uid)
             onResult(AdminResult.Success("Akun berhasil dihapus dari daftar aktif."))
         }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menghapus akun.")) }
@@ -483,6 +494,20 @@ object AdminStore {
         }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menyimpan pengaturan.")) }
     }
 
+    fun sendPasswordReset(email: String, onResult: (AdminResult) -> Unit) {
+        val target = email.trim()
+        if (target.isBlank()) {
+            onResult(AdminResult.Error("Email pengguna kosong."))
+            return
+        }
+        FirebaseAuth.getInstance().sendPasswordResetEmail(target)
+            .addOnSuccessListener {
+                log("Reset password", "Tautan reset dikirim ke $target", target)
+                onResult(AdminResult.Success("Tautan reset password dikirim ke $target."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengirim reset password.")) }
+    }
+
     fun setAdmin(uid: String, enabled: Boolean, onResult: (AdminResult) -> Unit) {
         db.getReference("admins/$uid").setValue(enabled)
             .addOnSuccessListener {
@@ -550,6 +575,12 @@ object AdminStore {
         fun applyStatus() {
             db.getReference("redemptions/${redemption.id}/status").setValue(status)
                 .addOnSuccessListener {
+                    UserNotificationStore.push(
+                        redemption.uid,
+                        "Penukaran poin",
+                        "Status penukaran ${redemption.id} menjadi ${status.uppercase()}.",
+                        sender = adminEmail,
+                    )
                     log("Penukaran poin", "Status ${redemption.id} menjadi $status", redemption.uid)
                     onResult(AdminResult.Success("Status penukaran diperbarui."))
                 }

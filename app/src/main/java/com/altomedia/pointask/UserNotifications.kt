@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -41,6 +42,34 @@ data class UserNotification(
     val read: Boolean = false,
     val sender: String = "",
 )
+
+object UserNotificationStore {
+    fun push(
+        uid: String?,
+        title: String,
+        body: String,
+        url: String = "",
+        sender: String = "sistem",
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        val userId = uid?.takeIf { it.isNotBlank() } ?: return onComplete(false)
+        val message = body.trim().take(1000)
+        if (message.isBlank()) return onComplete(false)
+        val ref = FirebaseDatabase.getInstance().getReference("users/$userId/notifications").push()
+        val id = ref.key ?: return onComplete(false)
+        ref.setValue(
+            mapOf(
+                "title" to title.trim().take(120),
+                "body" to message,
+                "url" to url.trim().take(2048),
+                "at" to ServerValue.TIMESTAMP,
+                "read" to false,
+                "sender" to sender.take(200),
+            ),
+        ).addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+}
 
 @Composable
 fun rememberUserNotifications(uid: String?): List<UserNotification> {

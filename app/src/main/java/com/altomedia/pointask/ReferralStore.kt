@@ -288,6 +288,11 @@ object ReferralStore {
                 "points" to points,
                 "at" to ServerValue.TIMESTAMP,
             ))
+        UserNotificationStore.push(
+            uid,
+            "Bonus referral",
+            "+${Rewards.formatPoints(points)} poin dari bonus referral.",
+        )
     }
 
     private fun MutableData.long(key: String) = (child(key).value as? Number)?.toLong() ?: 0L

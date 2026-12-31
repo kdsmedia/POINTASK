@@ -35,3 +35,4 @@
 • Panel admin 0.23.22: perbaikan opt-in Material3 untuk pull-to-refresh.
 • Panel admin 0.23.23: kirim notifikasi dalam aplikasi ke seluruh pengguna (judul opsional, isi wajib, URL opsional dengan tombol aksi) dan daftar notifikasi pengguna dengan penanda dibaca.
 • Panel admin 0.23.24: semua blok/kartu memakai stroke ungu yang jelas agar tidak menyatu dengan warna background.
+• PoinTask 0.23.25: daftar tugas didesain ulang sesuai gambar (aksi di samping, filter 5 kategori, statistik dan riwayat tugas), seluruh aktivitas tercatat di riwayat, notifikasi reward/admin tersimpan di pusat notifikasi, kontrol admin diperluas (reset password dan role admin), serta unit iklan AdMob diperbaiki dan diberi retry.

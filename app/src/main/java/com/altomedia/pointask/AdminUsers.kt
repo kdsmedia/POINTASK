@@ -588,6 +588,16 @@ private fun AdminUserDetailDialog(
 ) {
     var feedback by remember { mutableStateOf("") }
     var cancelTx by remember { mutableStateOf<AdminTransaction?>(null) }
+    var isAdmin by remember(user.uid) { mutableStateOf(false) }
+    DisposableEffect(user.uid) {
+        val ref = FirebaseDatabase.getInstance().getReference("admins/${user.uid}")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) { isAdmin = snapshot.value == true }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
     PointaskDialog(
         title = "Detail Pengguna",
         confirmText = "Tutup",
@@ -620,6 +630,22 @@ private fun AdminUserDetailDialog(
                     AdminChip("Aktifkan", user.status == "active") { onStatus("active") }
                     AdminChip("Nonaktifkan", user.status == "inactive") { onStatus("inactive") }
                     AdminChip("Blokir", user.status == "blocked") { onStatus("blocked") }
+                    AdminChip(if (isAdmin) "Cabut Admin" else "Jadikan Admin", isAdmin) {
+                        AdminStore.setAdmin(user.uid, !isAdmin) { result ->
+                            feedback = when (result) {
+                                is AdminResult.Success -> result.message
+                                is AdminResult.Error -> "Gagal: ${result.message}"
+                            }
+                        }
+                    }
+                    if (user.email.isNotBlank()) AdminChip("Reset Password", false) {
+                        AdminStore.sendPasswordReset(user.email) { result ->
+                            feedback = when (result) {
+                                is AdminResult.Success -> result.message
+                                is AdminResult.Error -> "Gagal: ${result.message}"
+                            }
+                        }
+                    }
                     AdminChip("Hapus", false, onDelete)
                 }
                 if (feedback.isNotBlank()) Text(feedback, color = if (feedback.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
@@ -670,9 +696,10 @@ private fun AdminTransactionHistory(uid: String, onReverse: (AdminTransaction) -
                     val type = child.child("type").getValue(String::class.java).orEmpty()
                     val points = (child.child("points").value as? Number)?.toLong() ?: 0L
                     val reason = child.child("reason").getValue(String::class.java).orEmpty()
+                    val title = child.child("title").getValue(String::class.java).orEmpty()
                     if (at == 0L) null else AdminTransaction(
                         id = child.key.orEmpty(), uid = uid, type = type.ifBlank { "transaksi" },
-                        points = points, reason = reason, at = at,
+                        points = points, reason = reason.ifBlank { title }, at = at,
                     )
                 }.sortedByDescending { it.at }
             }

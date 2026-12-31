@@ -21,6 +21,8 @@ data class PointTransaction(
     val points: Long,
     val at: Long,
     val day: String = "",
+    val label: String = "",
+    val reason: String = "",
 )
 
 data class PointHistoryState(
@@ -46,6 +48,7 @@ internal fun pointTransactionTitle(type: String): String = when (type) {
     "referral" -> "Bonus Referral"
     "task" -> "Bonus Task"
     "redeem", "payout" -> "Penukaran poin"
+    "admin" -> "Penyesuaian admin"
     else -> "Bonus poin"
 }
 
@@ -58,6 +61,7 @@ internal fun pointTransactionIcon(type: String): String = when (type) {
     "referral" -> "👥"
     "task" -> "✅"
     "redeem", "payout" -> "💸"
+    "admin" -> "🛠️"
     else -> "⭐"
 }
 
@@ -80,7 +84,9 @@ private fun parseTransaction(child: DataSnapshot): PointTransaction? {
         is Number -> dayValue.toString()
         else -> ""
     }
-    return PointTransaction(id, type, points, at, day)
+    val label = child.child("title").getValue(String::class.java).orEmpty()
+    val reason = child.child("reason").getValue(String::class.java).orEmpty()
+    return PointTransaction(id, type, points, at, day, label, reason)
 }
 
 @Composable

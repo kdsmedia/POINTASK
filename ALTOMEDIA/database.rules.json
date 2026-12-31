@@ -5,7 +5,7 @@
     "admins": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null && auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true",
+        ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
         ".validate": "newData.isBoolean()"
       }
     },
@@ -532,7 +532,7 @@
         },
         "notifications": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && (auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
+          ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'appsidhanie@gmail.com' && auth.token.email_verified === true || root.child('admins').child(auth.uid).val() === true)",
           "$id": {
             ".validate": "$id.matches(/^[-0-9A-Za-z_]+$/) && (newData.hasChildren(['body','at']) || (data.hasChildren(['body','at']) && newData.hasChild('read') && newData.child('read').val() === true))",
             "title": {
@@ -552,7 +552,7 @@
               ".validate": "newData.isBoolean()"
             },
             "sender": {
-              ".validate": "newData.isString() && newData.val().length <= 200"
+              ".validate": "newData.isString() && newData.val().length <= 200 && (auth.uid !== $uid || newData.val() === 'sistem' || auth.token.email === 'appsidhanie@gmail.com' || root.child('admins').child(auth.uid).val() === true)"
             },
             "$other": {
               ".validate": false

@@ -42,6 +42,7 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spi
         Bold("Bonus", 22, Color.White)
     }
     val config = AppConfig.current
+    var adMessage by remember { mutableStateOf("") }
     Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
         if (config.checkinActive) BonusCard("📅 Check-in 7 Hari", "Check-in 7 hari berturut-turut. Bonus ${Rewards.checkinPoints(1)}–${Rewards.checkinPoints(7)} poin.",
             R.drawable.bonus_checkin, "Check-in Sekarang ›", checkin)
@@ -49,6 +50,10 @@ fun BonusScreen(back: () -> Unit, checkin: () -> Unit, referral: () -> Unit, spi
             R.drawable.bonus_friends, "Mulai Referral ›", referral)
         BonusCard("🎡 Spin Bonus", "Putar roda keberuntungan dan menangkan poin.",
             R.drawable.bonus_wheel, "Let's Go ›", spin)
+        DailyWatchCard { adMessage = it }
+        if (adMessage.isNotBlank()) {
+            Text(adMessage, color = Ink, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+        }
         AdBanner()
         if (config.promoActive) BonusCard("🎁 Lucky Box", "Buka kotak hadiah berisi bonus.", R.drawable.bonus_lucky, "Buka Lucky Box ›", lucky)
         if (config.eventActive) BonusCard("📣 Weekly Airdrop", "Ikuti undian mingguan dan menangkan hadiah poin besar.", R.drawable.bonus_event, "Ikuti Airdrop ›", airdrop)

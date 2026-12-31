@@ -323,6 +323,12 @@ object AirdropStore {
                 "day" to period,
                 "at" to ServerValue.TIMESTAMP,
             ))
+        UserNotificationStore.push(
+            uid,
+            if (points >= 0) "Hadiah Weekly Airdrop" else "Ikut Weekly Airdrop",
+            if (points >= 0) "+${Rewards.formatPoints(points)} poin masuk ke saldo Anda."
+            else "${Rewards.formatPoints(-points)} poin dipakai untuk mengikuti airdrop.",
+        )
     }
 
     private fun prefs(context: Context, uid: String?): SharedPreferences =

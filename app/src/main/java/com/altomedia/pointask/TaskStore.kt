@@ -64,8 +64,15 @@ object TaskStore {
                         .setValue(mapOf(
                             "type" to "task",
                             "points" to awarded,
+                            "title" to task.title.take(120),
                             "at" to ServerValue.TIMESTAMP,
                         ))
+                    incrementTaskStats(uid)
+                    UserNotificationStore.push(
+                        uid,
+                        "Task selesai",
+                        "+${Rewards.formatPoints(awarded)} poin dari task ${task.title}.",
+                    )
                 }
                 when {
                     error != null -> onResult(TaskClaimResult.Error("Gagal menyimpan poin: ${error.message}"))
@@ -75,5 +82,18 @@ object TaskStore {
                 }
             }
         })
+    }
+
+    private fun incrementTaskStats(uid: String) {
+        FirebaseDatabase.getInstance().getReference("users/$uid/stats")
+            .runTransaction(object : Transaction.Handler {
+                override fun doTransaction(current: MutableData): Transaction.Result {
+                    val done = (current.child("tasksDone").value as? Number)?.toLong() ?: 0L
+                    current.child("tasksDone").value = done + 1
+                    return Transaction.success(current)
+                }
+
+                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) = Unit
+            })
     }
 }

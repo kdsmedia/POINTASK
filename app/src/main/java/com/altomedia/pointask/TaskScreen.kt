@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,6 +40,7 @@ data class Task(
     val durationDays: Int = 0,
     val startAt: Long = 0,
     val endAt: Long = 0,
+    val limit: Long = 0,
 )
 
 private const val PAGE_SIZE = 20
@@ -66,19 +66,18 @@ internal fun DataSnapshot.toTask(): Task {
         durationDays = durationDays,
         startAt = (child("startAt").value as? Number)?.toLong() ?: 0L,
         endAt = (child("endAt").value as? Number)?.toLong() ?: 0L,
+        limit = (child("limit").value as? Number)?.toLong() ?: 0L,
     )
 }
 
 private const val ADMIN = "appsidhanie@gmail.com"
 private val Round = RoundedCornerShape(20.dp)
-private val TaskActionShape = RoundedCornerShape(14.dp)
 private val filters = listOf(
-    "" to "⭐ Semua",
-    "video" to "▶ Video",
-    "survey" to "📋 Survey",
-    "game" to "🎮 Game",
-    "app" to "📱 Aplikasi",
-    "other" to "🎁 Lainnya",
+    "" to "Semua",
+    "video" to "Video",
+    "survey" to "Survey",
+    "game" to "Game",
+    "other" to "Lainnya",
 )
 
 private fun seed(
@@ -108,17 +107,12 @@ private val samples = mapOf(
 )
 
 @Composable
-private fun Bold(text: String, size: Int = 15, color: Color = Ink) =
-    Text(text, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
-
-@Composable
 fun TaskScreen(back: () -> Unit) {
     val context = LocalContext.current
     val ref = remember { FirebaseDatabase.getInstance().getReference("tasks") }
     var tasks by remember { mutableStateOf<List<Task>?>(null) }
     var error by remember { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
-    var customCategories by remember { mutableStateOf<List<String>>(emptyList()) }
     var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var videoTask by remember { mutableStateOf<Task?>(null) }
@@ -126,26 +120,13 @@ fun TaskScreen(back: () -> Unit) {
     var appTask by remember { mutableStateOf<Task?>(null) }
     var rewardPopup by remember { mutableStateOf<TaskClaimResult.Success?>(null) }
     var claimingTask by remember { mutableStateOf(false) }
+    var historyOpen by remember { mutableStateOf(false) }
     val user = rememberUser()
     val admin = user?.email == ADMIN
-    DisposableEffect(Unit) {
-        val categoryRef = FirebaseDatabase.getInstance().getReference("taskCategories")
-        val listener = object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                customCategories = snapshot.children.filter { it.child("active").value == true }
-                    .mapNotNull { it.child("name").getValue(String::class.java)?.trim() }
-                    .filter { it.isNotBlank() }
-            }
-            override fun onCancelled(error: DatabaseError) = Unit
-        }
-        categoryRef.addValueEventListener(listener)
-        onDispose { categoryRef.removeEventListener(listener) }
-    }
-    val taskFilters = remember(customCategories) {
-        filters + customCategories.filterNot { name -> filters.any { it.second.contains(name, true) } }
-            .map { name -> name to "📁 $name" }
-    }
     val rewardState = rememberRewardState(user?.uid)
+    val pointHistory = rememberPointHistory(user?.uid)
+    val taskHistory = remember(pointHistory.rows) { pointHistory.rows.filter { it.type == "task" } }
+    val tasksDone = taskHistory.size
 
     fun claimTask(completed: Task) {
         val uid = user?.uid
@@ -177,7 +158,9 @@ fun TaskScreen(back: () -> Unit) {
                         .putExtra(Intent.EXTRA_TEXT, "PoinTask: https://play.google.com/store/apps/details?id=${context.packageName}"),
                     "Bagikan",
                 )
-                runCatching { context.startActivity(intent) }.onFailure { dialog = "Tugas tidak dapat dibuka." }
+                runCatching { context.startActivity(intent) }
+                    .onSuccess { claimTask(task) }
+                    .onFailure { dialog = "Tugas tidak dapat dibuka." }
             }
             task.category == "app" -> appTask = task
             task.url.startsWith("https://") || task.url.startsWith("http://") -> browserTask = task
@@ -204,44 +187,26 @@ fun TaskScreen(back: () -> Unit) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    Column(Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BackButton(back, Modifier.size(40.dp))
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                Bold("PoinTask", 18, Gold)
-                Text("Selesaikan Tugas, Kumpulkan Poin!", color = Color.White, fontSize = 10.sp)
-            }
-            Bold("Task", 22, Color.White)
-        }
-        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .14f), Round).padding(6.dp),
-            Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_trophy), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
-            listOf("Total Poin" to Rewards.formatPoints(rewardState.points), "Selesai" to "0").forEach { (label, value) ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Bold(label, 11, Color.White); Bold(value, 22, Gold)
-                }
-            }
-            TextButton({ dialog = "Belum ada riwayat tugas." },
-                Modifier.height(34.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Bold("Riwayat\nTugas ›", 11, Color.White)
+    val filtered = remember(tasks, filter) {
+        tasks.orEmpty().filter {
+            when (filter) {
+                "" -> true
+                "other" -> it.category !in listOf("video", "survey", "game")
+                else -> it.category == filter
             }
         }
     }
+    val shown = remember(filtered, visibleCount) { filtered.take(visibleCount) }
+
+    Column(
+        Modifier.fillMaxWidth().background(Hero).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TaskHeader(back)
+        TaskStatsBar(rewardState.points, tasksDone) { historyOpen = true }
+    }
     Column(Modifier.padding(9.dp), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).background(Color.White, Round).padding(4.dp)) {
-            taskFilters.forEach { (key, label) ->
-                val on = key == filter
-                Box(Modifier.clip(Round).background(if (on) Brand else Color.White).clickable { filter = key }
-                    .padding(horizontal = 12.dp, vertical = 7.dp)) { Bold(label, 12, if (on) Color.White else Ink) }
-            }
-        }
-        DailyWatchCard { dialog = it }
-        val filtered = remember(tasks, filter) {
-            tasks.orEmpty().filter {
-                filter == "" || it.category == filter || (filter == "other" && it.category !in listOf("video", "survey", "game", "app"))
-            }
-        }
-        val shown = remember(filtered, visibleCount) { filtered.take(visibleCount) }
+        TaskFilterBar(filter) { filter = it }
         when {
             error.isNotEmpty() -> Text(error, color = Ink)
             tasks == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -251,48 +216,8 @@ fun TaskScreen(back: () -> Unit) {
             ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
         }, Modifier.fillMaxWidth()) { Text("Admin: isi 5 contoh tugas") }
 
-        shown.forEach { task ->
-            val icon = when (task.category) {
-                "video" -> R.drawable.task_video
-                "survey" -> R.drawable.task_survey
-                "game" -> R.drawable.task_game
-                "share" -> R.drawable.task_share
-                "app" -> R.drawable.task_event
-                else -> R.drawable.task_event
-            }
-            val thumbnail = task.thumbnail.takeIf { it.isNotBlank() }
-                ?: if (task.category == "video") taskVideoThumbnail(task) else null
-            Row(Modifier.fillMaxWidth().background(Color.White, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (thumbnail != null) {
-                    AsyncImage(
-                        model = thumbnail,
-                        contentDescription = task.title,
-                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    Image(painterResource(icon), null, Modifier.size(48.dp))
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    Bold(task.title, 13)
-                    Text(task.desc, color = Ink, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (task.category == "video" && task.durationSeconds > 0) {
-                        Text("Durasi ${task.durationSeconds} detik", color = PointaskMuted, fontSize = 9.sp)
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Bold("🪙 +${task.points}", 12, Color(0xFF8A5A00))
-                    Image(
-                        painterResource(R.drawable.btn_lets_go),
-                        contentDescription = "Let's Go",
-                        modifier = Modifier.height(34.dp).aspectRatio(551f / 172f)
-                            .shadow(7.dp, TaskActionShape, spotColor = Gold.copy(alpha = .65f), ambientColor = Violet.copy(alpha = .3f))
-                            .clip(TaskActionShape).clickable { openTask(task) },
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            }
-        }
+        shown.forEach { task -> TaskCard(task) { openTask(task) } }
+
         if (filtered.size > shown.size) {
             TextButton(
                 onClick = { visibleCount += PAGE_SIZE },
@@ -304,12 +229,7 @@ fun TaskScreen(back: () -> Unit) {
                 )
             }
         }
-        Text("Poin dari iklan reward masuk otomatis setelah iklan selesai ditonton.", color = Ink, fontSize = 11.sp)
-        Row(Modifier.fillMaxWidth().background(Hero, Round).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.7f).height(50.dp), contentScale = ContentScale.Fit)
-            Column(Modifier.weight(2f).padding(horizontal = 8.dp)) { Bold("Selesaikan Semua Task\ndan Raih Bonus!", 13, Gold) }
-            Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(1f).height(50.dp), contentScale = ContentScale.Fit)
-        }
+        TaskBottomBanner()
         AdBanner()
     }
     videoTask?.let { task ->
@@ -346,6 +266,7 @@ fun TaskScreen(back: () -> Unit) {
     rewardPopup?.let { result ->
         TaskRewardDialog(result) { rewardPopup = null }
     }
+    if (historyOpen) TaskHistoryDialog(taskHistory) { historyOpen = false }
     dialog?.let { message ->
         PointaskDialog(
             title = "Informasi",
@@ -356,6 +277,352 @@ fun TaskScreen(back: () -> Unit) {
         ) { Text(message) }
     }
 }
+
+@Composable
+private fun TaskHeader(back: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BackButton(back, Modifier.size(38.dp))
+        Image(painterResource(R.drawable.home_logo), null, Modifier.size(38.dp))
+        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+            Row {
+                Text("Poin", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Task", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text(
+                "Selesaikan Tugas, Kumpulkan Poin!",
+                color = Color.White.copy(alpha = .92f), fontSize = 8.5.sp, maxLines = 1,
+            )
+        }
+        Text("Task", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        Image(painterResource(R.drawable.task_event), null, Modifier.size(38.dp))
+    }
+}
+
+@Composable
+private fun TaskStatsBar(points: Long, done: Int, onHistory: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(Round)
+            .background(Color.White.copy(alpha = .13f))
+            .border(1.dp, Color.White.copy(alpha = .22f), Round)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.art_trophy), null, Modifier.width(58.dp).height(54.dp), contentScale = ContentScale.Fit)
+        Column(Modifier.weight(1f).padding(start = 3.dp)) {
+            Text("Total Poin", color = Color.White.copy(alpha = .92f), fontSize = 9.sp)
+            Text(
+                Rewards.formatPoints(points), color = Gold, fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+        }
+        Box(Modifier.width(1.dp).height(38.dp).background(Color.White.copy(alpha = .24f)))
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            Text("Tugas Selesai", color = Color.White.copy(alpha = .92f), fontSize = 9.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Image(
+                    painterResource(R.drawable.admin_ic_check), null, Modifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(Color(0xFF35E07A)),
+                )
+                Text(
+                    done.toString(), color = Color.White, fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                )
+            }
+        }
+        Row(
+            Modifier.height(46.dp).widthIn(min = 92.dp).clip(RoundedCornerShape(15.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFB566FF), Color(0xFF4A16C8))))
+                .border(1.dp, Color.White.copy(alpha = .34f), RoundedCornerShape(15.dp))
+                .clickable(onClick = onHistory).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Image(
+                painterResource(R.drawable.admin_ic_clock), null, Modifier.size(18.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+            Column {
+                Text("Riwayat", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Tugas ›", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskFilterBar(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            .background(Color.White.copy(alpha = .72f), Round)
+            .border(1.dp, Color(0xFFD9D6F5), Round)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        filters.forEach { (key, label) ->
+            val on = key == selected
+            val bg = if (on) Modifier.background(
+                Brush.horizontalGradient(listOf(Color(0xFF8B35F0), Color(0xFF4A16C8))), Round,
+            ) else Modifier
+            Row(
+                Modifier.clip(Round).then(bg).clickable { onSelect(key) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TaskFilterIcon(key, on)
+                Text(
+                    label, color = if (on) Color.White else Ink, fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskFilterIcon(key: String, active: Boolean) {
+    when (key) {
+        "" -> Image(
+            painterResource(R.drawable.admin_ic_star), null, Modifier.size(16.dp),
+            colorFilter = ColorFilter.tint(if (active) Gold else Color(0xFFFFB300)),
+        )
+        "video" -> Image(painterResource(R.drawable.task_video), null, Modifier.size(17.dp))
+        "survey" -> Image(painterResource(R.drawable.task_survey), null, Modifier.size(17.dp))
+        "game" -> Image(painterResource(R.drawable.task_game), null, Modifier.size(17.dp))
+        else -> Image(painterResource(R.drawable.home_gift), null, Modifier.size(17.dp))
+    }
+}
+
+@Composable
+private fun TaskCard(task: Task, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(8.dp, shape, spotColor = Color(0xFF4A22D9).copy(alpha = .18f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .10f))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF8F8FF))))
+            .border(1.5.dp, Color(0xFF9FB6FF), shape),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TaskThumb(task, 58.dp)
+            Column(
+                Modifier.weight(1f).padding(horizontal = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    task.title, color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    task.desc.ifBlank { "Selesaikan task ini untuk mendapatkan poin." },
+                    color = Ink.copy(alpha = .78f), fontSize = 9.5.sp, lineHeight = 11.5.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TaskMeta(R.drawable.admin_ic_clock, "Maks. 1x/hari")
+                    TaskMeta(
+                        R.drawable.admin_ic_chart,
+                        if (task.limit > 0) "Tersisa: ${Rewards.formatPoints(task.limit)}" else "Tersedia",
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TaskPointsPill(task.points)
+                TaskActionButton(task, onClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskThumb(task: Task, size: androidx.compose.ui.unit.Dp) {
+    val icon = when (task.category) {
+        "video" -> R.drawable.task_video
+        "survey" -> R.drawable.task_survey
+        "game" -> R.drawable.task_game
+        "share" -> R.drawable.task_share
+        else -> R.drawable.task_event
+    }
+    val colors = when (task.category) {
+        "video" -> listOf(Color(0xFFFF7A8A), Color(0xFFD91F3D))
+        "survey" -> listOf(Color(0xFF6FC7FF), Color(0xFF1667D8))
+        "game" -> listOf(Color(0xFF67E8FF), Color(0xFF1667D8))
+        "share" -> listOf(Color(0xFF5CC8FF), Color(0xFF0B5BE8))
+        else -> listOf(Color(0xFFFFB86B), Color(0xFFD91F8A))
+    }
+    val shape = RoundedCornerShape(14.dp)
+    val thumbnail = task.thumbnail.takeIf { it.isNotBlank() }
+        ?: if (task.category == "video") taskVideoThumbnail(task) else null
+    Box(
+        Modifier.size(size)
+            .shadow(5.dp, shape, spotColor = colors.last().copy(alpha = .45f))
+            .clip(shape)
+            .background(Brush.linearGradient(colors))
+            .border(1.5.dp, Color.White.copy(alpha = .78f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (thumbnail != null) {
+            AsyncImage(
+                model = thumbnail,
+                contentDescription = task.title,
+                modifier = Modifier.fillMaxSize().clip(shape),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Image(painterResource(icon), null, Modifier.size(size * .80f), contentScale = ContentScale.Fit)
+        }
+    }
+}
+
+@Composable
+private fun TaskMeta(icon: Int, text: String) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50))
+            .background(Color(0xFFF2F4FF))
+            .border(1.dp, Color(0xFFDDE3FF), RoundedCornerShape(50))
+            .padding(horizontal = 5.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Image(
+            painterResource(icon), null, Modifier.size(10.dp),
+            colorFilter = ColorFilter.tint(Color(0xFF5A6AA8)),
+        )
+        Text(text, color = Color(0xFF4A5680), fontSize = 7.2.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun TaskPointsPill(points: Long) {
+    Row(
+        Modifier.height(42.dp).widthIn(min = 58.dp).clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFFFFF0B8), Color(0xFFFFC43D))))
+            .border(1.dp, Color.White.copy(alpha = .90f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Image(painterResource(R.drawable.art_coins), null, Modifier.size(18.dp))
+        Column {
+            Text(
+                "+${Rewards.formatPoints(points)}", color = Color(0xFF7A4A00), fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+            Text("Poin", color = Color(0xFF7A4A00), fontSize = 7.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun TaskActionButton(task: Task, onClick: () -> Unit) {
+    val label = when (task.category) {
+        "share" -> "Bagikan"
+        "event" -> "Ikuti Event"
+        else -> "Mulai"
+    }
+    Row(
+        Modifier.height(42.dp).widthIn(min = 68.dp).clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF9B4DFF), Color(0xFF4A16C8))))
+            .border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            label, color = Color.White, fontSize = 10.5.sp,
+            fontWeight = FontWeight.ExtraBold, maxLines = 1,
+        )
+        Text("▶", color = Color.White, fontSize = 9.sp)
+    }
+}
+
+@Composable
+private fun TaskBottomBanner() {
+    Row(
+        Modifier.fillMaxWidth().clip(Round)
+            .background(Brush.horizontalGradient(listOf(Color(0xFF2A0E8F), Color(0xFF5B18D8), Color(0xFF8B35F0))))
+            .border(1.dp, Color.White.copy(alpha = .24f), Round)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.art_crown), null, Modifier.weight(.65f).height(52.dp), contentScale = ContentScale.Fit)
+        Column(Modifier.weight(1.9f).padding(horizontal = 6.dp)) {
+            Text(
+                "Selesaikan Semua Task", color = Gold, fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+            Text(
+                "dan Raih Bonus Maksimal!", color = Color.White, fontSize = 11.5.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+        }
+        Image(painterResource(R.drawable.art_coins), null, Modifier.weight(.7f).height(46.dp), contentScale = ContentScale.Fit)
+        Image(painterResource(R.drawable.art_gifts2), null, Modifier.weight(.55f).height(46.dp), contentScale = ContentScale.Fit)
+    }
+}
+
+@Composable
+private fun TaskHistoryDialog(rows: List<PointTransaction>, onClose: () -> Unit) {
+    PointaskDialog(
+        title = "Riwayat Tugas",
+        confirmText = "Tutup",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = null,
+    ) {
+        if (rows.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Image(painterResource(R.drawable.task_event), null, Modifier.size(48.dp))
+                Text("Belum ada riwayat tugas.", color = PointaskMuted, fontSize = 11.sp)
+            }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                rows.take(60).forEach { row ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Page_).border(1.dp, Color(0xFFDDE3FF), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(painterResource(R.drawable.task_event), null, Modifier.size(26.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 7.dp)) {
+                            Text(
+                                row.label.ifBlank { pointTransactionTitle(row.type) },
+                                color = Ink, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                pointTransactionTime(row.at).ifBlank { row.day },
+                                color = PointaskMuted, fontSize = 8.5.sp,
+                            )
+                        }
+                        Text(
+                            "+${Rewards.formatPoints(row.points)}",
+                            color = Color(0xFF1B8F3A), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
 
 @Composable
 private fun TaskRewardDialog(result: TaskClaimResult.Success, onDismiss: () -> Unit) {

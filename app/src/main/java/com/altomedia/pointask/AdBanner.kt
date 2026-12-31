@@ -11,13 +11,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
 
 /** Blok iklan berlabel, diberi jarak agar tidak tertekan tanpa sengaja. */
 @Composable
-fun AdBanner(adUnitId: String = BuildConfig.BANNER_ID) = Column(
+fun AdBanner(adUnitId: String = AdIds.bannerTop) = Column(
     Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color.White, RoundedCornerShape(12.dp)).padding(vertical = 4.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
@@ -26,11 +28,19 @@ fun AdBanner(adUnitId: String = BuildConfig.BANNER_ID) = Column(
         // AdMob memakai dp asli perangkat, bukan skala tampilan aplikasi.
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val widthDp = (widthPx / context.resources.displayMetrics.density).toInt()
-        key(widthDp, adUnitId) {
+        if (widthDp > 0) key(widthDp, adUnitId) {
             val ad = remember {
+                var retries = 0
                 AdView(context).apply {
                     this.adUnitId = adUnitId
                     setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp))
+                    adListener = object : AdListener() {
+                        override fun onAdFailedToLoad(error: LoadAdError) {
+                            if (retries++ < 2) {
+                                postDelayed({ loadAd(AdRequest.Builder().build()) }, 4000L)
+                            }
+                        }
+                    }
                     loadAd(AdRequest.Builder().build())
                 }
             }

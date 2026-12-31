@@ -141,14 +141,21 @@ private fun PointHistoryRow(row: PointTransaction) {
     ) {
         Text(pointTransactionIcon(row.type), fontSize = 20.sp)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            Text(pointTransactionTitle(row.type), color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                row.label.ifBlank { pointTransactionTitle(row.type) },
+                color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold,
+            )
             val time = pointTransactionTime(row.at)
             if (time.isNotBlank()) Text(time, color = PointaskMuted, fontSize = 9.sp)
             else if (row.day.isNotBlank()) Text(row.day, color = PointaskMuted, fontSize = 9.sp)
+            if (row.reason.isNotBlank()) {
+                Text(row.reason, color = PointaskMuted, fontSize = 8.5.sp, maxLines = 1)
+            }
         }
+        val pending = row.points == 0L && row.type == "redeem"
         Text(
-            (if (positive) "+" else "") + Rewards.formatPoints(row.points),
-            color = if (positive) Color(0xFF1B8F3A) else Color(0xFFC62828),
+            if (pending) "Menunggu" else (if (positive) "+" else "") + Rewards.formatPoints(row.points),
+            color = if (pending) Color(0xFFFF8A00) else if (positive) Color(0xFF1B8F3A) else Color(0xFFC62828),
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
         )
