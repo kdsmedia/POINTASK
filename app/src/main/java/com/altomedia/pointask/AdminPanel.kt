@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -45,6 +48,8 @@ import com.google.firebase.database.ValueEventListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 val AdminNavy = Color(0xFF06142F)
 val AdminDeep = Color(0xFF0A2350)
@@ -97,7 +102,11 @@ fun AdminPanel(back: () -> Unit) {
     var section by rememberSaveable { mutableStateOf(AdminSection.DASHBOARD) }
     var period by rememberSaveable { mutableIntStateOf(7) }
     var notifications by remember { mutableStateOf(false) }
-    val bundle = rememberAdminBundle()
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val pullState = rememberPullToRefreshState()
+    val bundle = rememberAdminBundle(refreshKey)
     val pendingRedemptions = bundle?.redemptions?.count { it.status == "pending" } ?: 0
     val goBack = {
         when (section) {
@@ -120,16 +129,44 @@ fun AdminPanel(back: () -> Unit) {
             if (bundle == null) {
                 AdminLoading()
             } else {
-                Crossfade(targetState = section, animationSpec = tween(220), label = "admin-section") { current ->
-                    when (current) {
-                        AdminSection.DASHBOARD -> AdminDashboard(bundle, period, { period = it }) { section = it }
-                        AdminSection.USERS -> AdminUsersScreen(bundle.users)
-                        AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories) { section = AdminSection.REPORTS }
-                        AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
-                        AdminSection.SETTINGS -> AdminSettingsScreen(bundle) { section = it }
-                        AdminSection.BONUSES -> AdminBonusesScreen(bundle)
-                        AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
-                        AdminSection.REFERRALS -> AdminReferralsScreen(bundle)
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        if (!refreshing) {
+                            refreshing = true
+                            refreshKey++
+                            scope.launch { delay(900); refreshing = false }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    state = pullState,
+                    contentAlignment = Alignment.TopCenter,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = refreshing,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                            containerColor = Color.White,
+                            color = AdminBlue,
+                        )
+                    },
+                ) {
+                    Crossfade(
+                        targetState = section,
+                        modifier = Modifier.fillMaxSize(),
+                        animationSpec = tween(220),
+                        label = "admin-section",
+                    ) { current ->
+                        when (current) {
+                            AdminSection.DASHBOARD -> AdminDashboard(bundle, period, { period = it }) { section = it }
+                            AdminSection.USERS -> AdminUsersScreen(bundle.users)
+                            AdminSection.TASKS -> AdminTasksScreen(bundle.tasks, bundle.categories) { section = AdminSection.REPORTS }
+                            AdminSection.REPORTS -> AdminReportsScreen(bundle, period, { period = it })
+                            AdminSection.SETTINGS -> AdminSettingsScreen(bundle) { section = it }
+                            AdminSection.BONUSES -> AdminBonusesScreen(bundle)
+                            AdminSection.REDEMPTIONS -> AdminRedemptionsScreen(bundle)
+                            AdminSection.REFERRALS -> AdminReferralsScreen(bundle)
+                        }
                     }
                 }
             }
@@ -1126,7 +1163,7 @@ fun adminDate(value: Long): String {
 }
 
 @Composable
-fun rememberAdminBundle(): AdminBundle? {
+fun rememberAdminBundle(refreshKey: Int = 0): AdminBundle? {
     var usersSnap by remember { mutableStateOf<DataSnapshot?>(null) }
     var tasksSnap by remember { mutableStateOf<DataSnapshot?>(null) }
     var logsSnap by remember { mutableStateOf<DataSnapshot?>(null) }
@@ -1134,7 +1171,7 @@ fun rememberAdminBundle(): AdminBundle? {
     var referralsSnap by remember { mutableStateOf<DataSnapshot?>(null) }
     var categoriesSnap by remember { mutableStateOf<DataSnapshot?>(null) }
     var configSnap by remember { mutableStateOf<DataSnapshot?>(null) }
-    DisposableEffect(Unit) {
+    DisposableEffect(refreshKey) {
         val db = FirebaseDatabase.getInstance()
         val refs = listOf(
             db.getReference("users") to { s: DataSnapshot -> usersSnap = s },
