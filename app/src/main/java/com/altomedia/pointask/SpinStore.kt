@@ -60,6 +60,17 @@ object SpinStore {
     internal val sectorPrizes = longArrayOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L)
     private val validPrizes = sectorPrizes.toSet()
 
+    /**
+     * Server lama memakai urutan hadiah yang berbeda. Petakan hasil ke sektor
+     * roda yang benar agar app tetap kompatibel selama function belum redeploy.
+     */
+    internal fun wheelIndexFor(index: Int, prize: Long): Int? {
+        if (index !in sectorPrizes.indices || prize !in validPrizes) return null
+        if (sectorPrizes[index] == prize) return index
+        val candidates = sectorPrizes.indices.filter { sectorPrizes[it] == prize }
+        return candidates.getOrNull(Math.floorMod(index, candidates.size))
+    }
+
     fun spin(onResult: (SpinResult) -> Unit) {
         if (FirebaseAuth.getInstance().currentUser == null) {
             onResult(SpinResult.Error("Silakan login terlebih dahulu."))
@@ -76,10 +87,11 @@ object SpinStore {
                 val date = data?.get("date") as? String
                 val at = (data?.get("at") as? Number)?.toLong() ?: 0L
                 val chances = (data?.get("chances") as? Number)?.toInt() ?: 0
-                if (index !in sectorPrizes.indices || prize !in validPrizes || prize != sectorPrizes[index] || points < 0 || date.isNullOrBlank()) {
+                val visualIndex = wheelIndexFor(index, prize)
+                if (visualIndex == null || points < 0 || date.isNullOrBlank()) {
                     onResult(SpinResult.Error("Hasil spin tidak valid. Coba lagi."))
                 } else {
-                    onResult(SpinResult.Success(SpinOutcome(index, prize, points, date, at, chances)))
+                    onResult(SpinResult.Success(SpinOutcome(visualIndex, prize, points, date, at, chances)))
                 }
             }
             .addOnFailureListener { error ->

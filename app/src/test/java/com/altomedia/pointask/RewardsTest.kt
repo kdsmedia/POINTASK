@@ -1,6 +1,7 @@
 package com.altomedia.pointask
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RewardsTest {
@@ -54,5 +55,16 @@ class RewardsTest {
 
     @Test fun urutanHadiahRodaSesuaiGambar() {
         assertEquals(listOf(10L, 0L, 20L, 30L, 0L, 40L, 50L, 0L), SpinStore.sectorPrizes.toList())
+    }
+
+    @Test fun hasilServerLamaDipetakanKeSektorYangBenar() {
+        assertEquals(2, SpinStore.wheelIndexFor(1, 20L))
+        assertEquals(3, SpinStore.wheelIndexFor(2, 30L))
+        assertEquals(5, SpinStore.wheelIndexFor(4, 40L))
+        assertEquals(6, SpinStore.wheelIndexFor(5, 50L))
+        assertEquals(1, SpinStore.wheelIndexFor(3, 0L))
+        assertEquals(4, SpinStore.wheelIndexFor(4, 0L))
+        assertEquals(7, SpinStore.wheelIndexFor(7, 0L))
+        assertNull(SpinStore.wheelIndexFor(0, 25L))
     }
 }
