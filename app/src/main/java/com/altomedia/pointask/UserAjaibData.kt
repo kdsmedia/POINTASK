@@ -324,13 +324,14 @@ internal fun maskGeminiKey(value: String): String {
     return if (key.length >= 4) "••••••••${key.takeLast(4)}" else "••••••••"
 }
 
-private data class DirectGeminiResult(val text: String, val tokens: Long)
+internal data class DirectGeminiResult(val text: String, val tokens: Long)
 
-private fun directGeminiCall(
+internal fun directGeminiCall(
     apiKey: String,
     model: String,
     prompt: String,
     maxOutputTokens: Int,
+    systemInstruction: String? = null,
     onResult: (Result<DirectGeminiResult>) -> Unit,
 ) {
     val main = Handler(Looper.getMainLooper())
@@ -345,6 +346,7 @@ private fun directGeminiCall(
                         .put("temperature", 0.4)
                         .put("max_output_tokens", maxOutputTokens),
                 )
+            if (!systemInstruction.isNullOrBlank()) body.put("system_instruction", systemInstruction)
             val connection = (URL("https://generativelanguage.googleapis.com/v1beta/interactions").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000

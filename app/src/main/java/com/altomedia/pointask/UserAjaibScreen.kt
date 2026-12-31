@@ -325,6 +325,8 @@ fun UserAjaibScreen() {
         RunBotActivityDialog(
             bot = bot,
             permissions = effectivePermissions(global, data.permissions[bot.id]),
+            settings = data.settings,
+            gemini = data.gemini,
             onClose = { runBot = null },
             onMessage = { message = it; error = "" },
             onError = { error = it; message = "" },
@@ -847,6 +849,8 @@ private fun BotDetailDialog(
 private fun RunBotActivityDialog(
     bot: BotUser,
     permissions: BotPermissions,
+    settings: BotSettings,
+    gemini: GeminiStatus,
     onClose: () -> Unit,
     onMessage: (String) -> Unit,
     onError: (String) -> Unit,
@@ -864,7 +868,11 @@ private fun RunBotActivityDialog(
         cancelText = null,
         confirmEnabled = !running,
     ) {
-        Text("Backend akan memeriksa izin efektif sebelum memanggil Gemini.", color = PointaskMuted, fontSize = 9.sp)
+        Text(
+            if (gemini.localMode) "Mode gratis: aktivitas dijalankan langsung dari aplikasi admin setelah izin efektif diperiksa."
+            else "Backend akan memeriksa izin efektif sebelum memanggil Gemini.",
+            color = PointaskMuted, fontSize = 9.sp,
+        )
         if (allowed.isEmpty()) {
             Text("Tidak ada aktivitas yang diizinkan. Periksa izin global dan per akun.", color = AdminRed, fontSize = 10.sp)
         } else {
@@ -874,7 +882,7 @@ private fun RunBotActivityDialog(
                         running = true
                         result = ""
                         error = ""
-                        callBotFunction("runBotActivity", mapOf("botId" to bot.id, "activity" to key)) { outcome ->
+                        runBotActivityWithFallback(bot, key, permissions, settings, gemini) { outcome ->
                             running = false
                             outcome.onSuccess {
                                 val text = it["message"] as? String ?: "Aktivitas selesai."
@@ -954,7 +962,7 @@ private fun BotSettingsCard(
 
     AdminGlassCard {
         Text("BATAS PENGGUNAAN GEMINI GRATIS", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Antrean, retry, dan penghentian kuota diproses backend. Kuota resmi tetap dicek di Google AI Studio.", color = PointaskMuted, fontSize = 8.5.sp)
+        Text("Antrean, retry, dan penghentian kuota diproses aplikasi/backend. Kuota resmi tetap dicek di Google AI Studio.", color = PointaskMuted, fontSize = 8.5.sp)
         AdminField("Maksimal request per menit", perMinute, { perMinute = it.filter(Char::isDigit) })
         AdminField("Maksimal request per hari", perDay, { perDay = it.filter(Char::isDigit) })
         AdminField("Jeda aktivitas bot (detik)", delay, { delay = it.filter(Char::isDigit) })
