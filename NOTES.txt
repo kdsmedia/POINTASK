@@ -17,3 +17,4 @@
 • Panel admin 0.23.7: perbaikan ubah saldo dan klaim poin setelah task diubah/dihapus
 • Panel admin 0.23.7: grafik dashboard, pembatalan transaksi, jadwal bonus
 • Panel admin 0.23.8: pengajuan penukaran pengguna, validasi saldo, keamanan klaim task
+• Panel admin 0.23.9: tema 3D modern disamakan dengan UI pengguna (header hero, kartu putih, nav ikon 3D, dialog Pointask).

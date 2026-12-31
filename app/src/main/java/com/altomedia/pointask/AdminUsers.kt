@@ -112,8 +112,8 @@ fun AdminUsersScreen(users: List<AdminUser>) {
         item {
             AdminGlassCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${filtered.size} pengguna", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Menampilkan ${shown.size}", color = AdminCyan, fontSize = 9.sp)
+                    Text("${filtered.size} pengguna", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Menampilkan ${shown.size}", color = AdminBlue, fontSize = 9.sp)
                 }
             }
         }
@@ -207,21 +207,19 @@ private fun AdminUserDetailDialog(
 ) {
     var feedback by remember { mutableStateOf("") }
     var cancelTx by remember { mutableStateOf<AdminTransaction?>(null) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF123C82), Color(0xFF081B3E))))
-                    .border(1.dp, AdminCyan.copy(alpha = .4f), RoundedCornerShape(22.dp))
-                    .padding(14.dp).heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
+    PointaskDialog(
+        title = "Detail Pengguna",
+        confirmText = "Tutup",
+        onConfirm = onClose,
+        onDismiss = onClose,
+        cancelText = null,
+    ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AdminAvatar(user, 52)
                     Column(Modifier.weight(1f).padding(horizontal = 9.dp)) {
-                        Text(user.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(user.email, color = Color.White.copy(alpha = .65f), fontSize = 9.sp)
-                        Text("ID ${user.uid}", color = AdminCyan, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(user.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(user.email, color = Ink.copy(alpha = .65f), fontSize = 9.sp)
+                        Text("ID ${user.uid}", color = AdminBlue, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     AdminChip("Tutup", false, onClose)
                 }
@@ -244,11 +242,9 @@ private fun AdminUserDetailDialog(
                     AdminChip("Hapus", false, onDelete)
                 }
                 if (feedback.isNotBlank()) Text(feedback, color = if (feedback.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
-                Text("Riwayat Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Riwayat Transaksi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminTransactionHistory(user.uid) { cancelTx = it }
-                Text("Daftar Terdaftar: ${adminDate(user.createdAt)} · Login terakhir: ${adminDate(user.lastLoginAt)}", color = Color.White.copy(alpha = .55f), fontSize = 8.5.sp)
-            }
-        }
+                Text("Daftar Terdaftar: ${adminDate(user.createdAt)} · Login terakhir: ${adminDate(user.lastLoginAt)}", color = Ink.copy(alpha = .55f), fontSize = 8.5.sp)
     }
     cancelTx?.let { tx ->
         AdminConfirmDialog(
@@ -273,11 +269,11 @@ private fun AdminUserDetailDialog(
 @Composable
 private fun InfoPill(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(11.dp)).background(AdminGlass)
-            .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(11.dp)).padding(6.dp),
+        modifier.clip(RoundedCornerShape(11.dp)).background(AdminSoft)
+            .border(1.dp, AdminBorder, RoundedCornerShape(11.dp)).padding(6.dp),
     ) {
-        Text(label, color = Color.White.copy(alpha = .55f), fontSize = 7.5.sp)
-        Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = PointaskMuted, fontSize = 7.5.sp)
+        Text(value, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -305,14 +301,14 @@ private fun AdminTransactionHistory(uid: String, onReverse: (AdminTransaction) -
         onDispose { ref.removeEventListener(listener) }
     }
     if (entries.isEmpty()) {
-        Text("Belum ada transaksi.", color = Color.White.copy(alpha = .55f), fontSize = 9.sp)
+        Text("Belum ada transaksi.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
     } else {
         Column(Modifier.fillMaxWidth()) {
             entries.take(40).forEach { tx ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${adminDate(tx.at)} · ${tx.type}", color = Color.White.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (tx.reason.isNotBlank()) Text(tx.reason, color = Color.White.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${adminDate(tx.at)} · ${tx.type}", color = Ink.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (tx.reason.isNotBlank()) Text(tx.reason, color = Ink.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
                         if (tx.points >= 0) "+${Rewards.formatPoints(tx.points)}" else Rewards.formatPoints(tx.points),
@@ -360,7 +356,7 @@ private fun AdminPointDialog(user: AdminUser, onClose: () -> Unit, onDone: (Stri
             }
         },
     ) {
-        Text("Saldo saat ini: ${Rewards.formatPoints(user.points)} poin", color = AdminCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Saldo saat ini: ${Rewards.formatPoints(user.points)} poin", color = AdminBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("tambah" to "Tambah", "kurang" to "Kurangi", "atur" to "Atur Saldo", "bonus" to "Bonus").forEach { (key, label) ->
                 AdminChip(label, mode == key) { mode = key }
@@ -368,7 +364,7 @@ private fun AdminPointDialog(user: AdminUser, onClose: () -> Unit, onDone: (Stri
         }
         AdminField(if (mode == "atur") "Saldo target" else "Nominal poin", amount, { amount = it.filter(Char::isDigit) })
         AdminField("Alasan / catatan", reason, { reason = it }, singleLine = false)
-        Text("Perubahan saldo dicatat lengkap: nominal, alasan, waktu, admin, saldo sebelum dan sesudah.", color = Color.White.copy(alpha = .55f), fontSize = 8.5.sp)
+        Text("Perubahan saldo dicatat lengkap: nominal, alasan, waktu, admin, saldo sebelum dan sesudah.", color = Ink.copy(alpha = .55f), fontSize = 8.5.sp)
     }
 }
 
@@ -407,12 +403,12 @@ private fun AdminEditUserDialog(user: AdminUser, onClose: () -> Unit, onDone: (S
         AdminField("Nama", name, { name = it })
         AdminField("Email", email, { email = it })
         AdminField("URL foto profil", photo, { photo = it })
-        Text("Level member", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+        Text("Level member", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("vip0", "vip1", "vip2", "vip3", "vip4", "vip5").forEach { level ->
                 AdminChip(level.uppercase(), vip == level) { vip = level }
             }
         }
-        Text("ID pengguna: ${user.uid}", color = AdminCyan, fontSize = 8.5.sp)
+        Text("ID pengguna: ${user.uid}", color = AdminBlue, fontSize = 8.5.sp)
     }
 }

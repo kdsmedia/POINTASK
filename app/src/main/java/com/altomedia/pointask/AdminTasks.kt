@@ -164,9 +164,9 @@ private fun AdminTaskCard(
     AdminGlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(task.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${task.category} · ${Rewards.formatPoints(task.points)} poin", color = AdminCyan, fontSize = 8.5.sp)
-                Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = Color.White.copy(alpha = .55f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(task.title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${task.category} · ${Rewards.formatPoints(task.points)} poin", color = AdminBlue, fontSize = 8.5.sp)
+                Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(if (task.active) "AKTIF" else "NONAKTIF", color = if (task.active) AdminGreen else AdminRed, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -177,10 +177,10 @@ private fun AdminTaskCard(
             AdminChip("Hapus", false, onDelete)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (task.durationSeconds > 0) Text("Durasi ${task.durationSeconds}s", color = Color.White.copy(alpha = .5f), fontSize = 8.sp)
-            if (task.durationDays > 0) Text("Install ${task.durationDays} hari", color = Color.White.copy(alpha = .5f), fontSize = 8.sp)
-            if (task.limit > 0) Text("Limit ${task.limit}", color = Color.White.copy(alpha = .5f), fontSize = 8.sp)
-            Text("Order ${task.order}", color = Color.White.copy(alpha = .5f), fontSize = 8.sp)
+            if (task.durationSeconds > 0) Text("Durasi ${task.durationSeconds}s", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
+            if (task.durationDays > 0) Text("Install ${task.durationDays} hari", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
+            if (task.limit > 0) Text("Limit ${task.limit}", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
+            Text("Order ${task.order}", color = Ink.copy(alpha = .5f), fontSize = 8.sp)
         }
     }
 }
@@ -256,7 +256,7 @@ private fun AdminTaskFormDialog(
     ) {
         AdminField("Nama task", title, { title = it })
         AdminField("Deskripsi", desc, { desc = it }, singleLine = false)
-        Text("Kategori", color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+        Text("Kategori", color = Ink.copy(alpha = .7f), fontSize = 9.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             categories.forEach { name -> AdminChip(name, category == name) { category = name } }
         }
@@ -276,7 +276,7 @@ private fun AdminTaskFormDialog(
         AdminField("Batas penyelesaian / kuota", limit, { limit = it.filter(Char::isDigit) })
         AdminField("Urutan tampil", order, { order = it.filter(Char::isDigit) })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Status aktif", Modifier.weight(1f), color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+            Text("Status aktif", Modifier.weight(1f), color = Ink.copy(alpha = .7f), fontSize = 9.sp)
             AdminChip(if (active) "Aktif" else "Nonaktif", active) { active = !active }
         }
     }
@@ -321,12 +321,12 @@ private fun AdminCategoryDialog(categories: List<AdminCategory>, onClose: () -> 
     ) {
         AdminField("Nama kategori baru / edit", name, { name = it })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Aktif", Modifier.weight(1f), color = Color.White.copy(alpha = .7f), fontSize = 9.sp)
+            Text("Aktif", Modifier.weight(1f), color = Ink.copy(alpha = .7f), fontSize = 9.sp)
             AdminChip(if (active) "Ya" else "Tidak", active) { active = !active }
         }
         categories.forEach { category ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(AdminGlass).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(category.name, Modifier.weight(1f), color = Color.White, fontSize = 10.sp)
+                Text(category.name, Modifier.weight(1f), color = Ink, fontSize = 10.sp)
                 Text(if (category.active) "Aktif" else "Nonaktif", color = if (category.active) AdminGreen else AdminRed, fontSize = 8.sp)
                 Spacer(Modifier.width(5.dp))
                 AdminChip("Edit", false) { editing = category; name = category.name; active = category.active }

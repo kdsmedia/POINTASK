@@ -69,7 +69,7 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         }
         if (period == 0) item {
             AdminGlassCard {
-                Text("Rentang tanggal (yyyy-MM-dd)", color = Color.White, fontSize = 9.sp)
+                Text("Rentang tanggal (yyyy-MM-dd)", color = Ink, fontSize = 9.sp)
                 AdminField("Mulai", customStart, { customStart = it })
                 AdminField("Selesai", customEnd, { customEnd = it })
             }
@@ -90,35 +90,35 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         }
         item {
             AdminGlassCard {
-                Text("Grafik Pertumbuhan Pengguna", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Grafik Pertumbuhan Pengguna", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminLineChart(growth, dates.map { it.takeLast(5) })
             }
         }
         item {
             AdminGlassCard {
-                Text("Grafik Penyelesaian Task", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Grafik Penyelesaian Task", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(taskValues, dates.map { it.takeLast(5) }, AdminGreen)
                 Spacer(Modifier.height(4.dp))
-                Text("Grafik Aktivitas Transaksi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Grafik Aktivitas Transaksi", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(activity, dates.map { it.takeLast(5) }, AdminPurple)
             }
         }
         item {
             AdminGlassCard {
-                Text("Grafik Bonus Pengguna", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Grafik Bonus Pengguna", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(bonusValues, dates.map { it.takeLast(5) }, AdminGold)
             }
         }
         item {
             AdminGlassCard {
-                Text("Distribusi Poin", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Distribusi Poin", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 AdminBarChart(distribution.map { it.second.toFloat() }, distribution.map { it.first }, AdminGold)
             }
         }
         item {
             AdminGlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Top Pengguna", Modifier.weight(1f), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Top Pengguna", Modifier.weight(1f), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     AdminChip(if (showAllTop) "Ringkas" else "Lihat Semua", false) { showAllTop = !showAllTop }
                 }
                 top.forEachIndexed { index, user ->
@@ -126,34 +126,34 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
                         Text("#${index + 1}", color = AdminGold, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(24.dp))
                         AdminAvatar(user, 26)
                         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                            Text(user.name, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(user.uid, color = Color.White.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(user.name, color = Ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(user.uid, color = Ink.copy(alpha = .45f), fontSize = 7.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(Rewards.formatPoints(user.points), color = AdminCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(Rewards.formatPoints(user.points), color = AdminBlue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         item {
             AdminGlassCard {
-                Text("Riwayat Terbaru", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Riwayat Terbaru", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 val recent = (bundle.transactions.map { "Transaksi ${it.userName}" to "${Rewards.formatPoints(it.points)} poin · ${it.type} · ${adminDate(it.at)}" } +
                     bundle.logs.map { it.action to "${it.detail} · ${adminDate(it.at)}" } +
                     bundle.redemptions.map { "Penukaran ${it.name}" to "${Rewards.formatPoints(it.points)} poin · ${it.status}" } +
                     bundle.referrals.map { "Referral ${it.inviteeName}" to "via ${it.ownerName} · ${it.status}" })
                     .take(12)
-                if (recent.isEmpty()) Text("Belum ada riwayat.", color = Color.White.copy(alpha = .55f), fontSize = 9.sp)
+                if (recent.isEmpty()) Text("Belum ada riwayat.", color = Ink.copy(alpha = .55f), fontSize = 9.sp)
                 recent.forEach { (title, detail) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(title, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                        Text(detail, color = Color.White.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, color = Ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Text(detail, color = Ink.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         item {
             AdminGlassCard {
-                Text("Ekspor Laporan", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Ekspor Laporan", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     AdminChip("CSV", false) { exportCsv(context, bundle, "csv"); message = "Laporan CSV dibagikan." }
                     AdminChip("Excel", false) { exportCsv(context, bundle, "xls"); message = "Laporan Excel dibagikan." }
