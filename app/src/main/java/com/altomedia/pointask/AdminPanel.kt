@@ -135,10 +135,7 @@ fun AdminPanel(back: () -> Unit) {
                 }
             }
         }
-        AdminBottomNav(section, onSelect = { section = it }, onLogout = {
-            FirebaseAuth.getInstance().signOut()
-            back()
-        })
+        AdminBottomNav(section, onSelect = { section = it }, onExit = { back() })
     }
     if (notifications) AdminNotificationsDialog(bundle, onClose = { notifications = false })
 }
@@ -306,7 +303,7 @@ private fun AdminHeader(
 }
 
 @Composable
-private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit, onLogout: () -> Unit) {
+private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Unit, onExit: () -> Unit) {
     val items = listOf(
         Triple(AdminSection.DASHBOARD, "Dashboard", R.drawable.nav_home),
         Triple(AdminSection.USERS, "Pengguna", R.drawable.nav_profil),
@@ -353,11 +350,11 @@ private fun AdminBottomNav(section: AdminSection, onSelect: (AdminSection) -> Un
                 }
             }
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onLogout).padding(vertical = 5.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onExit).padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(painterResource(R.drawable.admin_logout_door), "Logout", Modifier.size(24.dp))
-                Text("Logout", color = Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                Image(painterResource(R.drawable.admin_apps), "Kembali ke aplikasi", Modifier.size(24.dp))
+                Text("Aplikasi", color = Color(0xFFD9E4FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
