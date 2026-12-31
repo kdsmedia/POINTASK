@@ -1,0 +1,439 @@
+package com.altomedia.pointask
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.ServerValue
+import com.google.firebase.database.Transaction
+
+const val ADMIN_EMAIL = "appsidhanie@gmail.com"
+
+data class AdminUser(
+    val uid: String = "",
+    val name: String = "",
+    val email: String = "",
+    val photo: String = "",
+    val whatsapp: String = "",
+    val points: Long = 0,
+    val status: String = "active",
+    val vip: String = "vip0",
+    val createdAt: Long = 0,
+    val lastLoginAt: Long = 0,
+    val tasksDone: Long = 0,
+    val referrals: Long = 0,
+    val checkins: Long = 0,
+    val redeemed: Long = 0,
+) {
+    val active: Boolean get() = status == "active"
+    val blocked: Boolean get() = status == "blocked"
+    val deleted: Boolean get() = status == "deleted"
+}
+
+data class AdminTask(
+    val id: String = "",
+    val title: String = "",
+    val desc: String = "",
+    val category: String = "",
+    val points: Long = 0,
+    val url: String = "",
+    val durationSeconds: Int = 0,
+    val thumbnail: String = "",
+    val packageName: String = "",
+    val durationDays: Int = 0,
+    val active: Boolean = true,
+    val icon: String = "",
+    val terms: String = "",
+    val verification: String = "",
+    val startAt: Long = 0,
+    val endAt: Long = 0,
+    val limit: Long = 0,
+    val order: Long = 0,
+    val createdAt: Long = 0,
+)
+
+data class AdminLog(
+    val id: String = "",
+    val action: String = "",
+    val detail: String = "",
+    val target: String = "",
+    val admin: String = "",
+    val at: Long = 0,
+)
+
+data class AdminRedemption(
+    val id: String = "",
+    val uid: String = "",
+    val name: String = "",
+    val points: Long = 0,
+    val value: String = "",
+    val method: String = "",
+    val destination: String = "",
+    val status: String = "pending",
+    val at: Long = 0,
+)
+
+data class AdminCategory(val id: String = "", val name: String = "", val active: Boolean = true, val order: Long = 0)
+
+data class AdminReferral(
+    val ownerUid: String = "",
+    val ownerName: String = "",
+    val inviteeUid: String = "",
+    val inviteeName: String = "",
+    val email: String = "",
+    val status: String = "",
+    val bonus: Long = 0,
+    val joinedAt: Long = 0,
+)
+
+data class AdminTotals(
+    val earned: Long = 0,
+    val redeemed: Long = 0,
+    val bonus: Long = 0,
+    val transactions: Long = 0,
+    val taskClaims: Long = 0,
+    val newUsers: Long = 0,
+)
+
+data class AdminBundle(
+    val users: List<AdminUser> = emptyList(),
+    val tasks: List<AdminTask> = emptyList(),
+    val logs: List<AdminLog> = emptyList(),
+    val redemptions: List<AdminRedemption> = emptyList(),
+    val referrals: List<AdminReferral> = emptyList(),
+    val categories: List<AdminCategory> = emptyList(),
+    val config: AdminConfig = AdminConfig(),
+    val totals: AdminTotals = AdminTotals(),
+    val taskCounts: Map<String, Long> = emptyMap(),
+    val dailyUsers: Map<String, Long> = emptyMap(),
+    val dailyTransactions: Map<String, Long> = emptyMap(),
+)
+
+data class AdminConfig(
+    val pointValue: Long = 10000,
+    val checkinBonus: Long = 50,
+    val referralBonus: Long = 500,
+    val maxReferral: Long = 50,
+    val vipMultiplier: String = "1.0",
+    val maintenance: Boolean = false,
+    val announcement: String = "",
+    val minRedeem: Long = 10000,
+    val eventBonus: Long = 1000,
+    val vipBonus: Long = 500,
+    val promoBonus: Long = 250,
+)
+
+internal fun DataSnapshot.text(key: String): String = child(key).getValue(String::class.java).orEmpty()
+internal fun DataSnapshot.number(key: String): Long = (child(key).value as? Number)?.toLong() ?: 0L
+internal fun DataSnapshot.flag(key: String): Boolean = child(key).value == true
+
+internal fun DataSnapshot.toAdminUser(): AdminUser {
+    val profile = child("profile")
+    val rewards = child("rewards")
+    return AdminUser(
+        uid = key.orEmpty(),
+        name = profile.text("name").ifBlank { "Pengguna" },
+        email = profile.text("email"),
+        photo = profile.text("photo"),
+        whatsapp = profile.text("whatsapp"),
+        points = if (rewards.child("points").exists()) rewards.number("points") else number("points"),
+        status = text("adminStatus").ifBlank { "active" },
+        vip = text("vip").ifBlank { "vip0" },
+        createdAt = number("createdAt"),
+        lastLoginAt = number("lastLoginAt"),
+        tasksDone = child("stats").number("tasksDone"),
+        referrals = if (child("referralCount").exists()) number("referralCount") else child("referrals").childrenCount,
+        checkins = if (rewards.child("checkinCount").exists()) rewards.number("checkinCount") else child("checkins").childrenCount,
+        redeemed = child("redemptions").childrenCount,
+    )
+}
+
+internal fun DataSnapshot.toAdminTask(): AdminTask = AdminTask(
+    id = key.orEmpty(),
+    title = text("title"),
+    desc = text("desc"),
+    category = text("category"),
+    points = number("points"),
+    url = text("url"),
+    durationSeconds = ((child("durationSeconds").value as? Number)?.toInt() ?: 0),
+    thumbnail = text("thumbnail"),
+    packageName = text("packageName"),
+    durationDays = ((child("durationDays").value as? Number)?.toInt() ?: 0),
+    active = flag("active"),
+    icon = text("icon"),
+    terms = text("terms"),
+    verification = text("verification"),
+    startAt = number("startAt"),
+    endAt = number("endAt"),
+    limit = number("limit"),
+    order = number("order"),
+    createdAt = number("createdAt"),
+)
+
+internal fun DataSnapshot.toAdminLog(): AdminLog = AdminLog(
+    id = key.orEmpty(),
+    action = text("action"),
+    detail = text("detail"),
+    target = text("target"),
+    admin = text("admin"),
+    at = number("at"),
+)
+
+internal fun DataSnapshot.toAdminRedemption(): AdminRedemption = AdminRedemption(
+    id = key.orEmpty(),
+    uid = text("uid"),
+    name = text("name"),
+    points = number("points"),
+    value = text("value"),
+    method = text("method"),
+    destination = text("destination"),
+    status = text("status").ifBlank { "pending" },
+    at = number("at"),
+)
+
+internal fun DataSnapshot.toAdminCategory(): AdminCategory = AdminCategory(
+    id = key.orEmpty(),
+    name = text("name"),
+    active = flag("active"),
+    order = number("order"),
+)
+
+internal fun DataSnapshot.toAdminConfig(): AdminConfig = AdminConfig(
+    pointValue = number("pointValue").takeIf { it > 0 } ?: 10000,
+    checkinBonus = number("checkinBonus").takeIf { it > 0 } ?: 50,
+    referralBonus = number("referralBonus").takeIf { it > 0 } ?: 500,
+    maxReferral = number("maxReferral").takeIf { it > 0 } ?: 50,
+    vipMultiplier = text("vipMultiplier").ifBlank { "1.0" },
+    maintenance = flag("maintenance"),
+    announcement = text("announcement"),
+    minRedeem = number("minRedeem").takeIf { it > 0 } ?: 10000,
+    eventBonus = number("eventBonus").takeIf { it > 0 } ?: 1000,
+    vipBonus = number("vipBonus").takeIf { it > 0 } ?: 500,
+    promoBonus = number("promoBonus").takeIf { it > 0 } ?: 250,
+)
+
+sealed interface AdminResult {
+    data class Success(val message: String) : AdminResult
+    data class Error(val message: String) : AdminResult
+}
+
+object AdminStore {
+    private val db get() = FirebaseDatabase.getInstance()
+    private val adminEmail get() = FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+
+    fun log(action: String, detail: String, target: String = "") {
+        db.getReference("adminLogs").push().setValue(
+            mapOf(
+                "action" to action,
+                "detail" to detail,
+                "target" to target,
+                "admin" to adminEmail,
+                "at" to ServerValue.TIMESTAMP,
+            ),
+        )
+    }
+
+    fun setStatus(uid: String, status: String, onResult: (AdminResult) -> Unit) {
+        db.getReference("users/$uid").updateChildren(mapOf("adminStatus" to status))
+            .addOnSuccessListener {
+                log("Status akun", "Status diubah menjadi $status", uid)
+                onResult(AdminResult.Success("Status akun diperbarui."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui status.")) }
+    }
+
+    fun setVip(uid: String, vip: String, onResult: (AdminResult) -> Unit) {
+        db.getReference("users/$uid").updateChildren(mapOf("vip" to vip))
+            .addOnSuccessListener {
+                log("Level member", "Level diubah menjadi $vip", uid)
+                onResult(AdminResult.Success("Level member diperbarui."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui level.")) }
+    }
+
+    fun updateProfile(uid: String, name: String, email: String, photo: String, onResult: (AdminResult) -> Unit) {
+        db.getReference("users/$uid/profile").updateChildren(
+            mapOf(
+                "name" to name.trim().take(80),
+                "email" to email.trim(),
+                "photo" to photo.trim().take(2048),
+                "updatedAt" to ServerValue.TIMESTAMP,
+            ),
+        ).addOnSuccessListener {
+            log("Edit pengguna", "Profil pengguna diperbarui", uid)
+            onResult(AdminResult.Success("Profil pengguna diperbarui."))
+        }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui profil.")) }
+    }
+
+    fun changePoints(uid: String, delta: Long, reason: String, onResult: (AdminResult) -> Unit) {
+        if (delta == 0L) {
+            onResult(AdminResult.Error("Nominal perubahan tidak boleh 0."))
+            return
+        }
+        val ref = db.getReference("users/$uid/rewards")
+        var before = 0L
+        var after = 0L
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(current: MutableData): Transaction.Result {
+                before = (current.child("points").value as? Number)?.toLong() ?: 0L
+                after = (before + delta).coerceIn(0L, 1_000_000_000L)
+                current.child("points").value = after
+                return Transaction.success(current)
+            }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error != null || !committed) {
+                    onResult(AdminResult.Error(error?.message ?: "Perubahan saldo gagal."))
+                    return
+                }
+                val key = "admin-${System.currentTimeMillis()}"
+                db.getReference("users/$uid/transactions/$key").setValue(
+                    mapOf(
+                        "type" to "admin",
+                        "points" to (after - before),
+                        "before" to before,
+                        "after" to after,
+                        "reason" to reason.ifBlank { "Penyesuaian admin" },
+                        "admin" to adminEmail,
+                        "at" to ServerValue.TIMESTAMP,
+                    ),
+                )
+                log("Ubah saldo", "${after - before} poin · ${reason.ifBlank { "Penyesuaian admin" }}", uid)
+                onResult(AdminResult.Success("Saldo diperbarui: ${Rewards.formatPoints(after)} poin."))
+            }
+        })
+    }
+
+    fun setPoints(uid: String, target: Long, reason: String, current: Long, onResult: (AdminResult) -> Unit) =
+        changePoints(uid, target.coerceAtLeast(0) - current, reason, onResult)
+
+    fun deleteUser(uid: String, onResult: (AdminResult) -> Unit) {
+        db.getReference("users/$uid").updateChildren(
+            mapOf("adminStatus" to "deleted", "accountDeleted" to true),
+        ).addOnSuccessListener {
+            log("Hapus akun", "Akun ditandai terhapus", uid)
+            onResult(AdminResult.Success("Akun berhasil dihapus dari daftar aktif."))
+        }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menghapus akun.")) }
+    }
+
+    fun saveTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
+        if (task.title.isBlank() || task.category.isBlank()) {
+            onResult(AdminResult.Error("Nama dan kategori task wajib diisi."))
+            return
+        }
+        val id = task.id.ifBlank { db.getReference("tasks").push().key.orEmpty() }
+        val now = System.currentTimeMillis()
+        val data = mutableMapOf<String, Any>(
+            "title" to task.title.trim().take(120),
+            "desc" to task.desc.trim().take(500),
+            "category" to task.category.trim().take(30),
+            "points" to task.points.coerceIn(0L, 100000L),
+            "url" to task.url.trim().take(2048),
+            "active" to task.active,
+            "durationSeconds" to task.durationSeconds.coerceIn(0, 7200),
+            "thumbnail" to task.thumbnail.trim().take(2048),
+            "icon" to task.icon.trim().take(2048),
+            "terms" to task.terms.trim().take(1000),
+            "verification" to task.verification.trim().take(100),
+            "startAt" to task.startAt.coerceAtLeast(0),
+            "endAt" to task.endAt.coerceAtLeast(0),
+            "limit" to task.limit.coerceAtLeast(0),
+            "order" to task.order.coerceAtLeast(0),
+            "createdAt" to (task.createdAt.takeIf { it > 0 } ?: now),
+            "updatedAt" to now,
+        )
+        if (task.packageName.isNotBlank()) data["packageName"] = task.packageName.trim().take(200)
+        if (task.durationDays > 0) data["durationDays"] = task.durationDays.coerceIn(1, 365)
+        db.getReference("tasks/$id").setValue(data)
+            .addOnSuccessListener {
+                log(if (task.id.isBlank()) "Tambah task" else "Edit task", task.title, id)
+                onResult(AdminResult.Success(if (task.id.isBlank()) "Task baru ditambahkan." else "Task diperbarui."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menyimpan task.")) }
+    }
+
+    fun toggleTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
+        db.getReference("tasks/${task.id}/active").setValue(!task.active)
+            .addOnSuccessListener {
+                log(if (task.active) "Nonaktifkan task" else "Aktifkan task", task.title, task.id)
+                onResult(AdminResult.Success(if (task.active) "Task dinonaktifkan." else "Task diaktifkan."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengubah status task.")) }
+    }
+
+    fun duplicateTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
+        saveTask(task.copy(id = "", title = "${task.title} (Salinan)", createdAt = 0), onResult)
+    }
+
+    fun deleteTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
+        db.getReference("tasks/${task.id}").removeValue()
+            .addOnSuccessListener {
+                log("Hapus task", task.title, task.id)
+                onResult(AdminResult.Success("Task dihapus."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menghapus task.")) }
+    }
+
+    fun saveCategory(category: AdminCategory, onResult: (AdminResult) -> Unit) {
+        val id = category.id.ifBlank { db.getReference("taskCategories").push().key.orEmpty() }
+        db.getReference("taskCategories/$id").setValue(
+            mapOf("name" to category.name.trim().take(60), "active" to category.active, "order" to category.order),
+        ).addOnSuccessListener {
+            log("Kategori task", "Kategori ${category.name} disimpan", id)
+            onResult(AdminResult.Success("Kategori disimpan."))
+        }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menyimpan kategori.")) }
+    }
+
+    fun deleteCategory(category: AdminCategory, onResult: (AdminResult) -> Unit) {
+        db.getReference("taskCategories/${category.id}").removeValue()
+            .addOnSuccessListener {
+                log("Hapus kategori", category.name, category.id)
+                onResult(AdminResult.Success("Kategori dihapus."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menghapus kategori.")) }
+    }
+
+    fun saveConfig(config: AdminConfig, onResult: (AdminResult) -> Unit) {
+        db.getReference("config/admin").setValue(
+            mapOf(
+                "pointValue" to config.pointValue,
+                "checkinBonus" to config.checkinBonus,
+                "referralBonus" to config.referralBonus,
+                "maxReferral" to config.maxReferral,
+                "vipMultiplier" to config.vipMultiplier,
+                "maintenance" to config.maintenance,
+                "announcement" to config.announcement.take(500),
+                "minRedeem" to config.minRedeem,
+                "eventBonus" to config.eventBonus,
+                "vipBonus" to config.vipBonus,
+                "promoBonus" to config.promoBonus,
+                "updatedAt" to ServerValue.TIMESTAMP,
+            ),
+        ).addOnSuccessListener {
+            log("Pengaturan", "Konfigurasi aplikasi diperbarui")
+            onResult(AdminResult.Success("Pengaturan disimpan."))
+        }.addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menyimpan pengaturan.")) }
+    }
+
+    fun setAdmin(uid: String, enabled: Boolean, onResult: (AdminResult) -> Unit) {
+        db.getReference("admins/$uid").setValue(enabled)
+            .addOnSuccessListener {
+                log("Hak akses admin", if (enabled) "Admin ditambahkan" else "Admin dicabut", uid)
+                onResult(AdminResult.Success(if (enabled) "Akses admin diberikan." else "Akses admin dicabut."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengubah hak akses.")) }
+    }
+
+    fun updateRedemption(redemption: AdminRedemption, status: String, onResult: (AdminResult) -> Unit) {
+        db.getReference("redemptions/${redemption.id}/status").setValue(status)
+            .addOnSuccessListener {
+                if (status == "approved" && redemption.points > 0) {
+                    changePoints(redemption.uid, -redemption.points, "Penukaran poin #${redemption.id}") { }
+                }
+                log("Penukaran poin", "Status ${redemption.id} menjadi $status", redemption.uid)
+                onResult(AdminResult.Success("Status penukaran diperbarui."))
+            }
+            .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal memperbarui penukaran.")) }
+    }
+}

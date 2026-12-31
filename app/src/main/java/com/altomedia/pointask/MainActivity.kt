@@ -64,9 +64,14 @@ private fun Main() {
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
+    var adminOpen by rememberSaveable { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
     BackHandler(sub != null || tab != Menu.HOME) { if (sub != null) sub = null else tab = Menu.HOME }
+    if (adminOpen) {
+        AdminPanel(back = { adminOpen = false })
+        return
+    }
 
     Scaffold(
         containerColor = Page_,
@@ -101,7 +106,7 @@ private fun Main() {
                 ) {
                     key(refreshKey) {
                         Column(Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
-                            Screen(tab, sub, open = { sub = it }, go = { tab = it; sub = null }, back = { sub = null })
+                            Screen(tab, sub, open = { sub = it }, go = { tab = it; sub = null }, back = { sub = null }, openAdmin = { adminOpen = true })
                         }
                     }
                 }

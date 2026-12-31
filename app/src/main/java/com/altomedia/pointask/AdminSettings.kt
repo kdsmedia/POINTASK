@@ -1,0 +1,297 @@
+package com.altomedia.pointask
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+
+@Composable
+fun AdminSettingsScreen(bundle: AdminBundle) {
+    var config by remember(bundle.config) { mutableStateOf(bundle.config) }
+    var message by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var adminUid by remember { mutableStateOf("") }
+    var admins by remember { mutableStateOf<List<Pair<String, Boolean>>>(emptyList()) }
+
+    DisposableEffect(Unit) {
+        val ref = FirebaseDatabase.getInstance().getReference("admins")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                admins = snapshot.children.map { it.key.orEmpty() to (it.value == true) }
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        contentPadding = PaddingValues(vertical = 9.dp),
+    ) {
+        item { AdminSectionTitle("Pengaturan Admin", "Konfigurasi sistem poin, bonus, keamanan, dan akses") }
+        if (message.isNotBlank()) item {
+            AdminGlassCard { Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 10.sp) }
+        }
+        item {
+            AdminGlassCard {
+                Text("Pengaturan Sistem Poin", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                AdminField("Nilai 1 USD dalam poin", config.pointValue.toString(), { config = config.copy(pointValue = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Minimum penukaran poin", config.minRedeem.toString(), { config = config.copy(minRedeem = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus check-in harian", config.checkinBonus.toString(), { config = config.copy(checkinBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus referral", config.referralBonus.toString(), { config = config.copy(referralBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Maksimal referral", config.maxReferral.toString(), { config = config.copy(maxReferral = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Multiplier VIP", config.vipMultiplier, { config = config.copy(vipMultiplier = it) })
+                AdminField("Pengumuman aplikasi", config.announcement, { config = config.copy(announcement = it) }, singleLine = false)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Mode maintenance", Modifier.weight(1f), color = Color.White.copy(alpha = .72f), fontSize = 9.sp)
+                    AdminChip(if (config.maintenance) "Aktif" else "Nonaktif", config.maintenance) { config = config.copy(maintenance = !config.maintenance) }
+                }
+                AdminPrimaryButton(if (saving) "Menyimpan..." else "Simpan Pengaturan", enabled = !saving) {
+                    saving = true
+                    AdminStore.saveConfig(config) { result ->
+                        saving = false
+                        message = when (result) {
+                            is AdminResult.Success -> result.message
+                            is AdminResult.Error -> "Gagal: ${result.message}"
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Hak Akses Administrator", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Admin utama: $ADMIN_EMAIL", color = AdminCyan, fontSize = 9.sp)
+                AdminField("UID admin baru", adminUid, { adminUid = it })
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AdminPrimaryButton("Berikan Akses") {
+                        if (adminUid.isBlank()) message = "Gagal: UID admin kosong."
+                        else AdminStore.setAdmin(adminUid.trim(), true) { result ->
+                            message = if (result is AdminResult.Success) result.message else "Gagal: ${(result as AdminResult.Error).message}"
+                            adminUid = ""
+                        }
+                    }
+                    AdminOutlineButton("Cabut Akses") {
+                        if (adminUid.isBlank()) message = "Gagal: UID admin kosong."
+                        else AdminStore.setAdmin(adminUid.trim(), false) { result ->
+                            message = if (result is AdminResult.Success) result.message else "Gagal: ${(result as AdminResult.Error).message}"
+                        }
+                    }
+                }
+                admins.forEach { (uid, enabled) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(uid, Modifier.weight(1f), color = Color.White.copy(alpha = .72f), fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (enabled) "Admin" else "Dicabut", color = if (enabled) AdminGreen else AdminRed, fontSize = 8.sp)
+                    }
+                }
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Keamanan & Database", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Akses panel divalidasi oleh Firebase Rules (email admin terverifikasi). Semua tindakan sensitif memakai konfirmasi dan dicatat di log admin.", color = Color.White.copy(alpha = .62f), fontSize = 9.sp)
+                Text("Realtime Database: PoinTask · Firebase project: pointask", color = AdminCyan, fontSize = 8.5.sp)
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Log Aktivitas Administrator", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                if (bundle.logs.isEmpty()) Text("Belum ada log.", color = Color.White.copy(alpha = .55f), fontSize = 9.sp)
+                bundle.logs.take(25).forEach { log ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text("${log.action} · ${adminDate(log.at)}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("${log.detail} ${if (log.target.isNotBlank()) "(${log.target})" else ""}", color = Color.White.copy(alpha = .55f), fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Tentang Aplikasi", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text("PoinTask · Complete Tasks. Earn Points.", color = AdminGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Versi ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", color = Color.White.copy(alpha = .65f), fontSize = 9.sp)
+                Text("Panel Admin terintegrasi dengan seluruh fitur pengguna, task, bonus, referral, penukaran, dan transaksi poin.", color = Color.White.copy(alpha = .55f), fontSize = 8.5.sp)
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+fun AdminBonusesScreen(bundle: AdminBundle) {
+    var config by remember(bundle.config) { mutableStateOf(bundle.config) }
+    var message by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        contentPadding = PaddingValues(vertical = 9.dp),
+    ) {
+        item { AdminSectionTitle("Pengelolaan Bonus", "Atur nominal, jadwal, batas, dan status bonus") }
+        item {
+            AdminStatGrid(
+                listOf(
+                    Triple("Bonus Dibagikan", Rewards.formatPoints(bundle.totals.bonus), AdminGold),
+                    Triple("Bonus Referral", bundle.referrals.count { it.status == "success" }.toString(), AdminCyan),
+                    Triple("Bonus Check-in", bundle.users.sumOf { it.checkins }.toString(), AdminGreen),
+                    Triple("Bonus Event", Rewards.formatPoints(config.eventBonus), AdminPurple),
+                ),
+            )
+        }
+        item {
+            AdminGlassCard {
+                AdminField("Bonus check-in harian", config.checkinBonus.toString(), { config = config.copy(checkinBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus referral", config.referralBonus.toString(), { config = config.copy(referralBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus event", config.eventBonus.toString(), { config = config.copy(eventBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus VIP", config.vipBonus.toString(), { config = config.copy(vipBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Bonus promosi", config.promoBonus.toString(), { config = config.copy(promoBonus = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminField("Batas klaim referral", config.maxReferral.toString(), { config = config.copy(maxReferral = it.filter(Char::isDigit).toLongOrNull() ?: 0) })
+                AdminPrimaryButton(if (saving) "Menyimpan..." else "Simpan Bonus", enabled = !saving) {
+                    saving = true
+                    AdminStore.saveConfig(config) { result ->
+                        saving = false
+                        message = if (result is AdminResult.Success) result.message else "Gagal: ${(result as AdminResult.Error).message}"
+                    }
+                }
+                if (message.isNotBlank()) Text(message, color = if (message.startsWith("Gagal")) AdminRed else AdminGreen, fontSize = 9.sp)
+            }
+        }
+        item {
+            AdminGlassCard {
+                Text("Riwayat Distribusi Bonus", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                val bonusLogs = bundle.logs.filter { it.action.contains("Bonus", true) || it.detail.contains("bonus", true) }
+                if (bonusLogs.isEmpty()) Text("Belum ada distribusi bonus tercatat.", color = Color.White.copy(alpha = .55f), fontSize = 9.sp)
+                bonusLogs.take(20).forEach { log ->
+                    Text("${log.action} · ${log.detail} · ${adminDate(log.at)}", color = Color.White.copy(alpha = .68f), fontSize = 8.5.sp)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+fun AdminRedemptionsScreen(bundle: AdminBundle) {
+    var confirm by remember { mutableStateOf<Pair<AdminRedemption, String>?>(null) }
+    var message by remember { mutableStateOf("") }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        contentPadding = PaddingValues(vertical = 9.dp),
+    ) {
+        item { AdminSectionTitle("Pengelolaan Penukaran Poin", "Tinjau dan proses permintaan penukaran pengguna") }
+        item {
+            AdminStatGrid(
+                listOf(
+                    Triple("Total Permintaan", bundle.redemptions.size.toString(), AdminBlue),
+                    Triple("Menunggu", bundle.redemptions.count { it.status == "pending" }.toString(), AdminGold),
+                    Triple("Diproses", bundle.redemptions.count { it.status == "processing" }.toString(), AdminPurple),
+                    Triple("Selesai", bundle.redemptions.count { it.status == "done" }.toString(), AdminGreen),
+                ),
+            )
+        }
+        if (message.isNotBlank()) item { AdminGlassCard { Text(message, color = AdminGreen, fontSize = 9.sp) } }
+        if (bundle.redemptions.isEmpty()) item { AdminEmpty("Belum ada permintaan penukaran poin.") }
+        items(bundle.redemptions) { redemption ->
+            AdminGlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(redemption.name.ifBlank { redemption.uid }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("${Rewards.formatPoints(redemption.points)} poin · ${redemption.method.ifBlank { "penukaran" }}", color = AdminCyan, fontSize = 9.sp)
+                        Text("${redemption.destination} · ${adminDate(redemption.at)}", color = Color.White.copy(alpha = .55f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(redemption.status.uppercase(), color = if (redemption.status == "done") AdminGreen else AdminGold, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AdminChip("Setujui", false) { confirm = redemption to "approved" }
+                    AdminChip("Tolak", false) { confirm = redemption to "rejected" }
+                    AdminChip("Proses", false) { confirm = redemption to "processing" }
+                    AdminChip("Selesai", false) { confirm = redemption to "done" }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+    confirm?.let { (redemption, status) ->
+        AdminConfirmDialog(
+            title = "Ubah status penukaran?",
+            message = "Status ${redemption.id} akan menjadi $status. Jika disetujui, poin pengguna akan dipotong sesuai nominal dan dicatat dalam transaksi.",
+            danger = status == "rejected",
+            onConfirm = {
+                AdminStore.updateRedemption(redemption, status) { result ->
+                    message = if (result is AdminResult.Success) result.message else "Gagal: ${(result as AdminResult.Error).message}"
+                }
+                confirm = null
+            },
+            onDismiss = { confirm = null },
+        )
+    }
+}
+
+@Composable
+fun AdminReferralsScreen(bundle: AdminBundle) {
+    var message by remember { mutableStateOf("") }
+    val suspicious = bundle.referrals.filter {
+        it.status != "success" || it.bonus <= 0 || it.ownerUid == it.inviteeUid ||
+            bundle.referrals.count { entry -> entry.ownerUid == it.ownerUid }.toLong() > bundle.config.maxReferral
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        contentPadding = PaddingValues(vertical = 9.dp),
+    ) {
+        item { AdminSectionTitle("Pengelolaan Referral", "Pantau pengundang, undangan, bonus, dan anomali") }
+        item {
+            AdminStatGrid(
+                listOf(
+                    Triple("Total Referral", bundle.referrals.size.toString(), AdminBlue),
+                    Triple("Berhasil", bundle.referrals.count { it.status == "success" }.toString(), AdminGreen),
+                    Triple("Bonus Referral", Rewards.formatPoints(bundle.referrals.sumOf { it.bonus }), AdminGold),
+                    Triple("Mencurigakan", suspicious.size.toString(), AdminRed),
+                ),
+            )
+        }
+        if (message.isNotBlank()) item { AdminGlassCard { Text(message, color = AdminCyan, fontSize = 9.sp) } }
+        if (bundle.referrals.isEmpty()) item { AdminEmpty("Belum ada aktivitas referral.") }
+        items(bundle.referrals) { referral ->
+            AdminGlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(referral.inviteeName.ifBlank { referral.inviteeUid }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Diundang oleh ${referral.ownerName}", color = Color.White.copy(alpha = .62f), fontSize = 8.5.sp)
+                        Text("${referral.email} · ${adminDate(referral.joinedAt)}", color = Color.White.copy(alpha = .45f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (referral.bonus > 0) "+${Rewards.formatPoints(referral.bonus)}" else "Pending", color = if (referral.bonus > 0) AdminGreen else AdminGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(referral.status.ifBlank { "pending" }, color = Color.White.copy(alpha = .55f), fontSize = 7.5.sp)
+                    }
+                }
+                AdminChip("Tandai Ditinjau", false) {
+                    AdminStore.log("Review referral", "Referral ${referral.inviteeUid} ditinjau", referral.ownerUid)
+                    message = "Referral ditandai sudah ditinjau."
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+}

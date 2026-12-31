@@ -29,7 +29,7 @@ import com.google.firebase.database.ValueEventListener
 enum class Sub(val title: String) { CHECKIN("Check-in Harian"), REFERRAL("Referral"), SPIN("Spin Bonus"), LUCKY("Lucky Box"), AIRDROP("Weekly Airdrop"), REDEEM("Penukaran"), RANKING("Peringkat & Badge") }
 
 @Composable
-fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit) {
+fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: () -> Unit, openAdmin: () -> Unit = {}) {
     val current = sub
     if (current != null) {
         Header(current.title, back)
@@ -89,7 +89,7 @@ fun Screen(tab: Menu, sub: Sub?, open: (Sub) -> Unit, go: (Menu) -> Unit, back: 
         )
         Menu.TASK -> TaskScreen(back = { go(Menu.HOME) })
         Menu.POIN -> PoinScreen(back = { go(Menu.HOME) }, redeem = { open(Sub.REDEEM) }, bonus = { go(Menu.BONUS) })
-        Menu.PROFIL -> ProfilPage(back = { go(Menu.HOME) }, history = { go(Menu.POIN) })
+        Menu.PROFIL -> ProfilPage(back = { go(Menu.HOME) }, history = { go(Menu.POIN) }, onAdmin = openAdmin)
     }
 }
 

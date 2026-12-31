@@ -83,7 +83,7 @@ private fun DataSnapshot.number(path: String) = (child(path).value as? Number)?.
 private fun Long.grouped() = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(this)
 
 @Composable
-fun ProfilPage(back: () -> Unit, history: () -> Unit) {
+fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) {
     val user = rememberUser() ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -345,6 +345,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit) {
         onPrivacy = { settings = false; info = Page.PRIVACY.title to Page.PRIVACY.body },
         onDisclaimer = { settings = false; info = Page.DISCLAIMER.title to Page.DISCLAIMER.body },
         onContact = { settings = false; contact(context) },
+        onAdmin = if (user.email == ADMIN_EMAIL) { { settings = false; onAdmin() } } else null,
         onCheckUpdate = {
             if (!checkingUpdate) {
                 if (!BuildConfig.OTA) {
@@ -441,6 +442,7 @@ private fun SettingsDialog(
     onDisclaimer: () -> Unit,
     onContact: () -> Unit,
     onCheckUpdate: () -> Unit,
+    onAdmin: (() -> Unit)? = null,
 ) {
     PointaskDialog(
         title = "Pengaturan",
@@ -450,6 +452,7 @@ private fun SettingsDialog(
         cancelText = null,
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (onAdmin != null) SettingsRow(Icons.Filled.Settings, "Panel Admin", "Kelola pengguna, task, laporan, dan bonus", onAdmin)
             SettingsRow(Icons.Filled.Info, "About", "Tentang PoinTask", onAbout)
             SettingsRow(Icons.Filled.Lock, "Privacy", "Kebijakan privasi", onPrivacy)
             SettingsRow(Icons.Filled.Warning, "Disclaimer", "Ketentuan penggunaan poin", onDisclaimer)
