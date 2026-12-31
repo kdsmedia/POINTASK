@@ -62,6 +62,7 @@ val AdminRed = Color(0xFFFF5A6E)
 val AdminOnDark = Color.White
 val AdminSoft = Color(0xFFF7F5FF)
 val AdminBorder = Color(0xFFE4DFFF)
+val AdminStroke = Color(0xFF9F92D9)
 val AdminGlass = AdminSoft
 private val AdminShape = RoundedCornerShape(20.dp)
 private val AdminActiveBrush = Brush.horizontalGradient(listOf(AdminBlue, AdminPurple))
@@ -182,7 +183,8 @@ private fun AdminDenied(back: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Page_), contentAlignment = Alignment.Center) {
         Column(
             Modifier.padding(24.dp).shadow(10.dp, RoundedCornerShape(24.dp), spotColor = Brand.copy(alpha = .18f))
-                .clip(RoundedCornerShape(24.dp)).background(Color.White).padding(22.dp),
+                .clip(RoundedCornerShape(24.dp)).background(Color.White)
+                .border(1.2.dp, AdminStroke, RoundedCornerShape(24.dp)).padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -414,6 +416,7 @@ fun AdminGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnSco
             .shadow(13.dp, AdminShape, spotColor = Color(0xFF34206B).copy(alpha = .20f), ambientColor = Color(0xFF7B2FF0).copy(alpha = .12f))
             .clip(AdminShape)
             .background(Brush.verticalGradient(listOf(Color(0xFFB9C4EE), Color(0xFF7C8BC9))))
+            .border(1.2.dp, AdminStroke, AdminShape)
             .padding(bottom = 2.dp),
     ) {
         Column(
@@ -475,7 +478,7 @@ fun AdminChip(text: String, active: Boolean, onClick: () -> Unit) {
                 if (active) Brush.verticalGradient(listOf(Color(0xFF4DA8FF), AdminBlue, Color(0xFF3D10B0)))
                 else Brush.verticalGradient(listOf(Color.White, Color(0xFFF1F2FB))),
             )
-            .border(1.dp, if (active) Color.White.copy(alpha = .55f) else Color.White, shape)
+            .border(1.dp, if (active) Color.White.copy(alpha = .55f) else AdminStroke, shape)
             .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 5.dp),
     )
 }
@@ -613,12 +616,13 @@ fun AdminStatGrid(stats: List<Triple<String, String, Color>>) {
                                 .shadow(9.dp, shape, spotColor = color.copy(alpha = .35f), ambientColor = color.copy(alpha = .15f))
                                 .clip(shape)
                                 .background(Brush.verticalGradient(listOf(color.copy(alpha = .55f), color.copy(alpha = .90f))))
+                                .border(1.2.dp, AdminStroke.copy(alpha = .90f), shape)
                                 .padding(bottom = 2.dp),
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().clip(shape)
                                     .background(Brush.verticalGradient(listOf(Color.White, color.copy(alpha = .18f))))
-                                    .border(1.dp, Color.White.copy(alpha = .90f), shape)
+                                    .border(1.dp, Color.White.copy(alpha = .72f), shape)
                                     .padding(8.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -712,7 +716,7 @@ fun AdminUserRow(user: AdminUser, onClick: () -> Unit) {
         Modifier.fillMaxWidth()
             .shadow(4.dp, RoundedCornerShape(15.dp), spotColor = Brand.copy(alpha = .10f))
             .clip(RoundedCornerShape(15.dp)).background(Color.White)
-            .border(1.dp, AdminBorder, RoundedCornerShape(15.dp))
+            .border(1.2.dp, AdminStroke, RoundedCornerShape(15.dp))
             .clickable(onClick = onClick).padding(9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1034,6 +1038,7 @@ private fun AdminDashboardCard(content: @Composable ColumnScope.() -> Unit) {
             .shadow(10.dp, shape, spotColor = Color(0xFF00124D).copy(alpha = .38f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .16f))
             .clip(shape)
             .background(Brush.verticalGradient(listOf(Color(0xFFC5CFF2), Color(0xFF8793CE))))
+            .border(1.2.dp, AdminStroke, shape)
             .padding(bottom = 2.dp),
     ) {
         Column(
@@ -1108,6 +1113,7 @@ private fun RowScope.AdminQuickAction(label: String, icon: Int?, color: Color, t
             .shadow(8.dp, shape, spotColor = color.copy(alpha = .32f), ambientColor = color.copy(alpha = .12f))
             .clip(shape)
             .background(Brush.verticalGradient(listOf(color.copy(alpha = .45f), color.copy(alpha = .85f))))
+            .border(1.2.dp, AdminStroke.copy(alpha = .90f), shape)
             .padding(bottom = 2.dp),
     ) {
         Column(

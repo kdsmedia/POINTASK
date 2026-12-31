@@ -34,3 +34,4 @@
 • Panel admin 0.23.21: ditambahkan pull-to-refresh di seluruh halaman panel admin untuk memuat ulang data Firebase.
 • Panel admin 0.23.22: perbaikan opt-in Material3 untuk pull-to-refresh.
 • Panel admin 0.23.23: kirim notifikasi dalam aplikasi ke seluruh pengguna (judul opsional, isi wajib, URL opsional dengan tombol aksi) dan daftar notifikasi pengguna dengan penanda dibaca.
+• Panel admin 0.23.24: semua blok/kartu memakai stroke ungu yang jelas agar tidak menyatu dengan warna background.

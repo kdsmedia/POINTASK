@@ -98,7 +98,8 @@ fun AdminUsersScreen(users: List<AdminUser>) {
                 color = if (message.startsWith("Gagal")) AdminRed else AdminGreen,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White)
+                    .border(1.dp, AdminStroke, RoundedCornerShape(10.dp)).padding(8.dp),
             )
         }
         if (shown.isEmpty()) item { AdminEmpty("Tidak ada pengguna yang cocok dengan filter.") }
@@ -267,7 +268,7 @@ fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
                         ),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = .45f), shape)
+                .border(1.dp, Color.White.copy(alpha = .68f), shape)
                 .padding(horizontal = 3.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -288,7 +289,7 @@ fun AdminSmallStatCard(stat: AdminSmallStat, modifier: Modifier = Modifier) {
 private fun AdminSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.height(38.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
-            .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp)).padding(horizontal = 8.dp),
+            .border(1.dp, AdminStroke.copy(alpha = .80f), RoundedCornerShape(13.dp)).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(painterResource(R.drawable.admin_ic_search), null, Modifier.size(17.dp))
@@ -385,6 +386,7 @@ private fun AdminUserCard(
             .shadow(9.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .28f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .12f))
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFFC9D2F5), Color(0xFF8B97D0))))
+            .border(1.2.dp, AdminStroke, RoundedCornerShape(14.dp))
             .padding(bottom = 3.dp),
     ) {
         Row(

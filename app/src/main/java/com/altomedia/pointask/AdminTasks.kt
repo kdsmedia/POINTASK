@@ -74,7 +74,8 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, on
                 color = if (message.startsWith("Gagal")) AdminRed else AdminGreen,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White)
+                    .border(1.dp, AdminStroke, RoundedCornerShape(10.dp)).padding(8.dp),
             )
         }
         if (shown.isEmpty()) item { AdminEmpty("Belum ada task. Tambahkan task pertama.") }
@@ -217,7 +218,7 @@ private fun AdminTaskCategoryButton(label: String, onClick: () -> Unit) {
     Row(
         Modifier.height(36.dp).shadow(4.dp, RoundedCornerShape(13.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .20f))
             .clip(RoundedCornerShape(13.dp)).background(Color.White)
-            .border(1.dp, Color(0xFFDDE4F5), RoundedCornerShape(13.dp))
+            .border(1.dp, AdminStroke.copy(alpha = .80f), RoundedCornerShape(13.dp))
             .clickable(onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -241,6 +242,7 @@ private fun AdminTaskCard(
             .shadow(9.dp, RoundedCornerShape(14.dp), spotColor = Color(0xFF6B5A9A).copy(alpha = .28f), ambientColor = Color(0xFF2B5BC7).copy(alpha = .12f))
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFFC9D2F5), Color(0xFF8B97D0))))
+            .border(1.2.dp, AdminStroke, RoundedCornerShape(14.dp))
             .padding(bottom = 3.dp),
     ) {
         Row(
