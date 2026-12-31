@@ -36,6 +36,16 @@ fun AppInstallDialog(
     var busy by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var browserUrl by remember { mutableStateOf<String?>(null) }
+
+    fun openTaskUrl() {
+        val url = task.url.trim()
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            browserUrl = url
+        } else {
+            AppInstallStore.openApp(context, task.packageName, url)
+        }
+    }
 
     fun refresh() {
         if (refreshing) return
@@ -109,10 +119,12 @@ fun AppInstallDialog(
                                 busy = true
                                 AppInstallStore.start(context, uid, task) { result ->
                                     busy = false
-                                    if (result is AppInstallCheck.Error) error = result.message
-                                    else {
+                                    if (result is AppInstallCheck.Error) {
+                                        error = result.message
+                                    } else {
                                         state = result
                                         stateAt = System.currentTimeMillis()
+                                        if (result is AppInstallCheck.Pending) openTaskUrl()
                                     }
                                 }
                             }
@@ -124,9 +136,18 @@ fun AppInstallDialog(
                         Text("Sisa waktu install: ${formatInstallRemaining(remaining)}", color = PointaskMuted, fontSize = 11.sp)
                         Button(
                             onClick = {
-                                AppInstallStore.openApp(context, task.packageName, task.url)
+                                if (AppInstallStore.isInstalled(context, task.packageName)) {
+                                    AppInstallStore.openApp(context, task.packageName, task.url)
+                                } else {
+                                    openTaskUrl()
+                                }
                             },
                         ) { Text("Buka Aplikasi") }
+                        if (task.url.startsWith("http://") || task.url.startsWith("https://")) {
+                            TextButton(onClick = { browserUrl = task.url }) {
+                                Text("Buka Halaman", color = Brand)
+                            }
+                        }
                     }
                     AppInstallCheck.Eligible -> Button(onClick = { onClaim(task) }) {
                         Text("Klaim Reward")
@@ -144,6 +165,13 @@ fun AppInstallDialog(
                 TextButton(onClick = onClose) { Text("Tutup", color = PointaskMuted) }
             }
         }
+    }
+    browserUrl?.let { url ->
+        InternalBrowserDialog(
+            title = task.title,
+            url = url,
+            onClose = { browserUrl = null },
+        )
     }
 }
 

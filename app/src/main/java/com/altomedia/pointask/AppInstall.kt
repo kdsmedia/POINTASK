@@ -60,7 +60,6 @@ object AppInstallStore {
             .setValue(record)
             .addOnSuccessListener {
                 onResult(AppInstallCheck.Pending(task.durationDays * DAY_MS))
-                openDownload(context, task.url.ifBlank { playStoreUrl(packageName) })
             }
             .addOnFailureListener { onResult(AppInstallCheck.Error("Gagal menyimpan syarat install: ${it.message}")) }
     }
