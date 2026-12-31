@@ -19,6 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private val defaultCategories = listOf("video", "survey", "game", "app", "website", "social", "referral", "event", "custom")
 
@@ -234,8 +238,8 @@ private fun AdminTaskFormDialog(
                     durationDays = durationDays.toIntOrNull()?.coerceIn(1, 365) ?: 0,
                     terms = terms,
                     verification = verification,
-                    startAt = 0,
-                    endAt = 0,
+                    startAt = parseAdminDate(startAt),
+                    endAt = parseAdminDate(endAt),
                     limit = limit.toLongOrNull() ?: 0,
                     order = order.toLongOrNull() ?: 0,
                     active = active,
@@ -276,6 +280,18 @@ private fun AdminTaskFormDialog(
             AdminChip(if (active) "Aktif" else "Nonaktif", active) { active = !active }
         }
     }
+}
+
+private fun parseAdminDate(value: String): Long {
+    if (value.isBlank()) return 0L
+    return runCatching {
+        val parsed = SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID")).apply { isLenient = true }.parse(value) ?: return 0L
+        val calendar = Calendar.getInstance().apply {
+            time = parsed
+            set(Calendar.YEAR, Calendar.getInstance().get(Calendar.YEAR))
+        }
+        calendar.timeInMillis
+    }.getOrDefault(0L)
 }
 
 @Composable

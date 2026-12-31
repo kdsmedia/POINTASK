@@ -64,8 +64,23 @@ enum class AdminSection(val label: String) {
 @Composable
 fun AdminPanel(back: () -> Unit) {
     val user = rememberUser()
-    if (user?.email != ADMIN_EMAIL) {
+    var isAdmin by remember(user?.uid) { mutableStateOf(user?.email == ADMIN_EMAIL) }
+    var checking by remember(user?.uid) { mutableStateOf(user != null && user.email != ADMIN_EMAIL) }
+    LaunchedEffect(user?.uid) {
+        if (user != null && !isAdmin) {
+            FirebaseDatabase.getInstance().getReference("admins/${user.uid}").get()
+                .addOnSuccessListener { isAdmin = it.value == true; checking = false }
+                .addOnFailureListener { checking = false }
+        }
+    }
+    if (user == null || (!isAdmin && !checking)) {
         AdminDenied(back)
+        return
+    }
+    if (checking) {
+        Box(Modifier.fillMaxSize().background(AdminNavy), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = AdminCyan)
+        }
         return
     }
     var section by rememberSaveable { mutableStateOf(AdminSection.DASHBOARD) }

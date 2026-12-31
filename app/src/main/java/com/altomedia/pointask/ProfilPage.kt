@@ -100,6 +100,13 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
     var updateMessage by remember { mutableStateOf("") }
     var release by remember { mutableStateOf<Release?>(null) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var adminAccess by remember(user.uid) { mutableStateOf(user.email == ADMIN_EMAIL) }
+    LaunchedEffect(user.uid) {
+        if (!adminAccess) {
+            FirebaseDatabase.getInstance().getReference("admins/${user.uid}").get()
+                .addOnSuccessListener { adminAccess = it.value == true }
+        }
+    }
 
     DisposableEffect(userRef) {
         val listener = object : ValueEventListener {
@@ -345,7 +352,7 @@ fun ProfilPage(back: () -> Unit, history: () -> Unit, onAdmin: () -> Unit = {}) 
         onPrivacy = { settings = false; info = Page.PRIVACY.title to Page.PRIVACY.body },
         onDisclaimer = { settings = false; info = Page.DISCLAIMER.title to Page.DISCLAIMER.body },
         onContact = { settings = false; contact(context) },
-        onAdmin = if (user.email == ADMIN_EMAIL) { { settings = false; onAdmin() } } else null,
+        onAdmin = if (adminAccess) { { settings = false; onAdmin() } } else null,
         onCheckUpdate = {
             if (!checkingUpdate) {
                 if (!BuildConfig.OTA) {

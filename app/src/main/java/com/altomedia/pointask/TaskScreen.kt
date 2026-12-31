@@ -39,6 +39,8 @@ data class Task(
     val thumbnail: String = "",
     val packageName: String = "",
     val durationDays: Int = 0,
+    val startAt: Long = 0,
+    val endAt: Long = 0,
 )
 
 private const val PAGE_SIZE = 20
@@ -56,12 +58,14 @@ internal fun DataSnapshot.toTask(): Task {
         title = text("title"),
         desc = text("desc"),
         category = text("category"),
-        points = (child("points").value as? Long) ?: 0,
+        points = (child("points").value as? Number)?.toLong() ?: 0,
         url = text("url"),
         durationSeconds = duration,
         thumbnail = text("thumbnail"),
         packageName = text("packageName"),
         durationDays = durationDays,
+        startAt = (child("startAt").value as? Number)?.toLong() ?: 0L,
+        endAt = (child("endAt").value as? Number)?.toLong() ?: 0L,
     )
 }
 
@@ -169,7 +173,12 @@ fun TaskScreen(back: () -> Unit) {
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 error = ""
-                tasks = s.children.filter { it.child("active").value == true }.map { it.toTask() }
+                val now = System.currentTimeMillis()
+                tasks = s.children.filter {
+                    it.child("active").value == true &&
+                        ((it.child("startAt").value as? Number)?.toLong()?.let { start -> start <= 0 || now >= start } ?: true) &&
+                        ((it.child("endAt").value as? Number)?.toLong()?.let { end -> end <= 0 || now <= end } ?: true)
+                }.map { it.toTask() }
             }
             override fun onCancelled(e: DatabaseError) { error = "Tugas gagal dimuat: ${e.message}" }
         }

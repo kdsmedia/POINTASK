@@ -33,13 +33,16 @@ import java.util.Locale
 fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit) {
     val context = LocalContext.current
     var message by remember { mutableStateOf("") }
+    var customStart by remember { mutableStateOf("") }
+    var customEnd by remember { mutableStateOf("") }
     val users = bundle.users
-    val cutoff = System.currentTimeMillis() - period * 86_400_000L
-    val newUsers = users.count { it.createdAt >= cutoff }
+    val now = System.currentTimeMillis()
+    val startMs = if (period == 0) parseReportDate(customStart) ?: (now - 14 * 86_400_000L) else now - period * 86_400_000L
+    val endMs = if (period == 0) (parseReportDate(customEnd) ?: now).coerceAtLeast(startMs) else now
+    val dayCount = (((endMs - startMs) / 86_400_000L).toInt() + 1).coerceIn(1, 365)
+    val newUsers = users.count { it.createdAt in startMs..endMs }
     val top = users.sortedByDescending { it.points }.take(10)
-    val dates = (period - 1 downTo 0).map { offset ->
-        Rewards.wibDate(System.currentTimeMillis() - offset * 86_400_000L)
-    }
+    val dates = (0 until dayCount).map { offset -> Rewards.wibDate(startMs + offset * 86_400_000L) }
     val growth = dates.map { (bundle.dailyUsers[it] ?: 0L).toFloat() }
     val activity = dates.map { (bundle.dailyTransactions[it] ?: 0L).toFloat() }
     val distribution = listOf(
@@ -59,6 +62,13 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(7, 30, 90).forEach { p -> AdminChip("$p Hari", period == p) { onPeriod(p) } }
                 AdminChip("Custom", period == 0) { onPeriod(0) }
+            }
+        }
+        if (period == 0) item {
+            AdminGlassCard {
+                Text("Rentang tanggal (yyyy-MM-dd)", color = Color.White, fontSize = 9.sp)
+                AdminField("Mulai", customStart, { customStart = it })
+                AdminField("Selesai", customEnd, { customEnd = it })
             }
         }
         item {
@@ -142,6 +152,10 @@ fun AdminReportsScreen(bundle: AdminBundle, period: Int, onPeriod: (Int) -> Unit
         item { Spacer(Modifier.height(8.dp)) }
     }
 }
+
+private fun parseReportDate(value: String): Long? = runCatching {
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(value)?.time
+}.getOrNull()
 
 private fun reportRows(bundle: AdminBundle): List<List<String>> {
     val rows = mutableListOf(listOf("Tipe", "Nama", "ID", "Poin", "Status"))

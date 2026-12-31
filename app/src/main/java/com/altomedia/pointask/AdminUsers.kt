@@ -33,6 +33,7 @@ fun AdminUsersScreen(users: List<AdminUser>) {
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("semua") }
     var vip by remember { mutableStateOf("semua") }
+    var balance by remember { mutableStateOf("semua") }
     var sort by remember { mutableStateOf("poin") }
     var limit by remember { mutableIntStateOf(20) }
     var selectedUid by remember { mutableStateOf<String?>(null) }
@@ -56,7 +57,13 @@ fun AdminUsersScreen(users: List<AdminUser>) {
             else -> true
         }
         val matchesVip = vip == "semua" || user.vip == vip
-        matchesQuery && matchesStatus && matchesVip
+        val matchesBalance = when (balance) {
+            "low" -> user.points < 10000
+            "mid" -> user.points in 10000..50000
+            "high" -> user.points > 50000
+            else -> true
+        }
+        matchesQuery && matchesStatus && matchesVip && matchesBalance
     }.let {
         when (sort) {
             "nama" -> it.sortedBy { user -> user.name.lowercase() }
@@ -85,6 +92,11 @@ fun AdminUsersScreen(users: List<AdminUser>) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("semua", "vip0", "vip1", "vip2", "vip3", "vip4", "vip5").forEach { key ->
                         AdminChip(if (key == "semua") "Semua Level" else key.uppercase(), vip == key) { vip = key; limit = 20 }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("semua" to "Semua Saldo", "low" to "< 10rb", "mid" to "10rb–50rb", "high" to "> 50rb").forEach { (key, label) ->
+                        AdminChip(label, balance == key) { balance = key; limit = 20 }
                     }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
