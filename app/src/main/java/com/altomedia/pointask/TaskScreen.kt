@@ -106,7 +106,7 @@ internal const val DEFAULT_VIDEO_TASK_ID = "video_default"
 
 internal val defaultVideoTask = Task(
     id = DEFAULT_VIDEO_TASK_ID,
-    title = "Tonton Video",
+    title = "TONTON VIDEO",
     desc = "Tonton video sampai selesai.",
     category = "video",
     points = Rewards.VIDEO_TASK_POINTS,
