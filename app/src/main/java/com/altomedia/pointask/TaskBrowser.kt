@@ -32,29 +32,24 @@ fun TaskBrowserDialog(
         (task.durationSeconds.takeIf { it > 0 } ?: 60).coerceAtLeast(1)
     }
     val durationMs = remember(durationSeconds) { durationSeconds * 1000L }
-    var elapsedMs by remember { mutableLongStateOf(0L) }
+    var remainingSeconds by remember { mutableIntStateOf(durationSeconds) }
     var finished by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var pageReady by remember { mutableStateOf(false) }
     var webError by remember { mutableStateOf("") }
     val controller = remember { BrowserController() }
 
-    val counting by rememberUpdatedState(!finished && webError.isBlank())
-    LaunchedEffect(Unit) {
-        var last = SystemClock.elapsedRealtime()
+    LaunchedEffect(durationMs) {
+        val endAt = SystemClock.elapsedRealtime() + durationMs
         while (true) {
-            delay(100)
-            if (finished) break
-            val now = SystemClock.elapsedRealtime()
-            if (counting) {
-                elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
-                if (elapsedMs >= durationMs) {
-                    finished = true
-                    onCompleted(task)
-                    break
-                }
+            val remainingMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            remainingSeconds = ceil(remainingMs / 1000.0).toInt().coerceAtLeast(0)
+            if (remainingMs <= 0L) {
+                finished = true
+                onCompleted(task)
+                break
             }
-            last = now
+            delay(100)
         }
     }
 
@@ -91,12 +86,19 @@ fun TaskBrowserDialog(
                             fontSize = 9.sp,
                         )
                     }
-                    Text(
-                        "🪙 +${Rewards.formatPoints(task.points)}",
-                        color = Gold,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "⏱ ${formatCountdown(remainingSeconds)}",
+                            color = Gold,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            "🪙 +${Rewards.formatPoints(task.points)}",
+                            color = Color.White.copy(alpha = .85f),
+                            fontSize = 9.sp,
+                        )
+                    }
                 }
                 if (progress in 1..99) {
                     LinearProgressIndicator(
@@ -175,7 +177,7 @@ fun TaskBrowserDialog(
                             finished -> "Reward siap diklaim."
                             webError.isNotBlank() -> "Halaman gagal dimuat. Muat ulang untuk melanjutkan."
                             !pageReady -> "Menunggu halaman offer tampil..."
-                            else -> "Sisa waktu ${ceil((durationMs - elapsedMs).coerceAtLeast(0) / 1000.0).toInt()} detik"
+                            else -> "Sisa waktu ${formatCountdown(remainingSeconds)}"
                         },
                         Modifier.weight(1f),
                         color = if (finished) Color(0xFF178A3A) else PointaskMuted,
@@ -187,4 +189,9 @@ fun TaskBrowserDialog(
             }
         }
     }
+}
+
+private fun formatCountdown(totalSeconds: Int): String {
+    val safe = totalSeconds.coerceAtLeast(0)
+    return "%02d:%02d".format(safe / 60, safe % 60)
 }

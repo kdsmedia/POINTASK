@@ -84,21 +84,18 @@ fun TaskVideoDialog(
         onCompleted(task)
     }
 
-    val playingNow by rememberUpdatedState(playing)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(playing) {
+        if (!playing) return@LaunchedEffect
         var last = SystemClock.elapsedRealtime()
-        while (true) {
+        while (playing && !finished) {
             delay(100)
-            if (finished) break
             val now = SystemClock.elapsedRealtime()
-            if (playingNow) {
-                elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
-                if (elapsedMs >= durationMs) {
-                    finishWatch()
-                    break
-                }
-            }
+            elapsedMs = (elapsedMs + (now - last)).coerceAtMost(durationMs)
             last = now
+            if (elapsedMs >= durationMs) {
+                finishWatch()
+                break
+            }
         }
     }
 
