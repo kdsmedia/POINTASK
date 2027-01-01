@@ -24,6 +24,8 @@ data class RewardState(
     val points: Long = 0,
     val watchDay: String = "",
     val watchCount: Int = 0,
+    val videoDay: String = "",
+    val videoCount: Int = 0,
     val lastCheckin: String = "",
     val checkinCount: Int = 0,
     val streakDay: Int = 0,
@@ -33,12 +35,15 @@ data class RewardState(
     val loaded: Boolean = false,
 ) {
     val watchCountToday: Int get() = if (watchDay == Rewards.today()) watchCount else 0
+    val videoCountToday: Int get() = if (videoDay == Rewards.today()) videoCount else 0
     val checkedInToday: Boolean get() = lastCheckin == Rewards.today()
 }
 
 object Rewards {
     const val DAILY_WATCH_LIMIT = 20
     const val WATCH_POINTS = 50L
+    const val DAILY_VIDEO_LIMIT = 50
+    const val VIDEO_TASK_POINTS = 100L
     const val CHECKIN_MAX_DAY = 7
     val CHECKIN_BONUS: LongArray
         get() {
@@ -258,6 +263,67 @@ object Rewards {
             }
     }
 
+    fun claimVideoAd(onResult: (ClaimResult) -> Unit) {
+        var videoCount = 0
+        claim({ result ->
+            if (result is ClaimResult.Success) recordVideo(result, videoCount, onResult)
+            else onResult(result)
+        }) { current ->
+            val today = today()
+            var count = current.long("videoCount").toInt()
+            if (current.text("videoDay") != today) count = 0
+            if (count >= DAILY_VIDEO_LIMIT) {
+                ClaimResult.WatchLimitReached
+            } else {
+                val points = current.long("points") + VIDEO_TASK_POINTS
+                count += 1
+                videoCount = count
+                current.child("points").value = points
+                current.child("videoDay").value = today
+                current.child("videoCount").value = count.toLong()
+                if (current.child("watchDay").value == null) current.child("watchDay").value = ""
+                if (current.child("watchCount").value == null) current.child("watchCount").value = 0L
+                if (current.child("lastCheckin").value == null) current.child("lastCheckin").value = ""
+                if (current.child("checkinCount").value == null) current.child("checkinCount").value = 0L
+                ClaimResult.Success(points, count, awarded = VIDEO_TASK_POINTS)
+            }
+        }
+    }
+
+    private fun recordVideo(
+        result: ClaimResult.Success,
+        count: Int,
+        onResult: (ClaimResult) -> Unit,
+    ) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
+            onResult(result)
+            return
+        }
+        val today = today()
+        val record = mapOf(
+            "type" to "watch",
+            "points" to VIDEO_TASK_POINTS,
+            "day" to today,
+            "count" to count,
+            "at" to ServerValue.TIMESTAMP,
+        )
+        FirebaseDatabase.getInstance().reference
+            .child("users/$uid/transactions/watch-video-$today-$count")
+            .setValue(record)
+            .addOnSuccessListener {
+                UserNotificationStore.push(
+                    uid,
+                    "Video selesai ditonton",
+                    "+${Rewards.formatPoints(VIDEO_TASK_POINTS)} poin masuk ke saldo Anda.",
+                )
+                onResult(result)
+            }
+            .addOnFailureListener {
+                onResult(result.copy(warning = "Poin sudah masuk. Riwayat belum tersimpan."))
+            }
+    }
+
     private fun claim(onResult: (ClaimResult) -> Unit, action: (MutableData) -> ClaimResult?) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
@@ -312,6 +378,8 @@ fun rememberRewardState(uid: String?): RewardState {
                         points = points,
                         watchDay = rewards.child("watchDay").getValue(String::class.java).orEmpty(),
                         watchCount = (rewards.child("watchCount").value as? Number)?.toInt() ?: 0,
+                        videoDay = rewards.child("videoDay").getValue(String::class.java).orEmpty(),
+                        videoCount = (rewards.child("videoCount").value as? Number)?.toInt() ?: 0,
                         lastCheckin = rewards.child("lastCheckin").getValue(String::class.java).orEmpty(),
                         checkinCount = (rewards.child("checkinCount").value as? Number)?.toInt() ?: 0,
                         streakDay = (rewards.child("streakDay").value as? Number)?.toInt() ?: 0,

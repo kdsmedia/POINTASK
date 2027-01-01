@@ -68,3 +68,4 @@
 • PoinTask 0.25.15: tombol TONTON langsung menyalakan hitungan video dan timer tetap berjalan saat buffering/cued; hanya jeda, selesai, atau error yang menghentikan hitungan.
 • PoinTask 0.25.16: perbaiki klaim offer (permission denied). Rules sekarang mengizinkan taskClaims/lastTaskId/lastTaskPoints untuk ID offer_* dengan reward 50 poin, dan ID offer disanitasi agar valid sebagai key Firebase.
 • PoinTask 0.25.17: popup OTA hanya menampilkan catatan versi terbaru; riwayat lengkap dipindahkan ke CHANGELOG.md dan catatan lama tidak lagi dimuat ke popup.
+• PoinTask 0.25.18: task Tonton Video harian dengan hadiah 100 poin, maksimal 50x/hari, ikon video yang sama, durasi mengikuti video, dan tanpa tombol lewati.

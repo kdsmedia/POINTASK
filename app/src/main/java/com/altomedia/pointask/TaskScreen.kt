@@ -102,6 +102,18 @@ private fun seed(
         "active" to true,
     )
 
+internal const val DEFAULT_VIDEO_TASK_ID = "video_default"
+
+private val defaultVideoTask = Task(
+    id = DEFAULT_VIDEO_TASK_ID,
+    title = "Tonton Video",
+    desc = "Tonton video sampai selesai.",
+    category = "video",
+    points = Rewards.VIDEO_TASK_POINTS,
+    url = "",
+    limit = Rewards.DAILY_VIDEO_LIMIT.toLong(),
+)
+
 private val samples = mapOf(
     "video" to seed("Tonton Video 2 Menit", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),
     "survey" to seed("Isi Survey Kepuasan", "Isi survey untuk meningkatkan layanan kami.", "survey", 100),
@@ -120,6 +132,7 @@ fun TaskScreen(back: () -> Unit) {
     var visibleCount by rememberSaveable { mutableStateOf(PAGE_SIZE) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var videoTask by remember { mutableStateOf<Task?>(null) }
+    var rewardedVideoTask by remember { mutableStateOf<Task?>(null) }
     var browserTask by remember { mutableStateOf<Task?>(null) }
     var appTask by remember { mutableStateOf<Task?>(null) }
     var rewardPopup by remember { mutableStateOf<TaskClaimResult.Success?>(null) }
@@ -213,7 +226,38 @@ fun TaskScreen(back: () -> Unit) {
         }
     }
 
+    fun claimRewardedVideo() {
+        val uid = user?.uid
+        if (uid == null) {
+            dialog = "Silakan login terlebih dahulu."
+            return
+        }
+        if (claimingTask) return
+        claimingTask = true
+        Rewards.claimVideoAd { result ->
+            claimingTask = false
+            when (result) {
+                is Rewards.ClaimResult.Success -> rewardPopup =
+                    TaskClaimResult.Success(result.points, result.awarded)
+                Rewards.ClaimResult.WatchLimitReached ->
+                    dialog = "Batas tonton hari ini sudah tercapai."
+                is Rewards.ClaimResult.Error -> dialog = result.message
+                else -> dialog = "Klaim tidak dapat diproses."
+            }
+        }
+    }
+
     fun openTask(task: Task) {
+        if (task.id == DEFAULT_VIDEO_TASK_ID) {
+            if (user == null) {
+                dialog = "Silakan login terlebih dahulu."
+            } else if (rewardState.videoCountToday >= Rewards.DAILY_VIDEO_LIMIT) {
+                dialog = "Batas tonton hari ini sudah tercapai."
+            } else {
+                rewardedVideoTask = task
+            }
+            return
+        }
         when {
             task.category == "video" -> {
                 if (youtubeVideoId(task.url) == null) dialog = "URL video YouTube belum diatur admin."
@@ -255,13 +299,13 @@ fun TaskScreen(back: () -> Unit) {
     }
 
     val allTasks = remember(tasks, offerTasks) {
-        (tasks.orEmpty() + offerTasks).distinctBy { it.id }
+        (listOf(defaultVideoTask) + tasks.orEmpty() + offerTasks).distinctBy { it.id }
     }
     val filtered = remember(allTasks, filter, videoClaims, nowMs) {
         allTasks.filter { task ->
             val claimedAt = videoClaims[task.id] ?: 0L
-            val coolingDown = task.category == "video" && claimedAt > 0L &&
-                nowMs - claimedAt < VIDEO_TASK_COOLDOWN_MS
+            val coolingDown = task.category == "video" && task.id != DEFAULT_VIDEO_TASK_ID &&
+                claimedAt > 0L && nowMs - claimedAt < VIDEO_TASK_COOLDOWN_MS
             val scheduled = (task.startAt <= 0L || nowMs >= task.startAt) &&
                 (task.endAt <= 0L || nowMs <= task.endAt)
             if (coolingDown || !scheduled) false else when (filter) {
@@ -288,11 +332,13 @@ fun TaskScreen(back: () -> Unit) {
             filtered.isEmpty() -> WhiteCard { Headline("Belum ada tugas", "Tugas dari admin akan tampil di sini.") }
         }
         if (offerError.isNotBlank()) Text(offerError, color = PointaskMuted, fontSize = 10.sp)
-        if (admin && allTasks.isEmpty()) Button({
+        if (admin && tasks.isNullOrEmpty()) Button({
             ref.updateChildren(samples).addOnFailureListener { dialog = "Gagal mengisi: ${it.localizedMessage}" }
         }, Modifier.fillMaxWidth()) { Text("Admin: isi 5 contoh tugas") }
 
-        shown.forEach { task -> TaskCard(task, nowMs) { openTask(task) } }
+        shown.forEach { task ->
+            TaskCard(task, nowMs, rewardState.videoCountToday) { openTask(task) }
+        }
 
         if (filtered.size > shown.size) {
             TextButton(
@@ -315,6 +361,16 @@ fun TaskScreen(back: () -> Unit) {
             onCompleted = { completed ->
                 videoTask = null
                 claimTask(completed)
+            },
+        )
+    }
+    rewardedVideoTask?.let { task ->
+        TaskRewardedVideoDialog(
+            task = task,
+            onClose = { rewardedVideoTask = null },
+            onCompleted = {
+                rewardedVideoTask = null
+                claimRewardedVideo()
             },
         )
     }
@@ -527,7 +583,7 @@ private fun taskDurationLabel(seconds: Int): String {
 }
 
 @Composable
-private fun TaskCard(task: Task, nowMs: Long, onClick: () -> Unit) {
+private fun TaskCard(task: Task, nowMs: Long, videoCountToday: Int, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier.fillMaxWidth()
@@ -563,6 +619,13 @@ private fun TaskCard(task: Task, nowMs: Long, onClick: () -> Unit) {
                         )
                     } else {
                         when {
+                            task.id == DEFAULT_VIDEO_TASK_ID -> {
+                                TaskMeta(R.drawable.admin_ic_clock, "Maks. 50x/hari")
+                                TaskMeta(
+                                    R.drawable.admin_ic_chart,
+                                    "Tersisa: ${(Rewards.DAILY_VIDEO_LIMIT - videoCountToday).coerceAtLeast(0)}x",
+                                )
+                            }
                             task.category == "app" && task.durationDays > 0 -> TaskMeta(
                                 R.drawable.admin_ic_clock,
                                 "Install ${task.durationDays} hari",
