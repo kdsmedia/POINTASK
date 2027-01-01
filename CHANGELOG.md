@@ -72,3 +72,4 @@
 • PoinTask 0.25.19: popup KLAIM BONUS muncul setiap 5 menit dengan robot, hujan coin emas, dan hadiah 20–50 poin setelah tayangan selesai.
 • PoinTask 0.25.20: judul task video default sekarang "TONTON VIDEO".
 • PoinTask 0.25.21: judul task video dipaksa tampil tepat "TONTON VIDEO"; keterangan tidak lagi dipakai sebagai judul.
+• PoinTask 0.25.22: semua judul task video sekarang tepat "TONTON VIDEO"; durasi tidak lagi ditempel ke judul.

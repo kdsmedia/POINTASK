@@ -335,7 +335,10 @@ private fun AdminTaskCard(
             )
         }
         Column(Modifier.weight(1f).padding(horizontal = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(task.title.ifBlank { "Task tanpa nama" }, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (task.category == "video") "TONTON VIDEO" else task.title.ifBlank { "Task tanpa nama" },
+                color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             Text(task.desc.ifBlank { "Tanpa deskripsi" }, color = PointaskMuted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 AdminTaskTag(task.category.replaceFirstChar { it.uppercase() }, R.drawable.admin_ic_play, Color(0xFFE7F0FF), Color(0xFF2B5BC7))
@@ -516,9 +519,7 @@ private fun AdminTaskFormDialog(
     var error by remember { mutableStateOf("") }
     val isVideo = category == "video"
     val videoMinutes = durationMinutes.coerceIn(1, 120)
-    val videoTitle = if (title.isBlank() || title.startsWith("Tonton Video")) {
-        "Tonton Video $videoMinutes Menit"
-    } else title
+    val videoTitle = "TONTON VIDEO"
 
     AdminFormDialog(
         title = if (isNew) "Tambah Task Baru" else "Edit Task",

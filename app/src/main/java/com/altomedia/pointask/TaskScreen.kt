@@ -60,10 +60,7 @@ internal fun DataSnapshot.toTask(): Task {
     val category = text("category")
     val desc = text("desc")
     val rawTitle = text("title")
-    val title = if (category == "video" &&
-        (rawTitle.isBlank() || rawTitle.trim().equals(desc.trim(), ignoreCase = true) ||
-            rawTitle.trim().startsWith("Tonton video sampai selesai", ignoreCase = true))
-    ) "TONTON VIDEO" else rawTitle
+    val title = if (category == "video") "TONTON VIDEO" else rawTitle
     return Task(
         id = key.orEmpty(),
         title = title,
@@ -125,7 +122,7 @@ internal fun Task.displayTitle(): String =
     if (id == DEFAULT_VIDEO_TASK_ID) "TONTON VIDEO" else title
 
 private val samples = mapOf(
-    "video" to seed("Tonton Video 2 Menit", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),
+    "video" to seed("TONTON VIDEO", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),
     "survey" to seed("Isi Survey Kepuasan", "Isi survey untuk meningkatkan layanan kami.", "survey", 100),
     "game" to seed("Main Game Seru", "Main game dan selesaikan levelnya.", "game", 75),
     "share" to seed("Bagikan Aplikasi", "Bagikan PoinTask ke teman Anda.", "share", 150),
