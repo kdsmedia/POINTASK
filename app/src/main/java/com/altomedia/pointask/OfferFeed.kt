@@ -64,7 +64,7 @@ internal object OfferFeed {
 
     fun toTasks(offers: List<Offer>): List<Task> = offers.map { offer ->
         Task(
-            id = "offer_${offer.id}",
+            id = offerTaskId(offer.id),
             title = offer.anchor.ifBlank { offer.name }.ifBlank { "Offer Survey" },
             desc = offer.conversion.ifBlank { "Selesaikan offer untuk mendapatkan poin." },
             category = "survey",
@@ -73,5 +73,10 @@ internal object OfferFeed {
             durationSeconds = OFFER_DURATION_SECONDS,
             thumbnail = offer.icon,
         )
+    }
+
+    private fun offerTaskId(raw: String): String {
+        val safe = raw.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+        return "offer_" + safe.ifBlank { raw.hashCode().toString().replace('-', 'n') }
     }
 }

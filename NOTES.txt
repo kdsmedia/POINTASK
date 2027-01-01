@@ -64,3 +64,4 @@
 • PoinTask 0.25.13: perbaiki timer video yang tidak mulai setelah tombol tonton ditekan (status PLAYING sekarang selalu mengaktifkan hitungan), dan timer offer langsung berjalan saat task dibuka tanpa menunggu halaman selesai dimuat.
 • PoinTask 0.25.14: timer mundur offer sekarang memakai waktu berakhir absolut dan ditampilkan besar di header (mm:ss) sehingga terus berjalan saat halaman dimuat; timer video memakai LaunchedEffect(playing) agar langsung mulai saat status PLAYING dan berhenti saat jeda.
 • PoinTask 0.25.15: tombol TONTON langsung menyalakan hitungan video dan timer tetap berjalan saat buffering/cued; hanya jeda, selesai, atau error yang menghentikan hitungan.
+• PoinTask 0.25.16: perbaiki klaim offer (permission denied). Rules sekarang mengizinkan taskClaims/lastTaskId/lastTaskPoints untuk ID offer_* dengan reward 50 poin, dan ID offer disanitasi agar valid sebagai key Firebase.
