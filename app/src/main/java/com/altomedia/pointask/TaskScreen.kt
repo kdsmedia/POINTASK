@@ -104,7 +104,7 @@ private fun seed(
 
 internal const val DEFAULT_VIDEO_TASK_ID = "video_default"
 
-private val defaultVideoTask = Task(
+internal val defaultVideoTask = Task(
     id = DEFAULT_VIDEO_TASK_ID,
     title = "Tonton Video",
     desc = "Tonton video sampai selesai.",

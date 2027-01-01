@@ -50,7 +50,7 @@ private fun latestTasks(): List<Task> {
                         latest.addLast(child.toTask())
                     }
                 }
-                tasks = latest.toList()
+                tasks = (listOf(defaultVideoTask) + latest).distinctBy { it.id }.take(2)
             }
             override fun onCancelled(e: DatabaseError) { tasks = emptyList() }
         }
