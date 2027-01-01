@@ -38,21 +38,25 @@ private fun Pill(text: String, color: Color, content: Color = Color.White, onCli
 
 @Composable
 private fun latestTasks(): List<Task> {
-    var tasks by remember { mutableStateOf(emptyList<Task>()) }
+    var tasks by remember { mutableStateOf(listOf(defaultVideoTask)) }
     DisposableEffect(Unit) {
         val ref = FirebaseDatabase.getInstance().getReference("tasks")
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
+                val now = System.currentTimeMillis()
                 val latest = ArrayDeque<Task>(2)
                 for (child in s.children) {
-                    if (child.child("active").value == true) {
+                    val task = child.toTask()
+                    val scheduled = (task.startAt <= 0L || now >= task.startAt) &&
+                        (task.endAt <= 0L || now <= task.endAt)
+                    if (child.child("active").value == true && scheduled) {
                         if (latest.size == 2) latest.removeFirst()
-                        latest.addLast(child.toTask())
+                        latest.addLast(task)
                     }
                 }
                 tasks = (listOf(defaultVideoTask) + latest).distinctBy { it.id }.take(2)
             }
-            override fun onCancelled(e: DatabaseError) { tasks = emptyList() }
+            override fun onCancelled(e: DatabaseError) { tasks = listOf(defaultVideoTask) }
         }
         ref.addValueEventListener(listener)
         onDispose { ref.removeEventListener(listener) }

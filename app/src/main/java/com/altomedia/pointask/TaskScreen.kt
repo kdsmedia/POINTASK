@@ -119,7 +119,7 @@ internal val defaultVideoTask = Task(
 )
 
 internal fun Task.displayTitle(): String =
-    if (id == DEFAULT_VIDEO_TASK_ID) "TONTON VIDEO" else title
+    if (category == "video") "TONTON VIDEO" else title
 
 private val samples = mapOf(
     "video" to seed("TONTON VIDEO", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),

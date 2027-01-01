@@ -412,14 +412,15 @@ object AdminStore {
     }
 
     fun saveTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
-        if (task.title.isBlank() || task.category.isBlank()) {
+        val title = if (task.category.trim() == "video") "TONTON VIDEO" else task.title.trim()
+        if (title.isBlank() || task.category.isBlank()) {
             onResult(AdminResult.Error("Nama dan kategori task wajib diisi."))
             return
         }
         val id = task.id.ifBlank { db.getReference("tasks").push().key.orEmpty() }
         val now = System.currentTimeMillis()
         val data = mutableMapOf<String, Any>(
-            "title" to task.title.trim().take(120),
+            "title" to title.take(120),
             "desc" to task.desc.trim().take(500),
             "category" to task.category.trim().take(30),
             "points" to task.points.coerceIn(0L, 100000L),
@@ -441,7 +442,7 @@ object AdminStore {
         if (task.durationDays > 0) data["durationDays"] = task.durationDays.coerceIn(1, 365)
         db.getReference("tasks/$id").setValue(data)
             .addOnSuccessListener {
-                log(if (task.id.isBlank()) "Tambah task" else "Edit task", task.title, id)
+                log(if (task.id.isBlank()) "Tambah task" else "Edit task", title, id)
                 onResult(AdminResult.Success(if (task.id.isBlank()) "Task baru ditambahkan." else "Task diperbarui."))
             }
             .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal menyimpan task.")) }
@@ -450,14 +451,14 @@ object AdminStore {
     fun toggleTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
         db.getReference("tasks/${task.id}/active").setValue(!task.active)
             .addOnSuccessListener {
-                log(if (task.active) "Nonaktifkan task" else "Aktifkan task", task.title, task.id)
+                log(if (task.active) "Nonaktifkan task" else "Aktifkan task", if (task.category == "video") "TONTON VIDEO" else task.title, task.id)
                 onResult(AdminResult.Success(if (task.active) "Task dinonaktifkan." else "Task diaktifkan."))
             }
             .addOnFailureListener { onResult(AdminResult.Error(it.message ?: "Gagal mengubah status task.")) }
     }
 
     fun duplicateTask(task: AdminTask, onResult: (AdminResult) -> Unit) {
-        saveTask(task.copy(id = "", title = "${task.title} (Salinan)", createdAt = 0), onResult)
+        saveTask(task.copy(id = "", title = if (task.category == "video") "TONTON VIDEO" else "${task.title} (Salinan)", createdAt = 0), onResult)
     }
 
     fun deleteTask(task: AdminTask, onResult: (AdminResult) -> Unit) {

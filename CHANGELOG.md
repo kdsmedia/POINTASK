@@ -73,3 +73,5 @@
 • PoinTask 0.25.20: judul task video default sekarang "TONTON VIDEO".
 • PoinTask 0.25.21: judul task video dipaksa tampil tepat "TONTON VIDEO"; keterangan tidak lagi dipakai sebagai judul.
 • PoinTask 0.25.22: semua judul task video sekarang tepat "TONTON VIDEO"; durasi tidak lagi ditempel ke judul.
+• PoinTask 0.25.23: audit bug — judul video selalu TONTON VIDEO, task default tetap muncul saat Firebase gagal dimuat, dan task di luar jadwal tidak tampil di Beranda.
+• Aturan Firebase diperketat: klaim bonus memakai waktu server dan klaim video tidak bisa memundurkan waktu klaim.

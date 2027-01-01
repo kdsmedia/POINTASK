@@ -164,7 +164,7 @@ fun AdminTasksScreen(tasks: List<AdminTask>, categories: List<AdminCategory>, on
     }
     deleting?.let { task ->
         AdminConfirmDialog(
-            title = "Hapus task ${task.title}?",
+            title = "Hapus task ${if (task.category == "video") "TONTON VIDEO" else task.title}?",
             message = "Task akan dihapus permanen dan tidak bisa dikerjakan pengguna.",
             confirmText = "Hapus",
             danger = true,
