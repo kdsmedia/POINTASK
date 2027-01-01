@@ -620,10 +620,10 @@ private fun TaskCard(task: Task, nowMs: Long, videoCountToday: Int, onClick: () 
                     } else {
                         when {
                             task.id == DEFAULT_VIDEO_TASK_ID -> {
-                                TaskMeta(R.drawable.admin_ic_clock, "Maks. 50x/hari")
+                                TaskMeta(R.drawable.admin_ic_clock, "Durasi video")
                                 TaskMeta(
                                     R.drawable.admin_ic_chart,
-                                    "Tersisa: ${(Rewards.DAILY_VIDEO_LIMIT - videoCountToday).coerceAtLeast(0)}x",
+                                    "Tersisa: ${(Rewards.DAILY_VIDEO_LIMIT - videoCountToday).coerceAtLeast(0)}/50",
                                 )
                             }
                             task.category == "app" && task.durationDays > 0 -> TaskMeta(
