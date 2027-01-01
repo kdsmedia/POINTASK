@@ -44,6 +44,9 @@ object Rewards {
     const val WATCH_POINTS = 50L
     const val DAILY_VIDEO_LIMIT = 50
     const val VIDEO_TASK_POINTS = 100L
+    const val BONUS_MIN_POINTS = 20L
+    const val BONUS_MAX_POINTS = 50L
+    const val BONUS_COOLDOWN_MS = 5L * 60L * 1000L
     const val CHECKIN_MAX_DAY = 7
     val CHECKIN_BONUS: LongArray
         get() {
@@ -67,6 +70,12 @@ object Rewards {
         data object AlreadyCheckedIn : ClaimResult
         data object WatchLimitReached : ClaimResult
         data class Error(val message: String) : ClaimResult
+    }
+
+    sealed interface BonusClaimResult {
+        data class Success(val points: Long, val awarded: Long) : BonusClaimResult
+        data object Cooldown : BonusClaimResult
+        data class Error(val message: String) : BonusClaimResult
     }
 
     /** Sinkron ke waktu server agar reset harian tidak bergantung jam perangkat. */
@@ -322,6 +331,73 @@ object Rewards {
             .addOnFailureListener {
                 onResult(result.copy(warning = "Poin sudah masuk. Riwayat belum tersimpan."))
             }
+    }
+
+    fun claimBonus(reward: Long, onResult: (BonusClaimResult) -> Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
+            onResult(BonusClaimResult.Error("Silakan login terlebih dahulu."))
+            return
+        }
+        if (reward !in BONUS_MIN_POINTS..BONUS_MAX_POINTS) {
+            onResult(BonusClaimResult.Error("Hadiah bonus tidak valid."))
+            return
+        }
+        val ref = FirebaseDatabase.getInstance().getReference("users/$uid/rewards")
+        var outcome: BonusClaimResult? = null
+        ref.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(current: MutableData): Transaction.Result {
+                val now = System.currentTimeMillis() + serverTimeOffsetMs
+                val lastAt = (current.child("bonus").child("lastAt").value as? Number)?.toLong() ?: 0L
+                if (lastAt > 0L && now - lastAt < BONUS_COOLDOWN_MS) {
+                    outcome = BonusClaimResult.Cooldown
+                    return Transaction.abort()
+                }
+                val points = (current.child("points").value as? Number)?.toLong() ?: 0L
+                val next = points + reward
+                current.child("points").value = next
+                current.child("bonus").child("lastAt").value = ServerValue.TIMESTAMP
+                current.child("bonus").child("lastReward").value = reward
+                current.child("bonus").child("count").value =
+                    ((current.child("bonus").child("count").value as? Number)?.toLong() ?: 0L) + 1
+                if (current.child("watchDay").value == null) current.child("watchDay").value = ""
+                if (current.child("watchCount").value == null) current.child("watchCount").value = 0L
+                if (current.child("lastCheckin").value == null) current.child("lastCheckin").value = ""
+                if (current.child("checkinCount").value == null) current.child("checkinCount").value = 0L
+                outcome = BonusClaimResult.Success(next, reward)
+                return Transaction.success(current)
+            }
+
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                if (error == null && committed && outcome is BonusClaimResult.Success) {
+                    val success = outcome as BonusClaimResult.Success
+                    FirebaseDatabase.getInstance()
+                        .getReference("users/$uid/transactions/bonus-${System.currentTimeMillis()}")
+                        .setValue(mapOf(
+                            "type" to "bonus",
+                            "points" to reward,
+                            "at" to ServerValue.TIMESTAMP,
+                        ))
+                        .addOnSuccessListener {
+                            UserNotificationStore.push(
+                                uid,
+                                "Klaim bonus",
+                                "+${Rewards.formatPoints(reward)} poin bonus masuk ke saldo Anda.",
+                            )
+                        }
+                    onResult(success)
+                } else {
+                    onResult(
+                        when {
+                            error != null -> BonusClaimResult.Error("Gagal menyimpan poin: ${error.message}")
+                            !committed && outcome is BonusClaimResult.Success ->
+                                BonusClaimResult.Error("Bonus tidak tersimpan. Coba lagi.")
+                            else -> outcome ?: BonusClaimResult.Error("Bonus tidak dapat diklaim.")
+                        },
+                    )
+                }
+            }
+        })
     }
 
     private fun claim(onResult: (ClaimResult) -> Unit, action: (MutableData) -> ClaimResult?) {

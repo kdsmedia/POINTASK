@@ -73,7 +73,10 @@ fun PoinTaskApp() {
             user == null -> LoginScreen()
             config.maintenance && !adminAccess -> MaintenanceScreen()
             accountStatus == "blocked" || accountStatus == "deleted" || accountStatus == "inactive" -> AccountBlockedScreen(accountStatus)
-            else -> Main()
+            else -> {
+                Main()
+                BonusClaimHost(user?.uid)
+            }
         }
     }
 }
