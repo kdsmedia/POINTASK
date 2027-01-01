@@ -18,6 +18,22 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
+      - name: Validasi catatan rilis
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          V="$V" python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = os.environ["V"]
+          text = Path("NOTES.txt").read_text(encoding="utf-8")
+          lines = [line for line in text.splitlines() if line.strip()]
+          if len(lines) > 8:
+              raise SystemExit("NOTES.txt terlalu panjang. Simpan hanya catatan versi terbaru; riwayat lama ke CHANGELOG.md.")
+          versions = set(re.findall(r"(?i)\b(?:PoinTask|Panel admin)\s+v?(\d+\.\d+\.\d+)\b", text))
+          old = sorted(versions - {version})
+          if old:
+              raise SystemExit(f"NOTES.txt memuat versi lama {', '.join(old)}. Hanya boleh versi {version}.")
+          PY
       - name: Siapkan konfigurasi Firebase
         run: echo "$GS" | base64 -d > app/google-services.json
         env:

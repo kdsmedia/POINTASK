@@ -162,6 +162,22 @@ private fun install(context: Context, apk: File) {
     )
 }
 
+private val RELEASE_VERSION = Regex("""(?i)\b(?:PoinTask|Panel admin)\s+v?(\d+\.\d+\.\d+)\b""")
+
+private fun cleanReleaseNotes(raw: String, versionName: String): String {
+    val lines = raw.lineSequence()
+        .map { it.trim().trimStart('•', '-', '*').trim() }
+        .filter { it.isNotBlank() }
+        .map { line -> line to RELEASE_VERSION.find(line)?.groupValues?.get(1) }
+        .toList()
+    val current = lines.filter { it.second == versionName }.map { it.first }
+    val generic = lines.filter { it.second == null }.map { it.first }
+    val selected = (if (current.isNotEmpty()) current else generic).distinct().take(6)
+    if (selected.isEmpty()) return "Perbaikan dan peningkatan aplikasi."
+    val text = selected.joinToString("\n") { "• $it" }
+    return if (text.length <= 1500) text else text.take(1499) + "…"
+}
+
 @Composable
 fun UpdateDialog(release: Release, close: () -> Unit) {
     val context = LocalContext.current
@@ -187,6 +203,10 @@ fun UpdateDialog(release: Release, close: () -> Unit) {
             return
         }
         runCatching { install(context, file) }.onFailure { error = "Pemasang tidak dapat dibuka." }
+    }
+
+    val notes = remember(release.notes, release.name) {
+        cleanReleaseNotes(release.notes, release.name)
     }
 
     PointaskDialog(
@@ -219,7 +239,7 @@ fun UpdateDialog(release: Release, close: () -> Unit) {
         dismissible = !busy,
     ) {
         Text("Catatan pembaruan (build ${release.code}):")
-        Text(release.notes.ifBlank { "Perbaikan dan peningkatan aplikasi." })
+        Text(notes)
         if (busy) {
             LinearProgressIndicator(
                 progress = { progress },
