@@ -124,7 +124,7 @@ fun HomeScreen(go: (Menu) -> Unit, open: (Sub) -> Unit) {
                         else -> R.drawable.task_event
                     }), null, Modifier.size(44.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                        Bold(task.title, 13)
+                        Bold(task.displayTitle(), 13)
                         Text(task.desc, color = Ink, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

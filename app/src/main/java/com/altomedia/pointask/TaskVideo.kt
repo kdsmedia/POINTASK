@@ -286,7 +286,7 @@ fun TaskVideoDialog(
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            task.title,
+                            task.displayTitle(),
                             Modifier.weight(1f),
                             color = Color.White,
                             fontSize = 13.sp,

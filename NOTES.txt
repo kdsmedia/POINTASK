@@ -1,1 +1,1 @@
-• PoinTask 0.25.20: judul task video default sekarang "TONTON VIDEO".
+• PoinTask 0.25.21: judul task video dipaksa tampil tepat "TONTON VIDEO"; keterangan tidak lagi dipakai sebagai judul.

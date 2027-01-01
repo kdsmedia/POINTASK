@@ -71,3 +71,4 @@
 • PoinTask 0.25.18: task Tonton Video harian dengan hadiah 100 poin, maksimal 50x/hari, ikon video yang sama, durasi mengikuti video, dan tanpa tombol lewati.
 • PoinTask 0.25.19: popup KLAIM BONUS muncul setiap 5 menit dengan robot, hujan coin emas, dan hadiah 20–50 poin setelah tayangan selesai.
 • PoinTask 0.25.20: judul task video default sekarang "TONTON VIDEO".
+• PoinTask 0.25.21: judul task video dipaksa tampil tepat "TONTON VIDEO"; keterangan tidak lagi dipakai sebagai judul.

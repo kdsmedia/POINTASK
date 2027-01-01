@@ -69,7 +69,7 @@ fun TaskBrowserDialog(
                     BackButton(onClose, Modifier.size(36.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                         Text(
-                            task.title,
+                            task.displayTitle(),
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,

@@ -57,11 +57,18 @@ internal fun DataSnapshot.toTask(): Task {
     val durationDays = (child("durationDays").value as? Number)?.toInt()
         ?: (child("installDays").value as? Number)?.toInt()
         ?: 0
+    val category = text("category")
+    val desc = text("desc")
+    val rawTitle = text("title")
+    val title = if (category == "video" &&
+        (rawTitle.isBlank() || rawTitle.trim().equals(desc.trim(), ignoreCase = true) ||
+            rawTitle.trim().startsWith("Tonton video sampai selesai", ignoreCase = true))
+    ) "TONTON VIDEO" else rawTitle
     return Task(
         id = key.orEmpty(),
-        title = text("title"),
-        desc = text("desc"),
-        category = text("category"),
+        title = title,
+        desc = desc,
+        category = category,
         points = (child("points").value as? Number)?.toLong() ?: 0,
         url = text("url"),
         durationSeconds = duration,
@@ -113,6 +120,9 @@ internal val defaultVideoTask = Task(
     url = "",
     limit = Rewards.DAILY_VIDEO_LIMIT.toLong(),
 )
+
+internal fun Task.displayTitle(): String =
+    if (id == DEFAULT_VIDEO_TASK_ID) "TONTON VIDEO" else title
 
 private val samples = mapOf(
     "video" to seed("Tonton Video 2 Menit", "Tonton video sampai selesai.", "video", 50, 120, "https://youtu.be/CZSM6QuK3ds"),
@@ -602,7 +612,7 @@ private fun TaskCard(task: Task, nowMs: Long, videoCountToday: Int, onClick: () 
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    task.title, color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold,
+                    task.displayTitle(), color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
