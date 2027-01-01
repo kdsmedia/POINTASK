@@ -157,11 +157,13 @@ fun TaskVideoDialog(
                                                     watchStarted = true
                                                     playing = true
                                                 }
-                                                PlayerConstants.PlayerState.PAUSED,
+                                                PlayerConstants.PlayerState.PAUSED -> playing = false
                                                 PlayerConstants.PlayerState.BUFFERING,
                                                 PlayerConstants.PlayerState.UNSTARTED,
                                                 PlayerConstants.PlayerState.UNKNOWN,
-                                                PlayerConstants.PlayerState.VIDEO_CUED -> playing = false
+                                                PlayerConstants.PlayerState.VIDEO_CUED -> {
+                                                    if (!watchStarted) playing = false
+                                                }
                                                 PlayerConstants.PlayerState.ENDED -> {
                                                     playing = false
                                                     val actualVideoMs = (videoDurationSeconds * 1000f).toLong()
@@ -257,6 +259,7 @@ fun TaskVideoDialog(
                                     if (!watchStarted) {
                                         watchStarted = true
                                         endedEarly = false
+                                        playing = true
                                         player?.loadVideo(videoId, 0f)
                                     }
                                 },
